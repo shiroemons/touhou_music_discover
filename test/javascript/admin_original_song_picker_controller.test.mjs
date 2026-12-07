@@ -101,3 +101,62 @@ test("ignores a stale search failure after a newer query has started", async () 
     globalThis.window = previousWindow
   }
 })
+
+function buildKeyboardController({ options = [], activeIndex = -1 } = {}) {
+  const controller = buildController()
+  controller.inputTarget = { value: "おてんば" }
+  controller.visibleOptions = () => options
+  controller.activeIndex = activeIndex
+  controller.selected = []
+  controller.selectOption = (option) => controller.selected.push(option)
+  return controller
+}
+
+function keyEvent(attributes) {
+  return {
+    key: "Enter",
+    isComposing: false,
+    keyCode: 13,
+    defaultPrevented: false,
+    preventDefault() {
+      this.defaultPrevented = true
+    },
+    ...attributes
+  }
+}
+
+test("selects the active option with Enter", () => {
+  const controller = buildKeyboardController({ options: ["song-1", "song-2"], activeIndex: 1 })
+  const event = keyEvent()
+
+  controller.keydown(event)
+
+  assert.deepEqual(controller.selected, ["song-2"])
+  assert.equal(event.defaultPrevented, true)
+})
+
+test("does not submit the form with Enter when no option is active", () => {
+  const controller = buildKeyboardController()
+  const event = keyEvent()
+
+  controller.keydown(event)
+
+  assert.deepEqual(controller.selected, [])
+  assert.equal(event.defaultPrevented, true)
+})
+
+test("ignores Enter that confirms an input method conversion", () => {
+  const controller = buildKeyboardController({ options: ["song-1"], activeIndex: 0 })
+  let retried = false
+  controller.retryMissingQuery = () => { retried = true }
+
+  for (const attributes of [{ isComposing: true }, { keyCode: 229 }]) {
+    const event = keyEvent(attributes)
+    controller.keydown(event)
+    controller.keydownMissingQuery(event)
+    assert.equal(event.defaultPrevented, false)
+  }
+
+  assert.deepEqual(controller.selected, [])
+  assert.equal(retried, false)
+})

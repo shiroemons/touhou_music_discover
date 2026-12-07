@@ -54,6 +54,8 @@ export default class extends Controller {
   }
 
   keydown(event) {
+    if (this.isComposing(event)) return
+
     if (event.key === "Shift") {
       this.shiftKeyDown = true
       return
@@ -81,9 +83,10 @@ export default class extends Controller {
       this.open()
       this.activeIndex = Math.max(this.activeIndex - 1, 0)
       this.updateActiveOption()
-    } else if (event.key === "Enter" && this.activeIndex >= 0) {
+    } else if (event.key === "Enter") {
+      // 候補がないときに既定の動作へ流すと、入力途中のフォーム全体が保存される。
       event.preventDefault()
-      this.selectOption(visibleOptions[this.activeIndex])
+      if (this.activeIndex >= 0) this.selectOption(visibleOptions[this.activeIndex])
     } else if (event.key === "Escape") {
       this.close()
     }
@@ -125,6 +128,8 @@ export default class extends Controller {
   }
 
   keydownMissingQuery(event) {
+    if (this.isComposing(event)) return
+
     if (event.key === "Enter") {
       this.retryMissingQuery(event)
     } else if (event.key === "Escape") {
@@ -627,6 +632,11 @@ export default class extends Controller {
     if (/^["'`]{3,}$/.test(trimmedValue)) return ""
 
     return trimmedValue.replace(/^原曲\s*[:：]\s*/, "").trim()
+  }
+
+  // Safari は変換を確定する Enter で isComposing が false になり、keyCode だけが 229 になる。
+  isComposing(event) {
+    return event.isComposing || event.keyCode === 229
   }
 
   isUndoShortcut(event) {
