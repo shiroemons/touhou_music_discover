@@ -8,8 +8,11 @@ module Admin
 
     STATUS_OPTIONS = %w[missing present all].freeze
     VIEW_OPTIONS = %w[albums tracks].freeze
-    # 1 段に 4 枚でも 6 枚でも、最後の段が余らない枚数。
-    NEXT_ALBUMS_LIMIT = 12
+    # 幅 3000px・高さ 1650px の画面で、入力欄の右が下端まで埋まる枚数。
+    NEXT_ALBUMS_LIMIT = 48
+    # 入力欄の下に次のアルバムを続けるときの、全部を合わせた行数。高さ 1650px の画面に収まり、見出しは 2 行分と数える。
+    DESK_ROWS = 30
+    ALBUM_HEADING_ROWS = 2
     PASTED_ORIGINAL_SONG_DELIMITER_PATTERN = %r{[,、，/／]+}
 
     helper_method :album_view?
@@ -35,9 +38,22 @@ module Admin
              locals: { rows: assignment_rows(tracks), show_identifiers: show_identifiers? }
     end
 
+    # 1 枚ずつの画面で、入力欄の下に続けるアルバム。
+    def following
+      @show_identifiers = show_identifiers?
+      @status = album_mode_status
+      jan_codes = Array(params[:jan_codes]).map(&:to_s).first(DESK_ROWS)
+      tracks = status_scope.where(jan_code: jan_codes).in_album_order
+      @albums = Album.unscoped.where(jan_code: tracks.map(&:jan_code)).in_order_of(:jan_code, jan_codes).to_a
+      @rows = assignment_rows(tracks, albums: @albums)
+      @missing_track_counts = Track.missing_original_songs.where(jan_code: jan_codes).group(:jan_code).count
+
+      render layout: false
+    end
+
     def update
       errors = update_assignments
-      return redirect_to(assignments_path_after_update, alert: errors.join("\n")) if errors.any?
+      return render_update_errors(errors.join("\n")) if errors.any?
       return redirect_to_next_album if album_jan_code.present? && params[:after_save] == 'next'
 
       redirect_to assignments_path_after_update, notice: t('admin.original_song_assignments.update_success')
@@ -60,14 +76,40 @@ module Admin
     # 途中まで設定したアルバムに全曲分を貼り直しても行がずれないよう、絞り込みを指定されない限り全曲を出す。
     def render_album_mode
       @album = Album.unscoped.find_by!(jan_code: album_jan_code)
-      @status = params[:status] == 'missing' ? 'missing' : 'all'
+      @status = album_mode_status
       @rows = assignment_rows(status_scope.where(jan_code: @album.jan_code).in_album_order, albums: [@album], image_size: :medium)
       @missing_track_count = missing_track_count(@album.jan_code)
 
       @remaining_album_count = Admin::OriginalSongQueue.new.albums_count
       @next_albums = Admin::NextAlbum.for(Admin::OriginalSongQueue.ready.after(@album.jan_code).limit(NEXT_ALBUMS_LIMIT))
+      @following_jan_codes = following_jan_codes
 
       render :album_mode
+    end
+
+    def album_mode_status
+      params[:status] == 'missing' ? 'missing' : 'all'
+    end
+
+    # 途中のアルバムを飛ばすと「とばす」「保存して次へ」の順と食い違うため、入りきらなくなった所で止める。
+    def following_jan_codes
+      rows_count = @rows.records.size
+      return [] if rows_count.zero?
+
+      jan_codes = @next_albums.first(DESK_ROWS / ALBUM_HEADING_ROWS).map(&:jan_code)
+      track_counts = status_scope.where(jan_code: jan_codes).group(:jan_code).count
+      jan_codes.take_while { |jan_code| (rows_count += track_counts.fetch(jan_code) + ALBUM_HEADING_ROWS) <= DESK_ROWS }
+    end
+
+    # 画面を読み直すと、正しく付けた分まで入力が消える。画面はそのまま残し、通知だけを足す。
+    def render_update_errors(message)
+      respond_to do |format|
+        format.html { redirect_to assignments_path_after_update, alert: message }
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.append('admin-toasts', partial: 'admin/shared/toast', locals: { variant: 'error', message: }),
+                 status: :unprocessable_content
+        end
+      end
     end
 
     def load_albums

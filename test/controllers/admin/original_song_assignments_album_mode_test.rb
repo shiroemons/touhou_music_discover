@@ -47,7 +47,9 @@ module Admin
       assert_select '.adm-asg-left', text: '残り 2 枚'
       assert_select '.adm-asg-acts a', text: 'とばす'
       assert_select '.adm-asg-acts button[type=submit]', text: '保存'
-      assert_select '.adm-asg-acts .adm-btn--primary', text: '保存して次へ', count: 1
+      assert_select '.adm-asg-acts .adm-btn--primary', count: 1
+      assert_select '.adm-asg-acts .adm-btn--primary .adm-asg-save-one', text: '保存して次へ'
+      assert_select '.adm-asg-acts .adm-btn--primary .adm-asg-save-all', text: '2枚を保存して次へ'
     end
 
     test 'focuses only the first track without original songs' do
@@ -119,6 +121,55 @@ module Admin
       assert_select '.adm-asg-acts a[href=?]', following.first, text: 'とばす'
       assert_select '.adm-asg-next[data-turbo-prefetch=false]', text: /未設定 2曲/
       assert_select 'form .adm-asg-next', count: 0
+    end
+
+    # 見えないまま読み込むと、低い画面でも知らないうちに一緒に送られる。
+    test 'loads the following albums into the form only once they come into view' do
+      [FIRST_JAN, SECOND_JAN, LAST_JAN].each { create_album(it, tracks: 2) }
+
+      get album_url(FIRST_JAN, status: 'missing', show_identifiers: '1')
+
+      frame = css_select('form turbo-frame#following-albums').sole
+
+      assert_equal %w[lazy _top], [frame['loading'], frame['target']]
+      assert_select 'form input[name$="[original_song_codes]"]', count: 2
+      assert_equal([SECOND_JAN, LAST_JAN], css_select('.adm-asg-next li.adm-asg-beside a').map { Rack::Utils.parse_query(URI(it['href']).query)['album'] })
+
+      get frame['src']
+
+      assert_response :success
+      assert_equal([SECOND_JAN, LAST_JAN], css_select('turbo-frame#following-albums section').map { it['aria-labelledby'].delete_prefix('following-') })
+      assert_select 'input[name$="[original_song_codes]"]', count: 4
+      # 先頭のアルバムの入力欄から、フォーカスを奪わない。
+      assert_select 'tr[data-admin-original-song-picker-autofocus-value=true]', count: 0
+    end
+
+    test 'stops before the album that does not fit, without skipping it' do
+      { FIRST_JAN => 10, SECOND_JAN => 10, '9777777770900' => 1 }.each { |jan_code, tracks| create_album(jan_code, tracks:) }
+      create_album(LAST_JAN, tracks: 7)
+
+      get album_url(FIRST_JAN)
+
+      assert_equal([SECOND_JAN], css_select('.adm-asg-beside a').map { Rack::Utils.parse_query(URI(it['href']).query)['album'] })
+    end
+
+    test 'does not continue below an album that has nothing to save' do
+      create_album(FIRST_JAN).tracks.each { it.original_songs << @song }
+      create_album(SECOND_JAN)
+
+      get album_url(FIRST_JAN, status: 'missing')
+
+      assert_select '#following-albums', count: 0
+    end
+
+    test 'saves the following albums together and goes to the first one left' do
+      first, second, last = [FIRST_JAN, SECOND_JAN, LAST_JAN].map { create_album(it) }
+      assignments = { first => @song.code, second => '', last => @song.code }.to_h { |album, codes| [album.tracks.first.id, { original_song_codes: codes, loaded_codes: '' }] }
+
+      patch album_path(FIRST_JAN), params: { after_save: 'next', assignments: }
+
+      assert_redirected_to album_path(SECOND_JAN)
+      assert_equal([[@song], [], [@song]], [first, second, last].map { it.tracks.first.original_songs.to_a })
     end
 
     test 'returns to the same album after saving' do
@@ -217,6 +268,22 @@ module Admin
       assert_empty valid.reload.original_songs
     end
 
+    # 画面を読み直すと、正しく付けた分の入力まで消える。
+    test 'adds only a message to the open screen when an assignment is invalid' do
+      valid, invalid = create_album(FIRST_JAN, tracks: 2).tracks.order(:isrc).to_a
+
+      patch album_path(FIRST_JAN), as: :turbo_stream, params: {
+        after_save: 'next',
+        assignments: { valid.id => { original_song_codes: @song.code }, invalid.id => { original_song_codes: 'UNKNOWN-CODE' } }
+      }
+
+      assert_response :unprocessable_content
+      assert_select 'turbo-stream', count: 1
+      assert_select 'turbo-stream[action=append][target=admin-toasts] .admin-toast-item', text: /UNKNOWN-CODE/
+      assert_empty valid.reload.original_songs
+      assert_nil flash[:alert]
+    end
+
     test 'does not run more queries as the following albums increase' do
       create_album(FIRST_JAN)
       few, many = [[SECOND_JAN], Array.new(12) { |index| "97777777708#{index + 10}" }].map do |jan_codes|
@@ -225,7 +292,7 @@ module Admin
         count_queries { get album_url(FIRST_JAN) }
       end
 
-      assert_select '.adm-asg-next a', count: 12
+      assert_select '.adm-asg-next a', count: 13
       assert_equal few, many
     end
 

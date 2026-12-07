@@ -28,31 +28,20 @@
 <body class="adm-body" data-controller="admin-search-shortcut" data-action="keydown@document->admin-search-shortcut#focus">
   <a class="adm-skip" href="#admin-main-content"><%= t('admin.accessibility.skip_to_main') %></a>
 
-  <div class="adm-toasts admin-toast-container"
+  <div id="admin-toasts"
+       class="adm-toasts admin-toast-container"
        data-controller="admin-toast"
        data-admin-toast-default-duration-value="3200"
        data-admin-toast-dismiss-label-value="<%= t('admin.toast.dismiss') %>"
        aria-label="<%= t('admin.toast.region_label') %>">
     <% flash.each do |type, message| %>
-      <% toast_variant = case type.to_s
-                         when 'notice', 'success' then 'success'
-                         when 'warning' then 'warning'
-                         when 'info' then 'info'
-                         else 'error'
-                         end %>
-      <% toast_role = %w[error warning].include?(toast_variant) ? 'alert' : 'status' %>
-      <%# JS が作るトーストと同じ構造にして、見た目を 1 か所の CSS で揃える %>
-      <div class="admin-toast-item"
-           data-admin-toast-target="item"
-           data-admin-toast-variant="<%= toast_variant %>"
-           role="<%= toast_role %>"
-           aria-atomic="true">
-        <span class="admin-toast-message"><%= message %></span>
-        <button type="button"
-                class="admin-toast-dismiss"
-                data-action="admin-toast#dismiss"
-                aria-label="<%= t('admin.toast.dismiss') %>">×</button>
-      </div>
+      <% variant = case type.to_s
+                   when 'notice', 'success' then 'success'
+                   when 'warning' then 'warning'
+                   when 'info' then 'info'
+                   else 'error'
+                   end %>
+      <%= render 'admin/shared/toast', variant:, message: %>
     <% end %>
   </div>
 

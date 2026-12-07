@@ -13,6 +13,7 @@ Rails.application.routes.draw do
     get 'track_original_song_assignments', to: 'original_song_assignments#index', as: :track_original_song_assignments
     patch 'track_original_song_assignments', to: 'original_song_assignments#update'
     get 'track_original_song_assignments/album/:jan_code', to: 'original_song_assignments#album', as: :track_original_song_assignment_album
+    get 'track_original_song_assignments/following', to: 'original_song_assignments#following', as: :following_track_original_song_assignments
     get 'track_original_song_assignments/options', to: 'original_song_assignments#options', as: :track_original_song_assignment_options
     get 'track_original_song_assignments/resolve', to: 'original_song_assignments#resolve', as: :resolve_track_original_song_assignments
     get 'original_usage', to: 'original_usages#show', as: :original_usage

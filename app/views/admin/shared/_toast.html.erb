@@ -1,0 +1,13 @@
+<%# locals: (variant:, message:) -%>
+<%# JS が作るトーストと同じ構造にして、見た目を 1 か所の CSS で揃える %>
+<div class="admin-toast-item"
+     data-admin-toast-target="item"
+     data-admin-toast-variant="<%= variant %>"
+     role="<%= %w[error warning].include?(variant) ? 'alert' : 'status' %>"
+     aria-atomic="true">
+  <span class="admin-toast-message"><%= message %></span>
+  <button type="button"
+          class="admin-toast-dismiss"
+          data-action="admin-toast#dismiss"
+          aria-label="<%= t('admin.toast.dismiss') %>">×</button>
+</div>

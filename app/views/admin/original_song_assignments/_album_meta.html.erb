@@ -1,0 +1,12 @@
+<%# locals: (album:, circle_name:, missing_track_count:) -%>
+<p class="adm-asg-meta">
+  <% if circle_name %>
+    <%= admin_assignment_copy_button(circle_name, label: t('admin.attributes.common.circle_name')) %>
+  <% end %>
+  <%= admin_assignment_copy_button(album.jan_code, label: t('admin.attributes.common.jan_code'), class: 'adm-mono') %>
+  <% if missing_track_count.positive? %>
+    <span class="adm-badge adm-badge--warn"><%= t('admin.original_song_assignments.missing_tracks', count: missing_track_count) %></span>
+  <% end %>
+  <%= admin_assignment_title_source_badge(album) %>
+  <%= link_to t('admin.original_song_assignments.album_detail'), admin_resource_path('albums', album), class: 'adm-link' %>
+</p>

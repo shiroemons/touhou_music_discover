@@ -449,6 +449,7 @@ ja:
       missing_tracks: "未設定 %{count}曲"
       skip: "とばす"
       save_and_next: "保存して次へ"
+      save_all_and_next: "%{count}枚を保存して次へ"
       next_albums: "このあとのアルバム"
       all_tracks: "全曲"
       only_missing: "未設定だけ"

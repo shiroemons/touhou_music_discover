@@ -4,7 +4,6 @@
   <%= link_to t('admin.original_song_assignments.title'), admin_track_original_song_assignments_path %>
   <span aria-current="page"><%= t('admin.original_song_assignments.album_mode') %></span>
 <% end %>
-<% circle_name = @rows.catalog.circle_name(@album) %>
 <% only_missing = @status == 'missing' %>
 <% status_param = only_missing ? 'missing' : nil %>
 <% identifiers_param = @show_identifiers ? '1' : nil %>
@@ -31,24 +30,19 @@
           ) %>
       <div class="adm-asg-heading">
         <h1><%= admin_assignment_copy_button(@album.display_name, label: t('admin.original_song_assignments.album_name')) %></h1>
-        <p class="adm-asg-meta">
-          <% if circle_name %>
-            <%= admin_assignment_copy_button(circle_name, label: t('admin.attributes.common.circle_name')) %>
-          <% end %>
-          <%= admin_assignment_copy_button(@album.jan_code, label: t('admin.attributes.common.jan_code'), class: 'adm-mono') %>
-          <% if @missing_track_count.positive? %>
-            <span class="adm-badge adm-badge--warn"><%= t('admin.original_song_assignments.missing_tracks', count: @missing_track_count) %></span>
-          <% end %>
-          <%= admin_assignment_title_source_badge(@album) %>
-          <%= link_to t('admin.original_song_assignments.album_detail'), admin_resource_path('albums', @album), class: 'adm-link' %>
-        </p>
+        <%= render 'album_meta', album: @album, circle_name: @rows.catalog.circle_name(@album), missing_track_count: @missing_track_count %>
       </div>
       <p class="adm-asg-left adm-num"><%= t('admin.original_song_assignments.remaining_albums_html', count: number_with_delimiter(@remaining_album_count)) %></p>
       <div class="adm-asg-acts">
         <%= link_to t('admin.original_song_assignments.skip'), skip_path, class: 'adm-btn' %>
         <% if @rows.records.any? %>
           <%= button_tag t('admin.original_song_assignments.save'), type: :submit, name: nil, class: 'adm-btn' %>
-          <%= button_tag t('admin.original_song_assignments.save_and_next'), type: :submit, name: 'after_save', value: 'next', class: 'adm-btn adm-btn--primary' %>
+          <%= button_tag type: :submit, name: 'after_save', value: 'next', class: 'adm-btn adm-btn--primary' do %>
+            <span class="adm-asg-save-one"><%= t('admin.original_song_assignments.save_and_next') %></span>
+            <% if @following_jan_codes.any? %>
+              <span class="adm-asg-save-all"><%= t('admin.original_song_assignments.save_all_and_next', count: @following_jan_codes.size + 1) %></span>
+            <% end %>
+          <% end %>
         <% end %>
       </div>
     </header>
@@ -69,15 +63,26 @@
     </div>
 
     <%= render 'album_tracks', rows: @rows, show_identifiers: @show_identifiers, autofocus_track: @rows.first_missing_track %>
+
+    <% if @following_jan_codes.any? %>
+      <%# 見えないまま読み込むと、低い画面でも知らないうちに一緒に送られるので、表示されるまで読み込まない %>
+      <%= turbo_frame_tag 'following-albums',
+                          src: admin_following_track_original_song_assignments_path(jan_codes: @following_jan_codes, status: status_param, show_identifiers: identifiers_param),
+                          loading: :lazy,
+                          target: '_top',
+                          class: 'adm-asg-following' %>
+    <% end %>
   <% end %>
 
   <% if @next_albums.any? %>
     <%# 並んだジャケットの上を通るだけで、1 枚ごとに先読みが始まるのを止める %>
     <aside class="adm-panel adm-asg-next" aria-labelledby="next-albums-heading" data-turbo-prefetch="false">
       <h2 id="next-albums-heading"><%= t('admin.original_song_assignments.next_albums') %></h2>
-      <ul class="adm-next">
+      <ul class="adm-wall">
         <% @next_albums.each_with_index do |item, index| %>
-          <li><%= render 'admin/dashboard/next_album', item:, first: index.zero?, show_identifiers: identifiers_param %></li>
+          <%= tag.li class: ('adm-asg-beside' if @following_jan_codes.include?(item.jan_code)) do %>
+            <%= render 'admin/dashboard/next_album', item:, first: index.zero?, show_identifiers: identifiers_param %>
+          <% end %>
         <% end %>
       </ul>
     </aside>

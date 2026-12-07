@@ -138,4 +138,4 @@ jobs:
 
       - name: Run system tests
         run: |
-          bundle exec rails test test/system/admin/action_submission_test.rb
+          bundle exec rails test test/system
