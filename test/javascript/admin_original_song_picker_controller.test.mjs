@@ -196,6 +196,16 @@ test("does not select a candidate for the previous text with Enter", () => {
   assert.deepEqual(controller.selected, [])
 })
 
+test("keeps the candidate when the text is confirmed without being changed", () => {
+  const controller = buildKeyboardController({ options: ["song-1"], activeIndex: 0 })
+  controller.loadedQuery = "恋色"
+
+  editText(controller)
+  controller.keydown(keyEvent())
+
+  assert.deepEqual(controller.selected, ["song-1"])
+})
+
 test("ignores the candidates for a text that has been changed since", async () => {
   const previousFetch = globalThis.fetch
   const previousWindow = globalThis.window

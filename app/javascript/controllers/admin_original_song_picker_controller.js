@@ -107,6 +107,9 @@ export default class extends Controller {
   forgetCandidates() {
     this.requestSequence += 1
     this.listboxTarget.removeAttribute("aria-busy")
+    // 変換の確定だけでは文字が変わらず、見えている候補は正しい。
+    if (this.inputTarget.value === this.loadedQuery) return
+
     this.activeIndex = -1
     this.updateActiveOption()
   }
