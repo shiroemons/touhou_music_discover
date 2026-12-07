@@ -35,7 +35,7 @@ module Admin
         next_direction = { nil => first_direction, 'asc' => 'desc', 'desc' => 'asc' }.fetch(current_direction)
 
         link_to admin_column_label(column),
-                url_for(request.query_parameters.merge(sort: column.name, direction: next_direction, page: nil).compact),
+                admin_current_path(sort: column.name, direction: next_direction, page: nil),
                 class: 'adm-sort'
       end
     end

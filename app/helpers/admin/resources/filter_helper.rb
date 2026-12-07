@@ -33,9 +33,8 @@ module Admin
         return if value.blank?
 
         name = filter.fetch(:describe).call(value) || value
-        remaining = request.query_parameters.deep_dup
-        remaining['filters']&.delete(filter[:attribute])
-        remove_url = url_for(remaining.merge(page: nil).compact_blank)
+        remaining_filters = request.query_parameters.fetch(:filters, {}).except(filter[:attribute])
+        remove_url = admin_current_path(filters: remaining_filters.presence, page: nil)
 
         tag.span(class: 'adm-chip') do
           safe_join(

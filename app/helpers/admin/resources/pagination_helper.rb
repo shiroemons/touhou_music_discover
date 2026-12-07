@@ -43,17 +43,13 @@ module Admin
         return tag.span('…', class: 'gap', aria: { hidden: true }) if item == :gap
         return tag.span(item, aria: { current: 'page' }) if item == current_page
 
-        link_to item, admin_pagination_url(item), aria: { label: t('admin.pagination.go_to', page: item) }
+        link_to item, admin_current_path(page: item), aria: { label: t('admin.pagination.go_to', page: item) }
       end
 
       def admin_pagination_step(page, label, icon)
         return if page.blank?
 
-        link_to admin_icon(icon), admin_pagination_url(page), aria: { label: }
-      end
-
-      def admin_pagination_url(page)
-        url_for(request.query_parameters.merge(page:))
+        link_to admin_icon(icon), admin_current_path(page:), aria: { label: }
       end
     end
   end

@@ -88,6 +88,20 @@ module Admin
       assert_select 'input[name=sort]', count: 0
     end
 
+    test 'never points list links to a host given in the query' do
+      album = create_catalog_album('9792000000055', circle: 'Linked Circle')
+      (Resource::DEFAULT_ITEMS + 1).times { |index| album.circles << Circle.create!(name: "Linked Circle #{index}") }
+      injected = { host: 'evil.example', protocol: 'https', script_name: '//evil.example', only_path: 'false', controller: 'x' }
+
+      get admin_resources_url('circles'), params: injected.merge(scroll: 'pagination', filters: {})
+      paths = css_select('th a, .adm-pagination a').pluck('href')
+      get admin_resources_url('albums'), params: injected.merge(filters: { circle: album.circles.first.id })
+      paths += css_select('th a, .adm-chip a').pluck('href')
+
+      assert_operator paths.size, :>, 6
+      paths.each { assert_match(%r{\A/admin/(circles|albums)(\?|\z)}, it) }
+    end
+
     test 'follows a count to the list narrowed by that record' do
       album = create_catalog_album('9792000000060', circle: 'Followed Circle')
       create_catalog_album('9792000000061', circle: 'Other Circle')
