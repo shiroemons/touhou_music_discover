@@ -146,9 +146,15 @@ _start-unless-running:
     fi
 
 [private]
+[script]
 _stop:
     echo "devboxサービスを停止します"
     scripts/with_source_db_lock run devbox services stop --env DEVBOX_PC_PORT_NUM={{ pc_port }} 2>/dev/null || true
+    # 停止の指示からポートが閉じるまで数秒かかることがあり、待たずに起動すると使用中とみなされて失敗する
+    for i in $(seq 1 10); do
+      [ -n "$(lsof -nP -tiTCP:{{ pc_port }},{{ pg_port }},{{ redis_port }} -sTCP:LISTEN 2>/dev/null)" ] || break
+      sleep 1
+    done
 
 [private]
 _start:
