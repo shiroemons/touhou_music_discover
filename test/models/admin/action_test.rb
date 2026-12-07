@@ -31,6 +31,26 @@ module Admin
       end
     end
 
+    test 'marks only actions that overwrite or delete existing data as dangerous' do
+      dangerous_actions = Admin::Resource.all.flat_map(&:actions).select(&:dangerous?).map(&:action_class_name)
+
+      assert_equal %w[
+        FetchAppleMusicAlbum
+        FetchSpotifyAudioFeatures
+        ImportTracksWithOriginalSongs
+        ProcessLineMusicJanToAlbumIds
+        ReplaceLineMusicAlbum
+        UpdateAllYtmusicAlbumPayloads
+        UpdateAppleMusicAlbum
+        UpdateAppleMusicTrack
+        UpdateLineMusicAlbum
+        UpdateLineMusicTrack
+        UpdateSpotifyAlbum
+        UpdateSpotifyTrack
+        UpdateYtmusicAlbumTrack
+      ], dangerous_actions.uniq.sort
+    end
+
     test 'runs touhou flag action through custom admin implementation' do
       album = Album.create!(jan_code: '4777777777777')
       track = Track.create!(album:, isrc: 'JPABC260601')

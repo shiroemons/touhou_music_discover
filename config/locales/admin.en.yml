@@ -443,6 +443,7 @@ en:
         started: "Action started."
         count: "%{current} / %{total}"
         not_started: "The action failed before progress tracking started."
+        interrupted: "The action stopped before it finished. Run it again if needed."
         return: "Return"
         fetch_error: "Could not retrieve progress. Check the connection and try again."
         retry: "Retry progress"

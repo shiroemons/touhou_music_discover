@@ -1558,7 +1558,7 @@ module Admin
 
       assert_response :success
       assert_select 'h1', '東方フラグを変更'
-      assert_select '.alert-warning', /外部API通信/
+      assert_select '.alert-info', /外部API通信/
       assert_select '.admin-action-execution-panel .admin-panel-header h2', text: '実行内容'
       assert_select '.admin-action-summary strong', '東方フラグを変更'
       assert_select '.admin-action-summary p', /原曲紐づけ済み/
@@ -1601,7 +1601,7 @@ module Admin
       assert_select '.admin-action-target-summary strong', '1曲'
       assert_select '.admin-action-target-summary p', /未取得の楽曲だけ/
       assert_select 'button[type=submit]', text: '1曲のオーディオ特性を取得'
-      assert_select '.admin-action-side-panel .alert-warning', /未取得の1曲を取得/
+      assert_select '.admin-action-side-panel .alert-info', /未取得の1曲を取得/
     end
 
     test 'does not enqueue the missing Spotify audio feature action when there are no targets' do
@@ -1610,7 +1610,7 @@ module Admin
       assert_response :success
       assert_select '.admin-action-target-summary strong', '0曲'
       assert_select 'button[type=submit][disabled]', text: '0曲のオーディオ特性を取得'
-      assert_select '.admin-action-side-panel .alert-warning', text: I18n.t('admin.actions.fetch_missing_spotify_audio_features.no_targets')
+      assert_select '.admin-action-side-panel .alert-info', text: I18n.t('admin.actions.fetch_missing_spotify_audio_features.no_targets')
 
       assert_no_enqueued_jobs do
         post admin_resource_action_url('spotify_track_audio_features', 'fetch_missing_spotify_audio_features')
@@ -1659,7 +1659,7 @@ module Admin
         assert_select '.admin-action-target-summary strong', count_text
         assert_select '.admin-action-target-summary p', /だけを対象/
         assert_select 'button[type=submit]', text: run_label
-        assert_select '.admin-action-side-panel .alert-warning', /#{Regexp.escape(count_text)}/
+        assert_select '.admin-action-side-panel .alert-info', /#{Regexp.escape(count_text)}/
       end
     end
 
@@ -1670,7 +1670,7 @@ module Admin
         assert_response :success
         assert_select '.admin-action-target-summary strong', count_text.sub('1', '0')
         assert_select 'button[type=submit][disabled]', text: run_label.sub('1', '0')
-        assert_select '.admin-action-side-panel .alert-warning', text: I18n.t("admin.actions.#{action_key}.no_targets")
+        assert_select '.admin-action-side-panel .alert-info', text: I18n.t("admin.actions.#{action_key}.no_targets")
 
         assert_no_enqueued_jobs do
           post admin_resource_action_url(resource_key, action_key)
@@ -1688,7 +1688,7 @@ module Admin
       assert_select 'h1', 'JAN_TO_ALBUM_BROWSE_IDS を処理'
       assert_select 'form[action=?][method=post]', admin_resource_action_path('ytmusic_albums', 'process_ytmusic_jan_to_album_browse_ids')
       assert_select 'form[data-controller=?][data-action=?]', 'admin-action-confirm', 'submit->admin-action-confirm#submit'
-      assert_select '.alert-warning', /外部API通信/
+      assert_select '.alert-info', /外部API通信/
       assert_select '.modal[data-admin-action-confirm-target=?]', 'modal'
       assert_select 'button[type=submit]', text: '実行'
       assert_select 'button[type=submit][data-turbo-confirm]', count: 0

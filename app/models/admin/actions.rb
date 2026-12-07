@@ -319,6 +319,14 @@ module Admin
       end
     end
 
+    # 保存済みの行をまとめて上書きするか、保存済みの行や紐づけを消すアクション。
+    # 足りない分を足すだけの取得まで危険と示すと、本当に注意が要る操作が埋もれるため、ここに絞る。
+    module OverwritesExistingData
+      def dangerous?
+        true
+      end
+    end
+
     class BulkRetrieval < BaseAction
       self.action_name = '一括取得'
 
@@ -419,10 +427,6 @@ module Admin
           plan&.assignments&.any?
         end
 
-        def dangerous?
-          false
-        end
-
         def uses_external_api?
           false
         end
@@ -457,6 +461,8 @@ module Admin
     end
 
     class FetchAppleMusicAlbum < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Apple Musicアルバムを取得'
 
       def handle(_args)
@@ -670,10 +676,6 @@ module Admin
           plan&.ready?
         end
 
-        def dangerous?
-          false
-        end
-
         def run_label(plan)
           I18n.t('admin.actions.detect_line_music_album_replacement.run_label', count: plan&.candidate_count.to_i)
         end
@@ -735,6 +737,8 @@ module Admin
     end
 
     class ReplaceLineMusicAlbum < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'LINE MUSICアルバムを置換'
 
       class << self
@@ -965,6 +969,8 @@ module Admin
     end
 
     class FetchSpotifyAudioFeatures < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Spotify オーディオ特性を取得'
 
       def handle(_args)
@@ -1129,6 +1135,8 @@ module Admin
     end
 
     class ImportTracksWithOriginalSongs < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'TSVファイルから楽曲と原曲の関連付けをインポート'
 
       def handle(**args)
@@ -1154,6 +1162,8 @@ module Admin
     end
 
     class ProcessLineMusicJanToAlbumIds < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'JAN_TO_ALBUM_IDS を処理'
 
       def handle(_args)
@@ -1248,6 +1258,8 @@ module Admin
     end
 
     class UpdateAllYtmusicAlbumPayloads < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'すべてのYouTube Music アルバムのペイロードを更新'
 
       def handle(_args)
@@ -1332,6 +1344,8 @@ module Admin
     end
 
     class UpdateAppleMusicAlbum < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Apple Music アルバムを更新'
 
       def handle(_args)
@@ -1355,6 +1369,8 @@ module Admin
     end
 
     class UpdateAppleMusicTrack < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Apple Music トラックを更新'
 
       def handle(_args)
@@ -1378,6 +1394,8 @@ module Admin
     end
 
     class UpdateLineMusicAlbum < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'LINE MUSIC アルバムを更新'
 
       def handle(_args)
@@ -1420,6 +1438,8 @@ module Admin
     end
 
     class UpdateLineMusicTrack < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'LINE MUSIC トラックを更新'
 
       def handle(_args)
@@ -1505,6 +1525,8 @@ module Admin
     end
 
     class UpdateSpotifyAlbum < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Spotify アルバムを更新'
 
       def handle(_args)
@@ -1526,6 +1548,8 @@ module Admin
     end
 
     class UpdateSpotifyTrack < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'Spotify トラックを更新'
 
       def handle(_args)
@@ -1605,6 +1629,8 @@ module Admin
     end
 
     class UpdateYtmusicAlbumTrack < BaseAction
+      extend OverwritesExistingData
+
       self.action_name = 'YouTube Music アルバム・トラックを更新'
 
       def handle(_args)

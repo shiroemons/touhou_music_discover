@@ -93,7 +93,7 @@ module Admin
     def dangerous?
       return action_class.dangerous? if action_class.respond_to?(:dangerous?)
 
-      true
+      false
     end
 
     def uses_external_api?
