@@ -661,8 +661,8 @@ module Spotify
       assert_not_includes songs.map { |s| s['name'] }, '原曲名ではないプレイリスト'
     end
 
-    # index / sync_single と同じクォータ超過専用メッセージを、original_songs でも
-    # 一般的な StandardError の汎用メッセージに埋もれさせず表示する。
+    # 復旧まで数時間かかるクォータ超過を、しばらく待てば済む制限やほかの失敗に埋もれさせない。
+    # どれも Spotify から読むだけなので、プレイリストを書き換える同期のやり直しは促さない。
     test 'original_songs reports a quota exhaustion separately from a plain rate limit' do
       log_in
       stub_request(:get, "#{SpotifyApiStubs::API_BASE}/me/playlists")
@@ -674,10 +674,10 @@ module Spotify
       get spotify_playlists_original_songs_path
 
       assert_redirected_to root_path
-      assert_equal I18n.t('spotify.playlists.alerts.quota_exceeded'), flash[:alert]
+      assert_equal 'Spotify の利用枠を使い切ったため、JSONを保存できませんでした。復旧まで数時間かかることがあります。', flash[:alert]
     end
 
-    test 'original_songs reports a plain rate limit with the shared message' do
+    test 'original_songs asks to save again later after a plain rate limit' do
       log_in
       stub_request(:get, "#{SpotifyApiStubs::API_BASE}/me/playlists")
         .with(query: { 'limit' => '50', 'offset' => '0' })
@@ -687,7 +687,19 @@ module Spotify
       get spotify_playlists_original_songs_path
 
       assert_redirected_to root_path
-      assert_equal I18n.t('spotify.playlists.alerts.rate_limited'), flash[:alert]
+      assert_equal 'Spotify の制限中のため、JSONを保存できませんでした。しばらく待って、もう一度保存してください。', flash[:alert]
+    end
+
+    test 'original_songs does not show the raw error' do
+      log_in
+      stub_request(:get, "#{SpotifyApiStubs::API_BASE}/me/playlists")
+        .with(query: { 'limit' => '50', 'offset' => '0' })
+        .to_raise(StandardError.new('raw error'))
+
+      get spotify_playlists_original_songs_path
+
+      assert_redirected_to root_path
+      assert_equal 'JSONを保存できませんでした。もう一度保存してください。繰り返すときは、ログアウトしてログインし直してください。', flash[:alert]
     end
 
     test 'original_songs redirects to root when not logged in' do

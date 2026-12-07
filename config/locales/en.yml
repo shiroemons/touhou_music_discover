@@ -36,6 +36,10 @@ en:
       short: "%b %-d %H:%M"
   spotify:
     playlists:
+      json_alerts:
+        quota_exceeded: "Could not save the JSON because the Spotify quota is used up. Recovery can take several hours."
+        rate_limited: "Could not save the JSON because Spotify is limiting requests. Wait a while, then save again."
+        failed: "Could not save the JSON. Save again. If it keeps failing, sign out and sign in again."
       update_types:
         windows: "Windows series"
         pc98: "PC-98 series"
