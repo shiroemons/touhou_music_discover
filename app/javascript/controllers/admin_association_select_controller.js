@@ -9,7 +9,8 @@ export default class extends Controller {
     inputName: String,
     removeLabel: String,
     errorText: { type: String, default: "候補の読み込みに失敗しました。" },
-    retryText: { type: String, default: "再試行" }
+    retryText: { type: String, default: "再試行" },
+    emptyText: { type: String, default: "候補がありません" }
   }
 
   connect() {
@@ -40,7 +41,8 @@ export default class extends Controller {
     clearTimeout(this.blurTimer)
     this.searchTimer = setTimeout(() => {
       const query = this.inputTarget.value
-      this.loadOptions(query, { activateFirst: this.activatesFirst(query) })
+      // 空の欄で先頭を選んだ状態にすると、消してから押した Enter で無関係なものを選ぶ。
+      this.loadOptions(query, { activateFirst: query.trim() !== "" })
     }, 150)
   }
 
@@ -69,13 +71,8 @@ export default class extends Controller {
   cancelSearch() {
     clearTimeout(this.searchTimer)
     this.requestSequence += 1
+    this.activationPending = false
     this.listboxTarget.removeAttribute("aria-busy")
-  }
-
-  // 空の欄で先頭を選んだ状態にすると、消してから押した Enter で無関係なものを選ぶ。
-  // 先頭が「すべて」なら、欄を空にしたことと同じ意味になる。
-  activatesFirst(query) {
-    return query.trim() !== "" || (!this.multipleValue && this.optionTargets[0]?.dataset.value === "")
   }
 
   open() {
@@ -87,9 +84,9 @@ export default class extends Controller {
   close() {
     this.cancelSearch()
     this.activeIndex = -1
+    this.updateActiveOption()
     this.listboxTarget.hidden = true
     this.inputTarget.setAttribute("aria-expanded", "false")
-    this.inputTarget.removeAttribute("aria-activedescendant")
     this.element.classList.remove("is-open")
   }
 
@@ -137,14 +134,15 @@ export default class extends Controller {
       event.preventDefault()
       this.moveActiveOption(-1)
     } else if (event.key === "Enter") {
-      // 打った文字で選び終える前に既定の動作へ流すと、前の値のままフォームが送られる。
-      if (this.activeIndex >= 0 || this.inputUnsettled()) event.preventDefault()
+      // 選び終える前に既定の動作へ流すと、前の値のままフォームが送られる。
+      if (this.activeIndex >= 0 || this.activationPending || this.inputUnsettled()) event.preventDefault()
       if (this.activeIndex >= 0) this.selectOption(this.visibleOptions()[this.activeIndex])
     } else if (event.key === "Escape") {
       // 検索欄の既定の動作は文字を消すことで、その input で候補が開き直る。
       event.preventDefault()
       this.settleInput()
       this.close()
+      this.selectText()
     }
   }
 
@@ -172,6 +170,11 @@ export default class extends Controller {
     return this.multipleValue ? "" : this.selectedLabel
   }
 
+  // 続けて打った文字が、選択中の名前の後ろにつながらないようにする。
+  selectText() {
+    if (document.activeElement === this.inputTarget) this.inputTarget.select()
+  }
+
   blur() {
     clearTimeout(this.blurTimer)
     this.blurTimer = setTimeout(() => {
@@ -196,6 +199,7 @@ export default class extends Controller {
     this.selectedLabel = option.dataset.label
     this.syncSelectedState()
     this.close()
+    this.selectText()
 
     if (this.submitOnSelectValue) this.hiddenTarget.form?.requestSubmit()
   }
@@ -247,6 +251,7 @@ export default class extends Controller {
     const requestId = this.requestSequence + 1
     this.requestSequence = requestId
     this.retryAction = null
+    this.activationPending = activateFirst
     this.listboxTarget.setAttribute("aria-busy", "true")
 
     try {
@@ -279,6 +284,7 @@ export default class extends Controller {
       }
     } finally {
       if (requestId === this.requestSequence) {
+        this.activationPending = false
         this.listboxTarget.removeAttribute("aria-busy")
       }
     }
@@ -294,6 +300,7 @@ export default class extends Controller {
     })
 
     this.updateOptionGroups()
+    this.updateEmptyMessage()
     this.activeIndex = activateFirst && this.visibleOptions().length > 0 ? 0 : -1
     this.updateActiveOption()
   }
@@ -302,9 +309,23 @@ export default class extends Controller {
     this.retryAction = null
     this.listboxTarget.replaceChildren(...options.map((option) => this.buildOption(option)))
     this.ensureOptionIds()
+    this.updateEmptyMessage()
     this.syncSelectedState()
     this.activeIndex = activateFirst && this.visibleOptions().length > 0 ? 0 : -1
     this.updateActiveOption()
+  }
+
+  updateEmptyMessage() {
+    const message = this.listboxTarget.querySelector(".admin-association-option-empty")
+    if (this.visibleOptions().length > 0) {
+      message?.remove()
+    } else if (!message) {
+      const empty = document.createElement("div")
+      empty.className = "admin-association-option-empty"
+      empty.setAttribute("role", "status")
+      empty.textContent = this.emptyTextValue
+      this.listboxTarget.append(empty)
+    }
   }
 
   renderError(retryAction) {

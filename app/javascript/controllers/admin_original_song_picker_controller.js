@@ -179,6 +179,11 @@ export default class extends Controller {
     return action()
   }
 
+  // 欄からフォーカスが外れると、再試行の結果が届く前に候補が閉じる。
+  keepFocus(event) {
+    event.preventDefault()
+  }
+
   retryMissingQuery(event) {
     event.preventDefault()
     const term = this.unresolvedTermFor(event.currentTarget)
@@ -554,7 +559,10 @@ export default class extends Controller {
     message.setAttribute("role", "status")
     message.textContent = this.errorTextValue || "候補の読み込みに失敗しました。"
 
-    const button = this.buildButton("admin-original-song-missing-button", "click->admin-original-song-picker#retry")
+    const button = this.buildButton(
+      "admin-original-song-missing-button",
+      "mousedown->admin-original-song-picker#keepFocus click->admin-original-song-picker#retry"
+    )
     button.textContent = this.retryTextValue || "再試行"
 
     container.append(message, button)
