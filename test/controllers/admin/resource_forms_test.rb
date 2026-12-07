@@ -56,6 +56,20 @@ module Admin
       end
     end
 
+    test 'keeps the tracks of an album when the album is edited' do
+      album = create_catalog_album('9794000000010', tracks: 2)
+
+      get admin_edit_resource_url('albums', album)
+
+      assert_select 'input#albums_jan_code[readonly]'
+
+      patch admin_resource_url('albums', album), params: { record: { jan_code: '9794000000019', is_touhou: '0' } }
+
+      assert_redirected_to admin_resource_url('albums', album)
+      assert_not album.reload.is_touhou
+      assert_equal 2, album.tracks.count
+    end
+
     test 'offers only the values that can be saved' do
       get admin_new_resource_url('originals')
 

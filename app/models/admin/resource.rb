@@ -565,6 +565,8 @@ module Admin
             key: 'albums',
             model_class_name: 'Album',
             identifier_attributes: %i[jan_code],
+            # 曲は JAN でアルバムに紐づく。アルバムの側だけを変えると、曲がすべて外れる。
+            readonly_attributes: %i[jan_code],
             detail_attributes: %i[id ytmusic_album_distributed_on jan_code is_touhou title_source_override display_title_source created_at updated_at],
             form_attributes: %i[jan_code is_touhou title_source_override],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.albums(scope, pattern) },
