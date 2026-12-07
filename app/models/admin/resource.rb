@@ -271,6 +271,17 @@ module Admin
           describe: ->(value) { OriginalSong.find_by(code: value)&.title },
           apply: ->(scope, value) { scope.where(id: TracksOriginalSong.where(original_song_code: value).select(:track_id)) }
         }
+        # 略称は別の原作と重なることがあるため、正式名で示す。
+        track_original_reference_filter = {
+          key: 'original',
+          label_key: 'admin.resources.originals.label',
+          control: :reference,
+          options: [],
+          describe: ->(value) { Original.find_by(code: value)&.title },
+          apply: lambda { |scope, value|
+            scope.where(id: TracksOriginalSong.joins(:original_song).where(original_songs: { original_code: value }).select(:track_id))
+          }
+        }
         line_music_replacement_filter = {
           key: 'replacement',
           label_key: 'admin.filters.replacement.label',
@@ -594,7 +605,8 @@ module Admin
               missing_streaming_track_filter,
               track_catalog_type_filter,
               touhou_filter.call,
-              track_original_song_reference_filter
+              track_original_song_reference_filter,
+              track_original_reference_filter
             ],
             includes: track_preview_includes,
             hidden_relations: %i[tracks_original_songs],
