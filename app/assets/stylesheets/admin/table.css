@@ -60,6 +60,8 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 @media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {
   .adm-table [data-hide="sm"] { display: none; }
+  /* カードでは、見出しの「原曲」と同じ行に並べる */
+  .adm-songs { display: inline-flex; max-inline-size: 100%; vertical-align: bottom; }
   .adm-page-head:has(+ .adm-toolbar) .adm-page-actions { inline-size: auto; margin-inline-start: auto; }
   /* 絞り込みは折り返さず横に流し、最初の行を画面の上に残す */
   .adm-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; margin-block-end: 8px; padding: 3px 16px; }
