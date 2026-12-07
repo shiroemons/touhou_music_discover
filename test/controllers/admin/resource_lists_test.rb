@@ -140,6 +140,23 @@ module Admin
       assert_select '.adm-songs > .adm-faint', text: 'ほか2曲'
     end
 
+    test 'opens the list even when a record has an unknown type' do
+      original = create_admin_original_song('LIST-030', original_code: 'UNKNOWN').original
+      artist = MasterArtist.create!(name: 'Unknown Artist', key: 'unknown', streaming_type: 'spotify')
+      # 検証を通らない一括投入と同じ状態にする
+      [original, artist].zip(%w[original_type streaming_type]) do |record, column|
+        table = record.class
+        table.lease_connection.execute("UPDATE #{table.quoted_table_name} SET #{column} = 'unknown'")
+      end
+
+      { 'originals' => original, 'master_artists' => artist }.each do |key, record|
+        get admin_resources_url(key)
+
+        assert_response :success, key
+        assert_select 'tbody a.adm-title-link[href=?]', admin_resource_path(key, record)
+      end
+    end
+
     test 'explains every action and puts those that overwrite saved data last' do
       groups = %w[add overwrite]
       Resource.all.each do |resource|
