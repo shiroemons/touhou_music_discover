@@ -248,7 +248,7 @@ en:
       apply_filters: "Apply"
       clear_filters: "Clear all conditions"
       menu:
-        add: "Fetch and set"
+        add: "Add and organize"
         overwrite: "Overwrite saved data"
         services: "Open a service"
       search:
@@ -356,9 +356,6 @@ en:
     original_song_assignments:
       title: "Assign original songs"
       album_mode: "One album at a time"
-      auto_preview: "Review auto-link candidates"
-      export_tsv: "Export unassigned tracks to TSV"
-      import_tsv: "Import original songs from TSV"
       copy_albums: "Copy circle/album"
       copy_albums_title: "Copy tab-separated circle and album names for every matching album"
       display_mode: "Display"
@@ -591,6 +588,7 @@ en:
         fallback: "fallback"
     actions:
       heading: "Actions"
+      service_label: "%{service}: %{name}"
       primary: "Primary actions"
       default_description: "Run this admin action in the background."
       completed: "Completed."
@@ -637,69 +635,120 @@ en:
           completed: "Completed"
           error: "Error"
       change_touhou_flag:
-        label: "Update Touhou flags"
+        name: "Update Touhou flags"
+        hint: "Judges tracks and albums again from their original songs"
         description: "Recalculates Touhou flags only for tracks with original-song links. Unlinked tracks are not changed."
       export_missing_original_songs_tracks:
+        name: "Export unassigned tracks as TSV"
+        hint: "Fill in the original songs, then use \"Assign original songs from TSV\""
         description: "Exports tracks that have no original songs assigned to a TSV file."
       fetch_spotify_album:
+        name: "Search for new albums"
+        hint: "Searches Touhou albums and adds missing albums and tracks"
         description: "Searches every Touhou album on Spotify since 2000 and adds albums and tracks that are missing."
       fetch_missing_spotify_album_by_apple_music_jan:
+        name: "Search missing albums by JAN"
+        hint: "Only albums on Apple Music but not on Spotify"
         description: "Searches Spotify by JAN code for albums that are on Apple Music but not yet on Spotify, and adds them."
       update_spotify_album:
+        name: "Re-fetch all albums"
+        hint: "Overwrites every saved album with the current content"
         description: "Re-fetches every saved Spotify album and overwrites the stored content."
       update_spotify_track:
+        name: "Re-fetch all tracks"
+        hint: "Overwrites every saved track with the current content"
         description: "Re-fetches every saved Spotify track and overwrites the stored content."
       fetch_spotify_audio_features:
+        name: "Re-fetch all audio features"
+        hint: "Fetches every track again and overwrites saved values"
         description: "Fetches audio features for every saved Spotify track and overwrites the stored content."
       fetch_apple_music_album:
+        name: "Fetch all albums of artists"
+        hint: "Covers every registered artist and overwrites saved albums"
         description: "Fetches all albums of every registered Apple Music artist and overwrites the stored content."
       fetch_apple_music_various_artists_album:
+        name: "Fetch compilations"
+        hint: "Adds albums from a fixed list that are not saved yet"
         description: "Fetches only a fixed list of Apple Music various-artists albums and adds those not yet saved."
       update_apple_music_album:
+        name: "Re-fetch all albums"
+        hint: "Overwrites every saved album with the current content"
         description: "Re-fetches every saved Apple Music album and overwrites the stored content."
       fetch_apple_music_track:
+        name: "Fetch tracks of incomplete albums"
+        hint: "Checks the track count of every album and fetches the incomplete ones"
         description: "Fetches tracks of Apple Music albums with incomplete track counts. Saved tracks are overwritten."
-      fetch_apple_music_track_by_isrc:
-        description: "Searches Apple Music by ISRC only for tracks with no Apple Music track yet, and fetches whole albums."
       update_apple_music_track:
+        name: "Re-fetch all tracks"
+        hint: "Overwrites every saved track with the current content"
         description: "Re-fetches every saved Apple Music track and overwrites the stored content."
       fetch_line_music_album:
+        name: "Search for missing albums"
+        hint: "Only albums that are not on LINE MUSIC yet"
         description: "Searches LINE MUSIC for albums that do not have one yet and adds them. Saved albums are left as is."
       update_line_music_album:
+        name: "Re-fetch all albums"
+        hint: "Overwrites every saved album with the current content"
         description: "Re-fetches every saved LINE MUSIC album and overwrites the stored content."
       process_line_music_jan_to_album_ids:
+        name: "Register albums from the ID table"
+        hint: "Adds or updates albums from a fixed table of JANs and IDs"
         description: "Registers or updates albums from the JAN to LINE MUSIC album ID table."
       fetch_line_music_track:
+        name: "Fetch tracks of incomplete albums"
+        hint: "Checks the track count of every album and fetches the incomplete ones"
         description: "Fetches tracks of LINE MUSIC albums with incomplete track counts. To check the count first, use the missing-tracks-only action."
       update_line_music_track:
+        name: "Re-fetch all tracks"
+        hint: "Overwrites every saved track with the current content"
         description: "Re-fetches every saved LINE MUSIC track and overwrites the stored content."
       fetch_ytmusic_album:
+        name: "Search for missing albums"
+        hint: "Only albums that are not on YouTube Music yet"
         description: "Searches YouTube Music for albums that do not have one yet and adds them. Saved albums are left as is."
       process_ytmusic_jan_to_album_browse_ids:
+        name: "Register albums from the ID table"
+        hint: "Adds hard-to-find albums from a fixed table of JANs and IDs"
         description: "Adds albums not yet registered, using the JAN to YouTube Music browse ID table."
       update_ytmusic_album_track:
+        name: "Re-fetch all albums and tracks"
+        hint: "Overwrites every saved album and track with the current content"
         description: "Re-fetches every saved YouTube Music album and track and overwrites the stored content."
       update_ytmusic_album_payload:
+        name: "Re-fetch album"
+        hint: "Overwrites this album with the current content"
         description: "Re-fetches this YouTube Music album and overwrites the stored content."
       update_all_ytmusic_album_payloads:
+        name: "Re-fetch all albums only"
+        hint: "Overwrites album content and leaves saved tracks as they are"
         description: "Re-fetches every saved YouTube Music album and overwrites the stored content."
       fetch_ytmusic_distribution_dates:
+        name: "Fetch release dates"
+        hint: "Only albums without a settled date, from their videos"
         description: "Calculates distribution dates from video data, only for YouTube Music albums that have none yet."
       fetch_ytmusic_album_distribution_date:
+        name: "Fetch release date"
+        hint: "Looks up the release date of this album from its videos"
         description: "Calculates the distribution date of this YouTube Music album from video data not yet fetched."
       fetch_ytmusic_track:
+        name: "Fetch tracks of incomplete albums"
+        hint: "Checks the track count of every album and fetches the incomplete ones"
         description: "Adds tracks of YouTube Music albums with incomplete track counts. To check the count first, use the missing-tracks-only action."
       set_circles:
-        label: "Assign circles"
+        name: "Assign circles"
+        hint: "Only albums without one, from their artist names"
         description: "Sets circles from streaming artist names, only for albums that have no circle yet."
       bulk_retrieval:
-        label: "Bulk retrieval"
+        name: "Import new releases"
+        hint: "Searches the four services in order, then assigns circles"
         description: "Fetches missing data from Spotify, Apple Music, YouTube Music and LINE MUSIC in order, then sets circles."
       fetch_apple_music_album_by_id:
-        label: "Fetch by Apple Music album ID"
+        name: "Fetch one album by ID"
+        hint: "Enter an album ID; its tracks are saved too"
         description: "Fetches the one Apple Music album for the entered ID and saves its tracks too."
       fetch_missing_spotify_tracks:
-        label: "Fetch missing Spotify tracks"
+        name: "Fetch missing tracks"
+        hint: "Shows the number of albums before running"
         description: "Fetches Spotify tracks from albums that have a Spotify album but are missing tracks."
         run_label: "Fetch tracks for %{count} albums"
         confirmation: "Fetch missing Spotify tracks from %{count} albums."
@@ -708,7 +757,8 @@ en:
         target_description: "Only albums with a Spotify album and missing tracks are included."
         no_targets: "There are no Spotify album targets to fetch."
       fetch_missing_apple_music_tracks:
-        label: "Fetch missing Apple Music tracks"
+        name: "Fetch missing tracks"
+        hint: "Searches by ISRC; shows the number of tracks before running"
         description: "Fetches Apple Music tracks by ISRC for existing tracks that do not have an Apple Music track yet."
         run_label: "Fetch Apple Music tracks for %{count} tracks"
         confirmation: "Fetch missing Apple Music tracks for %{count} tracks."
@@ -717,7 +767,8 @@ en:
         target_description: "Only existing tracks without an Apple Music track are included."
         no_targets: "There are no Apple Music track targets to fetch."
       fetch_missing_line_music_tracks:
-        label: "Fetch missing LINE MUSIC tracks"
+        name: "Fetch missing tracks"
+        hint: "Shows the number of albums before running"
         description: "Fetches LINE MUSIC tracks from albums that have a LINE MUSIC album but are missing tracks."
         run_label: "Fetch tracks for %{count} albums"
         confirmation: "Fetch missing LINE MUSIC tracks from %{count} albums."
@@ -726,7 +777,8 @@ en:
         target_description: "Only albums with a LINE MUSIC album and missing tracks are included."
         no_targets: "There are no LINE MUSIC album targets to fetch."
       detect_line_music_album_replacement:
-        label: "Detect LINE MUSIC replacement candidates"
+        name: "Find replacement candidates"
+        hint: "Looks for a reissue under another ID; only saves candidates"
         description: "Searches LINE MUSIC using the current album name, release date, artist, and track count, then stores candidates without replacing anything."
         run_label: "Save %{count} candidates"
         confirmation: "Save %{count} LINE MUSIC replacement candidates. The album and tracks will not be changed."
@@ -747,14 +799,18 @@ en:
           action: "Action"
           respond: "Respond with this candidate"
       detect_line_music_album_replacements:
-        label: "Detect LINE MUSIC replacement candidates in bulk"
+        name: "Find replacement candidates"
+        hint: "Looks for albums reissued under another ID; only saves candidates"
         description: "Searches stored LINE MUSIC albums and saves alternate-ID candidates in bulk. Albums and tracks are not changed."
         run_label: "Detect candidates for %{count} albums"
         confirmation: "Detect LINE MUSIC replacement candidates for %{count} albums."
+        target_label: "Albums to search"
         target_count: "%{count} albums"
+        target_description: "Searches every saved LINE MUSIC album and only saves candidates under another ID."
         no_targets: "There are no LINE MUSIC albums to scan."
       replace_line_music_album:
-        label: "Replace LINE MUSIC album"
+        name: "Replace album"
+        hint: "Enter a new ID; replaced only when every track matches"
         description: "Manually specify a new album ID, verify every track, then update the existing records to the new ID and URLs. Any mismatch aborts the update."
         run_label: "Run replacement (add %{created} / update %{updated} / remove %{removed})"
         confirmation: "Replace LINE MUSIC album %{old_id} with %{new_id}. The old values will be stored in history and %{removed} stale track rows will be removed."
@@ -783,7 +839,8 @@ en:
           new_track_id: "New track ID"
           strategy: "Match method"
       fetch_missing_ytmusic_tracks:
-        label: "Fetch missing YouTube Music tracks"
+        name: "Fetch missing tracks"
+        hint: "Shows the number of albums before running"
         description: "Fetches YouTube Music tracks from albums that have a YouTube Music album but are missing tracks."
         run_label: "Fetch tracks for %{count} albums"
         confirmation: "Fetch missing YouTube Music tracks from %{count} albums."
@@ -792,7 +849,8 @@ en:
         target_description: "Only albums with a YouTube Music album and missing tracks are included."
         no_targets: "There are no YouTube Music album targets to fetch."
       fetch_missing_spotify_audio_features:
-        label: "Fetch missing Spotify audio features"
+        name: "Fetch missing audio features"
+        hint: "Shows the number of tracks before running"
         description: "Fetches audio features only for Spotify tracks that do not have them yet."
         run_label: "Fetch audio features for %{count} tracks"
         confirmation: "Fetch audio features for %{count} Spotify tracks that do not have them yet."
@@ -801,13 +859,15 @@ en:
         target_description: "Only Spotify tracks without audio features are included."
         no_targets: "There are no tracks to fetch."
       import_tracks_with_original_songs:
-        label: "Import original-song links TSV"
+        name: "Assign original songs from TSV"
+        hint: "Replaces the original songs of the tracks in the file"
         description: "Replaces the original songs of the tracks in the TSV file with its original songs column. Tracks with an empty column are left as is."
         fields:
           tsv_file:
             label: "TSV file"
       auto_assign_original_songs:
-        label: "Auto-link originals from matching albums"
+        name: "Assign original songs automatically"
+        hint: "Copies them from an identical album after you review the matches"
         description: "After review, copies missing original-song links from an existing album only when album name and circle match and every track is verified by title or ISRC at the same position. Existing links are unchanged."
         run_label: "Auto-link %{count} tracks"
         confirmation: "Add %{links} original-song links to %{tracks} tracks. Existing links will not be overwritten or deleted."

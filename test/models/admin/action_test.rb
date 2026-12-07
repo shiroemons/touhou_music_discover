@@ -54,9 +54,36 @@ module Admin
     test 'explains every action in each language' do
       I18n.available_locales.intersection(%i[ja en]).each do |locale|
         I18n.with_locale(locale) do
-          undescribed = Resource.all.flat_map(&:actions).uniq(&:key).select { it.description == I18n.t('admin.actions.default_description') }
+          actions = Resource.all.flat_map(&:actions).uniq(&:key)
+          unexplained = actions.map(&:key).product(%w[name hint description]).map { |key, text| "admin.actions.#{key}.#{text}" }
+                               .reject { I18n.exists?(it, locale) }
+          counted = actions.select { it.action_class.singleton_class.include?(Admin::Actions::TargetCountPreview) }
+          uncounted = counted.map(&:key).product(%w[target_label target_count target_description no_targets run_label confirmation])
+                             .map { |key, text| "admin.actions.#{key}.#{text}" }.reject { I18n.exists?(it, locale) }
 
-          assert_empty undescribed.map(&:key), locale
+          assert_empty unexplained + uncounted, locale
+        end
+      end
+    end
+
+    test 'names actions without the service where it is known and with it elsewhere' do
+      action = Resource.find!('spotify_tracks').action_for!('fetch_missing_spotify_tracks')
+
+      assert_equal '足りない曲を取得', action.name
+      assert_equal 'Spotify の足りない曲を取得', action.label
+      assert_equal '東方フラグを変更', Resource.find!('tracks').action_for!('change_touhou_flag').label
+    end
+
+    test 'never shows two actions with the same name on one screen' do
+      I18n.available_locales.intersection(%i[ja en]).each do |locale|
+        I18n.with_locale(locale) do
+          Resource.all.each do |resource|
+            resource.actions.partition(&:collection?).each do |actions|
+              names = actions.map(&:name)
+
+              assert_equal names.uniq, names, "#{locale} #{resource.key}"
+            end
+          end
         end
       end
     end

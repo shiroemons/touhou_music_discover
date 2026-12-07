@@ -102,7 +102,7 @@ module Admin
       end
 
       assert_response :success
-      assert_select 'h1', text: '一致するアルバムから原曲を自動紐づけ'
+      assert_select 'h1', text: '原曲を自動で付ける'
       assert_select '#admin-navigation a[aria-current="page"]', count: 1
       assert_select '#admin-navigation a[aria-current="page"][href=?]', admin_track_original_song_assignments_path, count: 1
       assert_select '.admin-transfer-metrics dd', text: '1'

@@ -39,8 +39,18 @@ module Admin
       Admin::Actions.const_get(action_class_name, false)
     end
 
+    # 一覧や詳細のように、どのサービスの画面かがわかっている場所で使う名前。
+    def name
+      I18n.t("admin.actions.#{key}.name", default: default_label)
+    end
+
+    # 実行中の表示のように、画面の外でも何の処理かがわかる名前。
     def label
-      I18n.t("admin.actions.#{key}.label", default: default_label)
+      resource.streaming_service ? I18n.t('admin.actions.service_label', service: resource.streaming_service.label, name:) : name
+    end
+
+    def hint
+      I18n.t("admin.actions.#{key}.hint", default: description)
     end
 
     def description

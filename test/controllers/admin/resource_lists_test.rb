@@ -130,18 +130,25 @@ module Admin
       assert_select '.adm-chip', text: /原曲: Followed Song/
     end
 
-    test 'separates actions that overwrite saved data from the others' do
+    test 'explains every action and puts those that overwrite saved data last' do
+      groups = %w[add overwrite]
+      Resource.all.each do |resource|
+        get admin_resources_url(resource.key)
+        menu = css_select('#admin-list-menu > [data-group], #admin-list-menu > a').slice_before { it['data-group'] }
+        offered = menu.to_h { |heading, *links| [heading['data-group'], links.map { [it['href'], it.at('b').text, it.at('small').text] }] }
+        expected = resource.actions.select(&:collection?).group_by { it.dangerous? ? 'overwrite' : 'add' }
+
+        assert_equal [*groups, 'services'] & offered.keys, offered.keys, resource.key
+        groups.each do |group|
+          links = expected.fetch(group, []).map { [admin_resource_action_path(resource.key, it.key), it.name, it.hint] }
+
+          assert_equal links, offered.fetch(group, []), resource.key
+        end
+      end
+
       get admin_resources_url('spotify_albums')
 
-      assert_response :success
-      assert_select '.adm-menu[data-controller=admin-menu]' do
-        assert_select '.adm-menu-heading', text: '保存済みのデータを上書き'
-        assert_select 'a[href=?]', 'https://open.spotify.com/', text: 'Spotify'
-      end
-      offered = css_select('.adm-menu-list a').pluck('href')
-      collection_actions = Resource.find!('spotify_albums').actions.select(&:collection?)
-
-      assert_empty(collection_actions.map { admin_resource_action_path('spotify_albums', it.key) } - offered)
+      assert_select '.adm-menu-services a[href=?]', 'https://open.spotify.com/', text: 'Spotify'
     end
 
     test 'offers manual creation only for master data' do

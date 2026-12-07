@@ -578,7 +578,7 @@ module Admin
             ],
             hidden_relations: %i[circles_albums],
             includes: album_index_includes,
-            action_class_names: %w[BulkRetrieval ChangeTouhouFlag SetCircles]
+            action_class_names: %w[BulkRetrieval SetCircles ChangeTouhouFlag]
           ),
           new(
             key: 'tracks',
@@ -597,7 +597,7 @@ module Admin
             includes: track_preview_includes,
             hidden_relations: %i[tracks_original_songs],
             default_order: ->(scope) { scope.order(jan_code: :desc, id: :asc) },
-            action_class_names: %w[AutoAssignOriginalSongs ExportMissingOriginalSongsTracks ImportTracksWithOriginalSongs ChangeTouhouFlag]
+            action_class_names: %w[AutoAssignOriginalSongs ChangeTouhouFlag ExportMissingOriginalSongsTracks ImportTracksWithOriginalSongs]
           ),
           new(
             key: 'circles',
@@ -745,7 +745,7 @@ module Admin
               { spotify_track: [{ album: album_preview_includes }, :spotify_album, { track: track_preview_includes }] }
             ],
             default_order: ->(scope) { Admin::Resource.spotify_track_audio_feature_order(scope) },
-            action_class_names: %w[FetchSpotifyAudioFeatures FetchMissingSpotifyAudioFeatures]
+            action_class_names: %w[FetchMissingSpotifyAudioFeatures FetchSpotifyAudioFeatures]
           ),
           new(
             key: 'apple_music_albums',
@@ -768,9 +768,9 @@ module Admin
             filter_definitions: [track_status_filter.call(:apple_music_tracks), touhou_filter.call],
             includes: [:apple_music_tracks, { album: album_preview_includes }],
             action_class_names: %w[
-              FetchAppleMusicAlbum
-              FetchAppleMusicVariousArtistsAlbum
               FetchAppleMusicAlbumById
+              FetchAppleMusicVariousArtistsAlbum
+              FetchAppleMusicAlbum
               UpdateAppleMusicAlbum
             ]
           ),
@@ -802,7 +802,7 @@ module Admin
               :apple_music_album,
               { track: track_preview_includes }
             ],
-            action_class_names: %w[FetchAppleMusicTrack FetchMissingAppleMusicTracks FetchAppleMusicTrackByIsrc UpdateAppleMusicTrack]
+            action_class_names: %w[FetchMissingAppleMusicTracks FetchAppleMusicTrack UpdateAppleMusicTrack]
           ),
           new(
             key: 'line_music_albums',
@@ -837,9 +837,9 @@ module Admin
             ],
             action_class_names: %w[
               FetchLineMusicAlbum
-              UpdateLineMusicAlbum
-              ProcessLineMusicJanToAlbumIds
               DetectLineMusicAlbumReplacements
+              ProcessLineMusicJanToAlbumIds
+              UpdateLineMusicAlbum
               DetectLineMusicAlbumReplacement
               ReplaceLineMusicAlbum
             ]
@@ -869,7 +869,7 @@ module Admin
               :line_music_album,
               { track: track_preview_includes }
             ],
-            action_class_names: %w[FetchLineMusicTrack FetchMissingLineMusicTracks UpdateLineMusicTrack]
+            action_class_names: %w[FetchMissingLineMusicTracks FetchLineMusicTrack UpdateLineMusicTrack]
           ),
           new(
             key: 'ytmusic_albums',
@@ -892,11 +892,11 @@ module Admin
             includes: [:ytmusic_tracks, { album: album_preview_includes }],
             action_class_names: %w[
               FetchYtmusicAlbum
+              FetchYtmusicDistributionDates
               ProcessYtmusicJanToAlbumBrowseIds
               UpdateYtmusicAlbumTrack
-              UpdateYtmusicAlbumPayload
               UpdateAllYtmusicAlbumPayloads
-              FetchYtmusicDistributionDates
+              UpdateYtmusicAlbumPayload
               FetchYtmusicAlbumDistributionDate
             ]
           ),
@@ -926,7 +926,7 @@ module Admin
               :ytmusic_album,
               { track: track_preview_includes }
             ],
-            action_class_names: %w[FetchYtmusicTrack FetchMissingYtmusicTracks]
+            action_class_names: %w[FetchMissingYtmusicTracks FetchYtmusicTrack]
           ),
           new(
             key: 'spotify_playlists',
@@ -952,6 +952,11 @@ module Admin
 
     def label
       I18n.t("admin.resources.#{key}.label")
+    end
+
+    # サービスに属さないリソースでは nil。
+    def streaming_service
+      StreamingService.all.find { |service| key.start_with?("#{service.key}_") }
     end
 
     def actions

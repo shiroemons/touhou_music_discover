@@ -251,7 +251,7 @@ ja:
       apply_filters: "絞り込む"
       clear_filters: "条件をすべて外す"
       menu:
-        add: "取得と設定"
+        add: "追加と整理"
         overwrite: "保存済みのデータを上書き"
         services: "サービスを開く"
       search:
@@ -360,9 +360,6 @@ ja:
     original_song_assignments:
       title: "原曲付け"
       album_mode: "1枚ずつ"
-      auto_preview: "自動紐づけ候補を確認"
-      export_tsv: "未設定の楽曲をTSVに書き出す"
-      import_tsv: "TSVから原曲を読み込む"
       copy_albums: "サークル/アルバムをコピー"
       copy_albums_title: "条件に合うアルバムすべてのサークル名とアルバム名を、タブ区切りでコピー"
       display_mode: "表示対象"
@@ -610,6 +607,7 @@ ja:
           failed: "判定不能"
     actions:
       heading: "アクション"
+      service_label: "%{service} の%{name}"
       primary: "主要操作"
       default_description: "管理画面のアクションをバックグラウンドで実行します。"
       completed: "完了しました。"
@@ -656,69 +654,120 @@ ja:
           completed: "完了"
           error: "エラー"
       change_touhou_flag:
-        label: "東方フラグを変更"
+        name: "東方フラグを変更"
+        hint: "付けた原曲をもとに、曲とアルバムの判定をやり直します"
         description: "原曲紐づけ済みの楽曲だけを対象に東方フラグを再判定します。未紐づけの楽曲は変更しません。"
       export_missing_original_songs_tracks:
+        name: "原曲未設定の曲をTSVに書き出す"
+        hint: "手元で原曲を書き込み、「TSVから原曲を付ける」で戻せます"
         description: "原曲が未設定の楽曲の一覧を、TSVファイルに書き出します。"
       fetch_spotify_album:
+        name: "新しいアルバムを探す"
+        hint: "東方アルバムを検索し、まだないアルバムと曲を足します"
         description: "Spotifyの2000年以降の東方アルバムをすべて検索し、足りないアルバムと楽曲を追加します。"
       fetch_missing_spotify_album_by_apple_music_jan:
+        name: "足りないアルバムをJANで探す"
+        hint: "Apple Music にあって Spotify にない分だけ探します"
         description: "Apple Musicに登録済みでSpotifyにないアルバムを、JANコードで検索して追加します。"
       update_spotify_album:
+        name: "全アルバムを取り直す"
+        hint: "保存済みの全アルバムを、今の配信内容で上書きします"
         description: "保存済みのすべてのSpotifyアルバムを再取得し、保存済みの内容を上書きします。"
       update_spotify_track:
+        name: "全曲を取り直す"
+        hint: "保存済みの全曲を、今の配信内容で上書きします"
         description: "保存済みのすべてのSpotify楽曲を再取得し、保存済みの内容を上書きします。"
       fetch_spotify_audio_features:
-        description: "保存済みのすべてのSpotify楽曲のオーディオ特性を取得し、保存済みの内容を上書きします。"
+        name: "全曲の音響特徴を取り直す"
+        hint: "保存済みの分も含めて、全曲を取得して上書きします"
+        description: "保存済みのすべてのSpotify楽曲の音響特徴を取得し、保存済みの内容を上書きします。"
       fetch_apple_music_album:
+        name: "アーティストの全アルバムを取得"
+        hint: "登録済みの全アーティストが対象。保存済みの分も上書きします"
         description: "登録済みのApple Musicアーティストの全アルバムを取得し、保存済みの内容を上書きします。"
       fetch_apple_music_various_artists_album:
+        name: "オムニバスを取得"
+        hint: "決まった一覧のうち、まだないアルバムを足します"
         description: "あらかじめ決めたApple Musicのオムニバスアルバムだけを取得し、未登録のものを追加します。"
       update_apple_music_album:
+        name: "全アルバムを取り直す"
+        hint: "保存済みの全アルバムを、今の配信内容で上書きします"
         description: "保存済みのすべてのApple Musicアルバムを再取得し、保存済みの内容を上書きします。"
       fetch_apple_music_track:
+        name: "曲数が合わないアルバムの曲を取得"
+        hint: "全アルバムの曲数を確かめ、そろっていない分を取得します"
         description: "楽曲数が揃っていないApple Musicアルバムの楽曲を取得します。保存済みの楽曲は上書きします。"
-      fetch_apple_music_track_by_isrc:
-        description: "Apple Musicの楽曲がまだない楽曲だけをISRCで検索し、アルバムごと取得します。"
       update_apple_music_track:
+        name: "全曲を取り直す"
+        hint: "保存済みの全曲を、今の配信内容で上書きします"
         description: "保存済みのすべてのApple Music楽曲を再取得し、保存済みの内容を上書きします。"
       fetch_line_music_album:
+        name: "足りないアルバムを探す"
+        hint: "LINE MUSIC にまだない分だけ検索して足します"
         description: "LINE MUSICのアルバムがまだないアルバムを検索して追加します。保存済みのものは変えません。"
       update_line_music_album:
+        name: "全アルバムを取り直す"
+        hint: "保存済みの全アルバムを、今の配信内容で上書きします"
         description: "保存済みのすべてのLINE MUSICアルバムを再取得し、保存済みの内容を上書きします。"
       process_line_music_jan_to_album_ids:
+        name: "対応表からアルバムを登録"
+        hint: "JANとIDの決まった表をもとに、登録か更新をします"
         description: "JANとLINE MUSICのIDの対応表をもとに、アルバムを登録または更新します。"
       fetch_line_music_track:
-        description: "曲数が揃っていないLINE MUSICアルバムの楽曲を取得します。先に件数を確かめるなら「LINE MUSIC未取得楽曲だけ取得」を使います。"
+        name: "曲数が合わないアルバムの曲を取得"
+        hint: "全アルバムの曲数を確かめ、そろっていない分を取得します"
+        description: "曲数が揃っていないLINE MUSICアルバムの楽曲を取得します。先に件数を確かめるなら「足りない曲を取得」を使います。"
       update_line_music_track:
+        name: "全曲を取り直す"
+        hint: "保存済みの全曲を、今の配信内容で上書きします"
         description: "保存済みのすべてのLINE MUSIC楽曲を再取得し、保存済みの内容を上書きします。"
       fetch_ytmusic_album:
+        name: "足りないアルバムを探す"
+        hint: "YouTube Music にまだない分だけ検索して足します"
         description: "YouTube Musicのアルバムがまだないアルバムを検索して追加します。保存済みのものは変えません。"
       process_ytmusic_jan_to_album_browse_ids:
+        name: "対応表からアルバムを登録"
+        hint: "検索で見つけにくい分を、JANとIDの決まった表から足します"
         description: "JANとYouTube Musicのbrowse IDの対応表から、まだ登録していないアルバムを追加します。"
       update_ytmusic_album_track:
+        name: "全アルバムと曲を取り直す"
+        hint: "保存済みの全アルバムと曲を、今の配信内容で上書きします"
         description: "保存済みのすべてのYouTube Musicアルバムと楽曲を再取得し、保存済みの内容を上書きします。"
       update_ytmusic_album_payload:
+        name: "アルバムを取り直す"
+        hint: "このアルバムを、今の配信内容で上書きします"
         description: "このYouTube Musicアルバムを再取得し、保存済みの内容を上書きします。"
       update_all_ytmusic_album_payloads:
+        name: "全アルバムだけを取り直す"
+        hint: "曲のデータは変えず、アルバムの内容だけ上書きします"
         description: "保存済みのすべてのYouTube Musicアルバムを再取得し、保存済みの内容を上書きします。"
       fetch_ytmusic_distribution_dates:
+        name: "配信日を取得"
+        hint: "配信日が決まっていない分だけ、動画の情報から調べます"
         description: "配信日が未確定のYouTube Musicアルバムだけを対象に、動画情報から配信日を算出します。"
       fetch_ytmusic_album_distribution_date:
+        name: "配信日を取得"
+        hint: "このアルバムの配信日を、動画の情報から調べます"
         description: "このYouTube Musicアルバムの配信日を、まだ取得していない動画情報から算出します。"
       fetch_ytmusic_track:
-        description: "曲数が揃っていないYouTube Musicアルバムの楽曲を追加します。先に件数を確かめるなら「YouTube Music未取得楽曲だけ取得」を使います。"
+        name: "曲数が合わないアルバムの曲を取得"
+        hint: "全アルバムの曲数を確かめ、そろっていない分を取得します"
+        description: "曲数が揃っていないYouTube Musicアルバムの楽曲を追加します。先に件数を確かめるなら「足りない曲を取得」を使います。"
       set_circles:
-        label: "サークルを設定"
+        name: "サークルを設定"
+        hint: "まだ付いていないアルバムだけ。アーティスト名から付けます"
         description: "サークルが未設定のアルバムだけを対象に、配信サービスのアーティスト名からサークルを設定します。"
       bulk_retrieval:
-        label: "新譜を取り込む（一括取得）"
+        name: "新譜を取り込む（一括取得）"
+        hint: "4つのサービスを順に探して登録し、最後にサークルを付けます"
         description: "Spotify・Apple Music・YouTube Music・LINE MUSICの未取得分を順に取得し、最後にサークルを設定します。"
       fetch_apple_music_album_by_id:
-        label: "Apple MusicアルバムIDから取得"
+        name: "IDを指定して1枚取得"
+        hint: "アルバムIDを入力します。曲も一緒に保存します"
         description: "入力したApple MusicのアルバムIDのアルバム1枚を取得し、楽曲もあわせて保存します。"
       fetch_missing_spotify_tracks:
-        label: "Spotify未取得楽曲だけ取得"
+        name: "足りない曲を取得"
+        hint: "まだない曲だけ。対象の枚数を見てから実行できます"
         description: "Spotifyアルバムが取得済みで、楽曲だけ不足しているアルバムを対象にSpotify楽曲を取得します。"
         run_label: "%{count}アルバムの楽曲を取得"
         confirmation: "Spotify楽曲が未取得の%{count}アルバムから楽曲を取得します。"
@@ -727,7 +776,8 @@ ja:
         target_description: "Spotifyアルバムが取得済みで、楽曲が未取得のアルバムだけを対象にします。"
         no_targets: "取得対象のアルバムはありません。"
       fetch_missing_apple_music_tracks:
-        label: "Apple Music未取得楽曲だけ取得"
+        name: "足りない曲を取得"
+        hint: "まだない曲だけ。対象の曲数を見てから実行できます"
         description: "Apple Music楽曲が未取得の既存楽曲を対象に、ISRCからApple Music楽曲を取得します。"
         run_label: "%{count}曲のApple Music楽曲を取得"
         confirmation: "Apple Music楽曲が未取得の%{count}曲を取得します。"
@@ -736,7 +786,8 @@ ja:
         target_description: "Apple Music楽曲が未取得の既存楽曲だけを対象にします。"
         no_targets: "取得対象の楽曲はありません。"
       fetch_missing_line_music_tracks:
-        label: "LINE MUSIC未取得楽曲だけ取得"
+        name: "足りない曲を取得"
+        hint: "まだない曲だけ。対象の枚数を見てから実行できます"
         description: "LINE MUSICアルバムが取得済みで、楽曲だけ不足しているアルバムを対象にLINE MUSIC楽曲を取得します。"
         run_label: "%{count}アルバムの楽曲を取得"
         confirmation: "LINE MUSIC楽曲が未取得の%{count}アルバムから楽曲を取得します。"
@@ -745,7 +796,8 @@ ja:
         target_description: "LINE MUSICアルバムが取得済みで、楽曲が未取得のアルバムだけを対象にします。"
         no_targets: "取得対象のアルバムはありません。"
       detect_line_music_album_replacement:
-        label: "LINE MUSIC差し替え候補を検出"
+        name: "差し替え候補を探す"
+        hint: "別のIDで出し直された版を探します。候補を保存するだけです"
         description: "現在のアルバム名・発売日・アーティスト・曲数を使ってLINE MUSICを検索し、別IDの候補を保存します。自動では差し替えません。"
         run_label: "%{count}件の候補を保存"
         confirmation: "LINE MUSIC差し替え候補を%{count}件保存します。アルバム本体や楽曲は変更しません。"
@@ -766,14 +818,18 @@ ja:
           action: "対応"
           respond: "この候補で対応"
       detect_line_music_album_replacements:
-        label: "LINE MUSIC差し替え候補を一括検出"
+        name: "差し替え候補を探す"
+        hint: "別のIDで出し直された版を探します。候補を保存するだけです"
         description: "保存済みのLINE MUSICアルバムを検索し、別IDの候補を一括保存します。アルバム本体や楽曲は変更しません。"
         run_label: "%{count}アルバムの候補を検出"
         confirmation: "%{count}アルバムを対象にLINE MUSIC差し替え候補を検出します。"
+        target_label: "検索するアルバム"
         target_count: "%{count}アルバム"
+        target_description: "保存済みのLINE MUSICアルバムをすべて検索し、別IDの候補だけを保存します。"
         no_targets: "検出対象のLINE MUSICアルバムはありません。"
       replace_line_music_album:
-        label: "LINE MUSICアルバムを差し替え"
+        name: "アルバムを差し替える"
+        hint: "新しいIDを指定し、全曲が一致したときだけ差し替えます"
         description: "新しいアルバムIDを手動指定し、全楽曲を照合したうえで既存レコードを新しいID・URLへ更新します。照合不一致が1曲でもある場合は更新しません。"
         run_label: "差し替えを実行（追加%{created} / 更新%{updated} / 削除%{removed}）"
         confirmation: "LINE MUSICアルバム %{old_id} を %{new_id} に差し替えます。旧IDの楽曲データは履歴に保存し、%{removed}件の古い楽曲行を削除します。"
@@ -802,7 +858,8 @@ ja:
           new_track_id: "新トラックID"
           strategy: "照合方法"
       fetch_missing_ytmusic_tracks:
-        label: "YouTube Music未取得楽曲だけ取得"
+        name: "足りない曲を取得"
+        hint: "まだない曲だけ。対象の枚数を見てから実行できます"
         description: "YouTube Musicアルバムが取得済みで、楽曲だけ不足しているアルバムを対象にYouTube Music楽曲を取得します。"
         run_label: "%{count}アルバムの楽曲を取得"
         confirmation: "YouTube Music楽曲が未取得の%{count}アルバムから楽曲を取得します。"
@@ -811,22 +868,25 @@ ja:
         target_description: "YouTube Musicアルバムが取得済みで、楽曲が未取得のアルバムだけを対象にします。"
         no_targets: "取得対象のアルバムはありません。"
       fetch_missing_spotify_audio_features:
-        label: "Spotify未取得オーディオ特性だけ取得"
-        description: "Spotify楽曲のうちオーディオ特性が未取得のものだけを対象に取得します。"
-        run_label: "%{count}曲のオーディオ特性を取得"
-        confirmation: "オーディオ特性が未取得の%{count}曲を取得します。"
+        name: "足りない音響特徴を取得"
+        hint: "まだない曲だけ。対象の曲数を見てから実行できます"
+        description: "Spotify楽曲のうち音響特徴が未取得のものだけを対象に取得します。"
+        run_label: "%{count}曲の音響特徴を取得"
+        confirmation: "音響特徴が未取得の%{count}曲を取得します。"
         target_label: "取得対象"
         target_count: "%{count}曲"
         target_description: "Spotify音響特徴が未取得の楽曲だけを対象にします。"
         no_targets: "取得対象はありません。"
       import_tracks_with_original_songs:
-        label: "原曲紐づけTSVをインポート"
+        name: "TSVから原曲を付ける"
+        hint: "TSVに書いた曲の原曲を、書いた内容に置き換えます"
         description: "TSVにある楽曲の原曲を、原曲の列の内容に置き換えます。列が空の楽曲は変えません。"
         fields:
           tsv_file:
             label: "TSVファイル"
       auto_assign_original_songs:
-        label: "一致するアルバムから原曲を自動紐づけ"
+        name: "原曲を自動で付ける"
+        hint: "同じ内容の別アルバムから写します。候補を見てから実行できます"
         description: "同じアルバム名・サークルで、全曲を曲名またはISRCと位置で確認できる既存アルバムから、確認後に未設定の原曲紐づけだけを移行します。既存の紐づけは変更しません。"
         run_label: "%{count}曲を自動紐づけ"
         confirmation: "%{tracks}曲に%{links}件の原曲リンクを追加します。既存リンクの上書きや削除は行いません。"

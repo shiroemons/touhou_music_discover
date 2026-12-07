@@ -1,30 +1,6 @@
 <% actions = admin_resource_actions(resource_config) %>
 <% external_links = admin_collection_external_album_links(resource_config) %>
-<% action_groups = actions.partition { |action| !action.dangerous? } %>
 
 <% if actions.any? || external_links.any? %>
-  <details class="adm-menu" data-controller="admin-menu">
-    <summary class="adm-btn" role="button" aria-expanded="false" aria-controls="admin-list-menu">
-      <%= t('admin.actions.heading') %>
-      <%= admin_icon(:chevron_down) %>
-    </summary>
-    <div id="admin-list-menu" class="adm-menu-list">
-      <% %w[add overwrite].zip(action_groups).each do |group, group_actions| %>
-        <% next if group_actions.empty? %>
-        <p class="adm-menu-heading"><%= t("admin.lists.menu.#{group}") %></p>
-        <% group_actions.each do |action| %>
-          <%= link_to action.label, admin_resource_action_path(resource_config.key, action.key) %>
-        <% end %>
-      <% end %>
-      <% if external_links.any? %>
-        <p class="adm-menu-heading"><%= t('admin.lists.menu.services') %></p>
-        <% external_links.each do |external_link| %>
-          <%= link_to external_link.fetch(:url), target: '_blank', rel: 'noopener' do %>
-            <%= external_link.fetch(:label) %>
-            <%= admin_icon(:box_arrow_up_right) %>
-          <% end %>
-        <% end %>
-      <% end %>
-    </div>
-  </details>
+  <%= render 'admin/shared/action_menu', id: 'admin-list-menu', resource_config:, actions:, external_links: %>
 <% end %>

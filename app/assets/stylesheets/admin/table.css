@@ -106,9 +106,19 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-toolbar .admin-association-combobox-input:focus { outline: 2px solid var(--adm-accent); outline-offset: 0; }
 .adm-toolbar .admin-association-listbox { inline-size: max-content; min-inline-size: 100%; max-inline-size: min(360px, 90vw); inset-inline-end: auto; }
 .adm-toolbar .admin-association-selected { margin: 0; }
-.adm-menu-heading { padding: 8px 8px 2px; color: var(--adm-ink-3); font-size: 11px; font-weight: 600; }
+.adm-menu-heading { display: flex; align-items: center; gap: 4px; padding: 10px 10px 4px; color: var(--adm-ink-3); font-size: 11px; font-weight: 600; }
 .adm-menu-heading:first-child { padding-block-start: 4px; }
+.adm-menu-heading:not(:first-child) { margin-block-start: 4px; border-block-start: 1px solid var(--adm-line); }
+.adm-menu-heading[data-group="overwrite"] { color: var(--adm-warn); }
 .adm-menu-list svg { inline-size: 12px; block-size: 12px; }
+.adm-menu .adm-menu-list--actions {
+  inline-size: min(392px, calc(100vw - 32px)); max-inline-size: none;
+  max-block-size: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain;
+}
+.adm-menu-list .adm-menu-action { display: grid; gap: 1px; padding: 7px 10px; line-height: 1.45; }
+.adm-menu-action small { color: var(--adm-ink-2); font-size: 12px; text-wrap: pretty; }
+.adm-menu-services { display: flex; flex-wrap: wrap; margin-inline: 2px; }
+.adm-menu-services a { gap: 4px; white-space: nowrap; }
 .adm-link { color: var(--adm-accent-text); }
 .adm-link:hover { text-decoration: underline; }
 

@@ -17,8 +17,8 @@ module Admin
       assert_select 'h1', '原曲付け'
       assert_select 'nav.adm-nav a[aria-current=page][href=?]', admin_track_original_song_assignments_path,
                     text: /原曲付け/
-      assert_select '.adm-menu a[href=?]', admin_resource_action_path('tracks', 'auto_assign_original_songs'),
-                    text: '自動紐づけ候補を確認'
+      assert_select '.adm-menu a[href=?] b', admin_resource_action_path('tracks', 'auto_assign_original_songs'),
+                    text: '原曲を自動で付ける'
       assert_select '.adm-menu a[href=?]', admin_resource_action_path('tracks', 'export_missing_original_songs_tracks')
       assert_select '.adm-menu a[href=?]', admin_resource_action_path('tracks', 'import_tracks_with_original_songs')
       assert_select '.adm-page-head', text: /1枚・未設定 1曲/

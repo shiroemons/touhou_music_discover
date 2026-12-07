@@ -26,7 +26,7 @@ module Admin
     # そのサービスにないアルバムだけを探すアクション
     SEARCH_ACTIONS = {
       spotify: %w[spotify_albums fetch_missing_spotify_album_by_apple_music_jan],
-      apple_music: %w[apple_music_tracks fetch_apple_music_track_by_isrc],
+      apple_music: %w[apple_music_tracks fetch_missing_apple_music_tracks],
       ytmusic: %w[ytmusic_albums fetch_ytmusic_album],
       line_music: %w[line_music_albums fetch_line_music_album]
     }.freeze

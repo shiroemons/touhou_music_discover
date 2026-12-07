@@ -22,7 +22,7 @@
   <div class="adm-action-bar">
     <span class="adm-faint"><%= t('admin.actions.primary') %></span>
     <% member_actions.each do |action| %>
-      <%= link_to action.label, admin_member_resource_action_path(@resource_config.key, @record, action.key), class: 'adm-btn adm-btn--sm' %>
+      <%= link_to action.name, admin_member_resource_action_path(@resource_config.key, @record, action.key), class: 'adm-btn adm-btn--sm', title: action.hint %>
     <% end %>
   </div>
 <% end %>

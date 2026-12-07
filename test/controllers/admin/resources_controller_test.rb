@@ -965,7 +965,7 @@ module Admin
       assert_select 'h1', 'Spotify音響特徴'
       assert_select 'th', text: 'テンポ'
       assert_select '.adm-title-link', text: spotify_track.name
-      assert_select 'a[href=?]', admin_resource_action_path('spotify_track_audio_features', 'fetch_spotify_audio_features'), text: 'Spotify オーディオ特性を取得'
+      assert_select 'a[href=?]', admin_resource_action_path('spotify_track_audio_features', 'fetch_spotify_audio_features'), text: /全曲の音響特徴を取り直す/
     end
 
     test 'orders spotify track audio features like spotify tracks' do
@@ -1473,10 +1473,10 @@ module Admin
       get admin_resource_action_url('spotify_track_audio_features', 'fetch_missing_spotify_audio_features')
 
       assert_response :success
-      assert_select 'h1', 'Spotify未取得オーディオ特性だけ取得'
+      assert_select 'h1', 'Spotify の足りない音響特徴を取得'
       assert_select '.admin-action-target-summary strong', '1曲'
       assert_select '.admin-action-target-summary p', /未取得の楽曲だけ/
-      assert_select 'button[type=submit]', text: '1曲のオーディオ特性を取得'
+      assert_select 'button[type=submit]', text: '1曲の音響特徴を取得'
       assert_select '.admin-action-notice', /未取得の1曲を取得/
     end
 
@@ -1485,7 +1485,7 @@ module Admin
 
       assert_response :success
       assert_select '.admin-action-target-summary strong', '0曲'
-      assert_select 'button[type=submit][disabled]', text: '0曲のオーディオ特性を取得'
+      assert_select 'button[type=submit][disabled]', text: '0曲の音響特徴を取得'
       assert_select '.admin-action-notice', text: I18n.t('admin.actions.fetch_missing_spotify_audio_features.no_targets')
 
       assert_no_enqueued_jobs do
@@ -1561,7 +1561,7 @@ module Admin
       get admin_resource_action_url('ytmusic_albums', 'process_ytmusic_jan_to_album_browse_ids')
 
       assert_response :success
-      assert_select 'h1', 'JAN_TO_ALBUM_BROWSE_IDS を処理'
+      assert_select 'h1', 'YouTube Music の対応表からアルバムを登録'
       assert_select 'form[action=?][method=post]', admin_resource_action_path('ytmusic_albums', 'process_ytmusic_jan_to_album_browse_ids')
       assert_select 'form[data-controller=?][data-action=?]', 'admin-action-confirm', 'submit->admin-action-confirm#submit'
       assert_select '.admin-action-notice', count: 0

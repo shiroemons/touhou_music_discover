@@ -30,19 +30,10 @@
                        admin_clipboard_failure_message_value: t('admin.toast.copy_failure')
                      } %>
     <% end %>
-    <details class="adm-menu" data-controller="admin-menu">
-      <summary class="adm-btn" role="button" aria-expanded="false" aria-controls="admin-assignment-menu">
-        <%= t('admin.actions.heading') %>
-        <%= admin_icon(:chevron_down) %>
-      </summary>
-      <div id="admin-assignment-menu" class="adm-menu-list">
-        <% { auto_assign_original_songs: 'auto_preview',
-             export_missing_original_songs_tracks: 'export_tsv',
-             import_tracks_with_original_songs: 'import_tsv' }.each do |action_key, label_key| %>
-          <%= link_to t("admin.original_song_assignments.#{label_key}"), admin_resource_action_path('tracks', action_key) %>
-        <% end %>
-      </div>
-    </details>
+    <% tracks_config = Admin::Resource.find!('tracks') %>
+    <% action_keys = %w[auto_assign_original_songs export_missing_original_songs_tracks import_tracks_with_original_songs] %>
+    <%= render 'admin/shared/action_menu', id: 'admin-assignment-menu', resource_config: tracks_config,
+                                           actions: action_keys.map { tracks_config.action_for!(it) } %>
   </div>
 </div>
 
