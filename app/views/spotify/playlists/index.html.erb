@@ -2,7 +2,7 @@
   <div class="header-container">
     <h1>Spotify原曲プレイリスト一覧</h1>
     <div class="actions">
-      <%= link_to 'トップページに戻る', root_path, class: 'btn btn-outline' %>
+      <%= link_to 'プレイリスト更新に戻る', spotify_playlist_updates_path, class: 'btn btn-outline' %>
       <%= button_to '曲数を更新', spotify_playlists_refresh_counts_path, method: :post, class: 'btn btn-primary', data: { turbo_stream: true } %>
       <button id="copyTableButton" class="btn btn-primary">テーブルをコピー</button>
       <button id="downloadTsvButton" class="btn btn-primary">TSVダウンロード</button>

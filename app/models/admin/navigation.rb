@@ -93,7 +93,7 @@ module Admin
     end
 
     def playlist_sync_path
-      routes.spotify_playlists_path
+      routes.spotify_playlist_updates_path
     end
 
     # 画面上部の 1 段目のタブ。タブを持たないセクションでは空。

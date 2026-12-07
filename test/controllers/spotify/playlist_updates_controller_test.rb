@@ -18,7 +18,7 @@ module Spotify
     ].freeze
 
     test 'offers only the login when signed out' do
-      get root_path
+      get spotify_playlist_updates_path
 
       assert_page forms: [LOGIN], primary: ['Spotifyでログイン'], links: []
       assert_select 'h2', text: 'Spotify へのログインが必要です'
@@ -37,9 +37,9 @@ module Spotify
 
     test 'offers nothing to update when Redis is unreachable' do
       log_in
-      with_unreachable_playlist_redis { get root_path }
+      with_unreachable_playlist_redis { get spotify_playlist_updates_path }
 
-      assert_page forms: [], primary: [], links: []
+      assert_page forms: [], primary: [], links: %w[/spotify/playlist_updates]
       assert_select 'h2', text: '更新の状態を読み込めません'
     end
 
@@ -55,7 +55,7 @@ module Spotify
     test 'keeps working when the user row is gone but the Spotify login remains' do
       log_in
       @user.delete
-      get root_path
+      get spotify_playlist_updates_path
 
       assert_page forms: [LOGOUT, *UPDATES], primary: []
       assert_select '.adm-account', text: 'Spotifyユーザー でログイン中'
@@ -168,7 +168,7 @@ module Spotify
       assert_select '.adm-alert--crit[role=alert]', text: message
     end
 
-    # 一覧と進捗は flash を表示しないので、更新が終わってからトップに出ることがある。
+    # 一覧と進捗は flash を表示しないので、更新が終わってからこの画面に出ることがある。
     test 'drops the leftover message about an update in progress' do
       store_update(locked: true)
       log_in
@@ -177,20 +177,27 @@ module Spotify
       assert_equal I18n.t('spotify.playlists.alerts.update_in_progress'), flash[:alert]
 
       store_update(status: 'completed', completed_at: '2026-12-07 15:30:00 UTC')
-      get root_path
+      get spotify_playlist_updates_path
 
       assert_select '[role=alert]', count: 0
     end
 
+    test 'leads back to the admin' do
+      get spotify_playlist_updates_path
+
+      assert_equal [admin_root_path] * 2, css_select('.adm-top--single a').pluck('href')
+      assert_select '.adm-top--single a[data-turbo-prefetch="false"]', count: 2
+    end
+
     test 'shows the same site name on every layout' do
-      titles = [root_path, admin_root_path, '/albums'].map do |path|
+      titles = [spotify_playlist_updates_path, admin_root_path, '/albums'].map do |path|
         get path
         css_select('head title').text
       end
 
       assert_equal ['プレイリスト更新 - 東方同人音楽流通管理', 'ホーム - 東方同人音楽流通管理', '東方同人音楽流通管理'], titles
 
-      [root_path, admin_root_path].each do |path|
+      [spotify_playlist_updates_path, admin_root_path].each do |path|
         get path
 
         assert_select '.adm-brand span', text: '東方同人音楽流通管理', count: 1
@@ -199,13 +206,13 @@ module Spotify
 
     # 違うタグがあると、管理画面と行き来するたびに Turbo が画面全体を読み込み直す。
     test 'tracks the same assets as the admin' do
-      root, admin = [root_path, admin_root_path].map do |path|
+      updates, admin = [spotify_playlist_updates_path, admin_root_path].map do |path|
         get path
         css_select('[data-turbo-track]').map(&:to_s)
       end
 
-      assert_equal 2, root.size
-      assert_equal admin, root
+      assert_equal 2, updates.size
+      assert_equal admin, updates
     end
 
     test 'is never restored from a cache' do
@@ -232,7 +239,7 @@ module Spotify
 
     def visit_signed_in
       log_in
-      get root_path
+      get spotify_playlist_updates_path
     end
 
     def assert_page(forms:, primary:, links: %w[/spotify/playlists /spotify/playlists/original_songs])

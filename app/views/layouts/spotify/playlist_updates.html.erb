@@ -19,11 +19,11 @@
   <a class="adm-skip" href="#main-content"><%= t('admin.accessibility.skip_to_main') %></a>
 
   <header class="adm-top adm-top--single">
-    <%= link_to root_path, class: 'adm-brand' do %>
+    <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>
+    <%= link_to admin_root_path, class: 'adm-brand', data: { turbo_prefetch: false } do %>
       <i aria-hidden="true">T</i><span><%= t('site_name') %></span>
     <% end %>
     <span class="adm-grow"></span>
-    <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>
     <%= link_to t('spotify.playlist_updates.admin'), admin_root_path, class: 'adm-btn adm-btn--quiet', data: { turbo_prefetch: false } %>
     <%= render 'admin/shared/theme_switcher' %>
   </header>

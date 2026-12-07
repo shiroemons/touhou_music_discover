@@ -23,7 +23,7 @@
     <section class="adm-alert adm-alert--crit" aria-labelledby="unavailable-heading">
       <h2 class="adm-alert-title" id="unavailable-heading"><%= t('.unavailable.heading') %></h2>
       <p><%= t('.unavailable.body') %></p>
-      <div><%= link_to t('.unavailable.reload'), root_path, class: 'adm-btn', data: { turbo: false } %></div>
+      <div><%= link_to t('.unavailable.reload'), spotify_playlist_updates_path, class: 'adm-btn', data: { turbo: false } %></div>
     </section>
   <% else %>
     <%= render 'connect', connection: @overview.connection %>

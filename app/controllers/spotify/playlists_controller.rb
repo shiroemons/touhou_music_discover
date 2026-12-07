@@ -301,13 +301,13 @@ module Spotify
       # クォータ超過は復旧まで数時間かかるため、ほかの制限と分けて案内する。
       # RateLimitError のサブクラスなので RateLimitError より先に rescue する必要がある。
       Rails.logger.error("original_songs quota exceeded: #{e.message}")
-      redirect_to root_path, alert: I18n.t('spotify.playlists.json_alerts.quota_exceeded')
+      redirect_to spotify_playlist_updates_path, alert: I18n.t('spotify.playlists.json_alerts.quota_exceeded')
     rescue SpotifyApi::RateLimitError => e
       Rails.logger.error("original_songs rate limited: #{e.message}")
-      redirect_to root_path, alert: I18n.t('spotify.playlists.json_alerts.rate_limited')
+      redirect_to spotify_playlist_updates_path, alert: I18n.t('spotify.playlists.json_alerts.rate_limited')
     rescue StandardError => e
       Rails.logger.error("原曲構造JSON出力エラー: #{e.message}")
-      redirect_to root_path, alert: I18n.t('spotify.playlists.json_alerts.failed')
+      redirect_to spotify_playlist_updates_path, alert: I18n.t('spotify.playlists.json_alerts.failed')
     end
 
     private

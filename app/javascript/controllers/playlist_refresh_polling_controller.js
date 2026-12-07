@@ -56,9 +56,9 @@ export default class extends Controller {
           this.stopPolling()
         }
       } else if (response.status === 401) {
-        // セッション切れの場合はトップページへリダイレクト
+        // セッション切れの場合は、ログインし直せるプレイリスト更新の画面へ移動する
         this.stopPolling()
-        window.location.href = '/'
+        window.location.href = '/spotify/playlist_updates'
       } else {
         throw new Error(`Refresh counts request failed: ${response.status}`)
       }
