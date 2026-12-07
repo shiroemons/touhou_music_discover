@@ -1,0 +1,109 @@
+/* 詳細画面。見出し・キー値・曲×サービスの表・関連・削除。 */
+.adm-record-head { display: flex; align-items: center; gap: 16px; padding-block: 8px 16px; flex-wrap: wrap; }
+.adm-record-head h1 { font-size: 22px; font-weight: 800; line-height: 1.3; }
+.adm-record-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-block-start: 4px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-record-sub a { color: var(--adm-accent-text); }
+.adm-record-copy { flex: 1; min-inline-size: 0; }
+.adm-record-head .adm-page-actions { align-self: flex-start; flex-wrap: wrap; }
+.adm-action-bar, .adm-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 12px; font-size: 12px; }
+.adm-links { padding-block-start: 12px; }
+.adm-record-head + .adm-panel, .adm-record-head + .adm-links, .adm-panel + .adm-panel, .adm-panel + .adm-relations, .adm-section-title { margin-block-start: 16px; }
+.adm-section-title { font-size: 14px; font-weight: 700; }
+.adm-subhead { margin-block: 16px 8px; font-size: 13px; font-weight: 700; color: var(--adm-ink-2); }
+.adm-danger-zone { margin-block-start: 32px; padding-block-start: 16px; border-block-start: 1px solid var(--adm-line); }
+
+/* 関連 */
+.adm-relations { display: grid; gap: 12px; margin-block-start: 8px; }
+.adm-relations > .adm-panel { margin-block-start: 0; }
+.adm-relation .adm-panel-head h2 { flex: 1; }
+.adm-related { display: grid; gap: 4px; margin-block-end: 12px; }
+.adm-related li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 36px; padding: 4px 12px; border: 1px solid var(--adm-line); border-radius: var(--adm-r-md); background: var(--adm-surface); }
+.adm-related .button_to { margin: 0; }
+.adm-related-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.adm-relation-form { display: grid; gap: 4px; margin-block-start: 12px; }
+.adm-relation-form-row { display: flex; gap: 8px; }
+.adm-relation-form-row .adm-search { flex: 1; }
+.admin-relation-record-copy { display: grid; min-inline-size: 0; }
+.admin-relation-record-label { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.admin-relation-record-meta { color: var(--adm-ink-3); font-size: 12px; }
+.admin-record-thumb { inline-size: 32px; block-size: 32px; border-radius: var(--adm-r-sm); object-fit: cover; vertical-align: middle; }
+.admin-value-with-thumb { display: inline-flex; align-items: center; gap: 8px; }
+.admin-muted-text { color: var(--adm-ink-3); }
+.adm-detail td a { color: var(--adm-accent-text); }
+.admin-reference-card, .admin-reference-copy { display: inline-grid; }
+.admin-reference-card:hover .admin-reference-label { text-decoration: underline; }
+.admin-reference-meta { color: var(--adm-ink-3); font-size: 12px; }
+
+/* 項目名と値の表（行見出しだけ） */
+.adm-detail { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
+.adm-detail th, .adm-detail td { padding: 8px 0; border-block-end: 1px solid var(--adm-line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.adm-detail th { inline-size: 220px; padding-inline-end: 16px; color: var(--adm-ink-2); font-weight: 600; }
+.adm-detail tr:last-child th, .adm-detail tr:last-child td { border-block-end: 0; }
+.admin-json-block { max-block-size: 360px; overflow: auto; margin: 0; padding: 12px; border-radius: var(--adm-r-md); background: var(--adm-sunken); font: 12px/1.5 var(--adm-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm-record-fold { margin-block-start: 16px; }
+
+/* 配信 4 行 */
+.adm-service-list { display: grid; padding: 4px 16px 8px; }
+.adm-service-row { display: grid; grid-template-columns: 24px 120px minmax(0, 1fr) 120px 100px auto; align-items: center; gap: 12px; min-block-size: 44px; border-block-end: 1px solid var(--adm-line); font-size: 13px; }
+.adm-service-row:last-child { border-block-end: 0; }
+.adm-service-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-service-none { grid-column: 3 / -1; }
+.adm-service-links { display: inline-flex; justify-content: flex-end; gap: 2px; }
+.adm-service-links svg { inline-size: 12px; block-size: 12px; }
+
+/* 曲×サービスの表 */
+.adm-matrix-panel { overflow: hidden; }
+.adm-matrix-panel .adm-panel-head { padding-block-end: 10px; }
+.adm-matrix { border: 0; border-radius: 0; }
+.adm-matrix thead th { position: static; text-align: start; }
+.adm-matrix .adm-svc-th, .adm-matrix .adm-cell-svc { text-align: center; padding-inline: 4px; }
+.adm-matrix .adm-tick { display: inline-block; color: var(--adm-ok); font-weight: 800; }
+/* 1 曲に原曲がいくつも付くので、省略せずに折り返して全部見せる */
+.adm-matrix-originals { inline-size: 34%; }
+.adm-matrix td:is([data-type="title"], [data-type="text"]) { padding-block: 6px; white-space: normal; overflow-wrap: anywhere; }
+/* 表が狭いときは、曲名が単語の途中で折れないように、ほかの列を詰める。曲番は 2 桁が入る幅を残す */
+@media (max-width: 1279px) {
+  .adm-matrix .adm-col-xs:not(:first-child) { inline-size: 36px; }
+  .adm-matrix-originals { inline-size: 28%; }
+}
+.adm-none { color: var(--adm-ink-3); }
+.adm-tag { display: inline-block; max-inline-size: 100%; margin: 1px 4px 1px 0; padding: 0 6px; border-radius: var(--adm-r-sm); background: var(--adm-accent-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+
+/* 状態の表示（配信取得・未取得・LINE MUSIC の配信状況） */
+.admin-track-status, .admin-streaming-status, .admin-catalog-availability { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.admin-track-status-count, .admin-catalog-availability-counts { font-variant-numeric: tabular-nums; color: var(--adm-ink-2); }
+.admin-unavailable-track-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--adm-warn); border-radius: var(--adm-r-lg); background: var(--adm-warn-soft); }
+.admin-unavailable-track-header { display: flex; gap: 8px; align-items: center; }
+.admin-unavailable-track-heading { font-size: 13px; font-weight: 700; }
+.admin-unavailable-track-summary { color: var(--adm-ink-2); font-size: 12px; }
+.admin-unavailable-track-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.admin-unavailable-track-item { display: grid; gap: 4px; padding: 8px 12px; border-radius: var(--adm-r-md); background: var(--adm-surface); }
+.admin-unavailable-track-title-group { display: grid; }
+.admin-unavailable-track-source { color: var(--adm-ink-3); font-size: 11px; }
+.admin-unavailable-track-alternate-titles { display: grid; gap: 2px; font-size: 12px; color: var(--adm-ink-2); }
+.admin-unavailable-track-alternate-titles > div { display: flex; gap: 8px; }
+.admin-unavailable-track-alternate-titles dt { color: var(--adm-ink-3); }
+.admin-unavailable-track-metadata { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--adm-ink-3); }
+.admin-unavailable-track-action { justify-self: start; }
+
+@media (max-width: 759px) {
+  .adm-detail th { inline-size: 40%; }
+  .adm-service-row { grid-template-columns: 24px minmax(0, 1fr) auto; row-gap: 2px; padding-block: 8px; }
+  .adm-service-row > strong { grid-column: 2; }
+  .adm-service-name { grid-column: 2 / -1; }
+  .adm-service-count, .adm-service-date { grid-column: 2; }
+  .adm-service-links { grid-column: 3; grid-row: 1; }
+  .adm-service-none { grid-column: 3; justify-self: end; }
+  .adm-record-head { align-items: flex-start; }
+  .adm-record-head .adm-page-actions { inline-size: 100%; }
+
+  /* 1 曲を 1 枚のカードにし、サービスの ✓ は頭文字つきで 1 行に並べる */
+  .adm-matrix colgroup, .adm-matrix thead { display: none; }
+  .adm-matrix-panel .adm-matrix tbody { padding: 0 12px 12px; }
+  .adm-matrix tbody tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .adm-matrix tbody tr > td { grid-column: 1 / -1; }
+  .adm-matrix tbody td[data-type="number"] { display: none; }
+  .adm-matrix tbody td[data-type="title"] { grid-column: 1 / -1; font-weight: 600; }
+  .adm-matrix tbody td.adm-cell-svc { grid-column: auto; text-align: start; }
+  .adm-matrix tbody td.adm-cell-svc[data-initial]::before { content: attr(data-initial) "　"; color: var(--adm-ink-3); font-size: 12px; }
+}

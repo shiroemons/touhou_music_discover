@@ -13,53 +13,32 @@ module Admin
     helper_method :album_view?
 
     def index
-      @track_resource = Admin::Resource.find!('tracks')
+      @show_identifiers = show_identifiers?
+      return render_album_mode if album_jan_code.present?
+
       @query = params.fetch(:q, '').to_s.strip
       @status = normalized_status
-      @show_identifiers = show_identifiers?
       @view_mode = normalized_view_mode
-      if album_view?
-        @pagy, @albums = pagy(:offset, assignment_album_scope, limit: Admin::Resource::DEFAULT_ITEMS)
-        @album_track_counts = assignment_track_counts(@albums)
-        @album_title_resolutions = AlbumTitleResolver.for_many(@albums)
-        @assignment_track_count = filtered_assignment_scope.count
-      else
-        @pagy, @tracks = pagy(:offset, assignment_scope, limit: Admin::Resource::DEFAULT_ITEMS)
-        albums = Album.unscoped.where(jan_code: @tracks.map(&:jan_code)).to_a
-        title_resolutions = AlbumTitleResolver.for_many(albums)
-        @title_resolutions_by_jan = albums.to_h do |album|
-          [album.jan_code, title_resolutions.fetch(album.id)]
-        end
-      end
+      album_view? ? load_albums : load_tracks
     end
 
     def album
-      @track_resource = Admin::Resource.find!('tracks')
-      @query = params.fetch(:q, '').to_s.strip
       @status = normalized_status
-      @show_identifiers = show_identifiers?
       return head :not_found unless @status == 'missing'
 
-      @tracks = assignment_scope.where(jan_code: params[:jan_code])
-      return head :not_found unless @tracks.exists?
-
-      album = Album.unscoped.find_by(jan_code: params[:jan_code])
-      title_resolution = AlbumTitleResolver.for(album)
+      tracks = status_scope.where(jan_code: params[:jan_code]).in_album_order
+      return head :not_found if tracks.empty?
 
       render partial: 'admin/original_song_assignments/album_tracks',
-             locals: { tracks: @tracks, track_resource: @track_resource, show_identifiers: @show_identifiers, title_resolution: }
+             locals: { rows: assignment_rows(tracks), show_identifiers: show_identifiers? }
     end
 
     def update
       errors = update_assignments
+      return redirect_to(assignments_path_after_update, alert: errors.join("\n")) if errors.any?
+      return redirect_to_next_album if album_jan_code.present? && params[:after_save] == 'next'
 
-      if errors.empty?
-        redirect_to admin_track_original_song_assignments_path(redirect_filter_params),
-                    notice: t('admin.original_song_assignments.update_success')
-      else
-        redirect_to admin_track_original_song_assignments_path(redirect_filter_params),
-                    alert: errors.join("\n")
-      end
+      redirect_to assignments_path_after_update, notice: t('admin.original_song_assignments.update_success')
     end
 
     def options
@@ -72,30 +51,90 @@ module Admin
 
     private
 
+    def album_jan_code
+      params[:album].to_s
+    end
+
+    # 途中まで設定したアルバムに全曲分を貼り直しても行がずれないよう、絞り込みを指定されない限り全曲を出す。
+    def render_album_mode
+      @album = Album.unscoped.find_by!(jan_code: album_jan_code)
+      @status = params[:status] == 'missing' ? 'missing' : 'all'
+      @rows = assignment_rows(status_scope.where(jan_code: @album.jan_code).in_album_order, albums: [@album], image_size: :medium)
+      @missing_track_count = missing_track_count(@album.jan_code)
+
+      @remaining_album_count = Admin::OriginalSongQueue.new.albums_count
+      @next_jan_code = Admin::OriginalSongQueue.ready.jan_code_after(@album.jan_code)
+
+      render :album_mode
+    end
+
+    def load_albums
+      @pagy, @albums = pagy(:offset, assignment_album_scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      @catalog = Admin::AlbumCatalog.new(@albums)
+      @album_track_counts = status_scope.where(jan_code: @albums.map(&:jan_code)).group(:jan_code).count
+      @assignment_track_count = status_scope.where(jan_code: assignment_album_scope.reselect(:jan_code)).count
+      # 続きの読み込みでは行しか使わないので、全件のコピー用の文字列は作らない。
+      @album_copy_text = album_copy_text unless request.xhr?
+    end
+
+    def load_tracks
+      @pagy, tracks = pagy(:offset, assignment_scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      @rows = assignment_rows(tracks)
+    end
+
+    def assignment_rows(tracks, albums: nil, image_size: :small)
+      albums ||= Album.unscoped.where(jan_code: tracks.map(&:jan_code).uniq).to_a
+      Admin::Rows::AssignmentTracks.new(tracks, albums:, image_size:)
+    end
+
+    def album_copy_text
+      one_page = @pagy.pages <= 1
+      albums = one_page ? @albums : assignment_album_scope.to_a
+      catalog = one_page ? @catalog : Admin::AlbumCatalog.new(albums)
+
+      albums.map { |album| [catalog.circle_name(album), album.display_name].join("\t") }.join("\n")
+    end
+
     def assignment_scope
-      order_assignment_scope(filtered_assignment_scope)
+      search_tracks(status_scope).in_album_order
     end
 
-    def filtered_assignment_scope
-      scope = @track_resource.apply_to(Track.all).reorder(nil)
-      scope = @track_resource.search(scope, @query)
-      filter_by_status(scope)
+    def status_scope
+      filter_by_status(Track.all)
     end
 
+    def search_tracks(scope)
+      Admin::SearchQuery.new(@query).narrow(scope) { |narrowed, pattern| Admin::CatalogSearch.tracks(narrowed, pattern) }
+    end
+
+    # 検索はアルバムを選ぶ条件にだけ使う。開いた中身まで絞ると、貼り付けた行の配布先が足りなくなる。
     def assignment_album_scope
-      Album
-        .where(jan_code: filtered_assignment_scope.select(:jan_code))
-        .includes(:circles, :spotify_album, :apple_music_album, :ytmusic_album, :line_music_album)
-        .order(jan_code: :desc)
+      scope = Album.unscoped.where(jan_code: status_scope.select(:jan_code))
+      scope = scope.where(jan_code: search_tracks(Track.all).select(:jan_code)) if @query.present?
+
+      scope.order(jan_code: :desc)
     end
 
-    def assignment_track_counts(albums)
-      return {} if albums.empty?
+    def redirect_to_next_album
+      jan_code = Admin::OriginalSongQueue.ready.jan_code_after(album_jan_code)
+      if jan_code
+        return redirect_to(
+          admin_track_original_song_assignments_path({ album: jan_code, show_identifiers: ('1' if show_identifiers?) }.compact),
+          notice: t('admin.original_song_assignments.update_success')
+        )
+      end
 
-      filtered_assignment_scope
-        .where(jan_code: albums.map(&:jan_code))
-        .group(:jan_code)
-        .count
+      # ほかに残っていなくても、今のアルバムに未設定があれば終わっていない。
+      count = missing_track_count(album_jan_code)
+      return redirect_to(assignments_path_after_update, notice: t('admin.original_song_assignments.last_album_remaining', count:)) if count.positive?
+
+      # 一括取得の実行中は、取り込み中のアルバムが残っていることがある。
+      finished = Admin::OriginalSongQueue.new.albums_count.zero?
+      redirect_to admin_root_path, notice: t("admin.original_song_assignments.#{finished ? 'all_finished' : 'update_success'}")
+    end
+
+    def missing_track_count(jan_code)
+      Track.missing_original_songs.where(jan_code:).count
     end
 
     def filter_by_status(scope)
@@ -107,65 +146,6 @@ module Admin
       else
         scope
       end
-    end
-
-    def order_assignment_scope(scope)
-      scope.reorder(
-        Arel.sql("#{Track.quoted_table_name}.#{Track.connection.quote_column_name(:jan_code)} DESC"),
-        Arel.sql("#{assignment_disc_number_sql} ASC"),
-        Arel.sql("#{assignment_track_number_sql} ASC"),
-        Arel.sql("#{Track.quoted_table_name}.#{Track.connection.quote_column_name(:isrc)} ASC")
-      )
-    end
-
-    def assignment_disc_number_sql
-      <<~SQL.squish
-        COALESCE(
-          (#{active_spotify_track_position_sql(:disc_number)}),
-          (#{streaming_track_position_sql(AppleMusicTrack, :disc_number)}),
-          (#{streaming_track_position_sql(LineMusicTrack, :disc_number)}),
-          (#{streaming_track_position_sql(SpotifyTrack, :disc_number)}),
-          1
-        )
-      SQL
-    end
-
-    def assignment_track_number_sql
-      <<~SQL.squish
-        COALESCE(
-          (#{active_spotify_track_position_sql(:track_number)}),
-          (#{streaming_track_position_sql(AppleMusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(LineMusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(YtmusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(SpotifyTrack, :track_number)}),
-          2147483647
-        )
-      SQL
-    end
-
-    def active_spotify_track_position_sql(column)
-      spotify_tracks_table = SpotifyTrack.quoted_table_name
-      spotify_albums_table = SpotifyAlbum.quoted_table_name
-      <<~SQL.squish
-        SELECT MIN(#{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(column)})
-        FROM #{spotify_tracks_table}
-        INNER JOIN #{spotify_albums_table}
-          ON #{spotify_albums_table}.#{SpotifyAlbum.connection.quote_column_name(:id)}
-           = #{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(:spotify_album_id)}
-        WHERE #{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(:track_id)}
-          = #{Track.quoted_table_name}.#{Track.connection.quote_column_name(:id)}
-          AND #{spotify_albums_table}.#{SpotifyAlbum.connection.quote_column_name(:active)} = TRUE
-      SQL
-    end
-
-    def streaming_track_position_sql(model_class, column)
-      table = model_class.quoted_table_name
-      <<~SQL.squish
-        SELECT MIN(#{table}.#{model_class.connection.quote_column_name(column)})
-        FROM #{table}
-        WHERE #{table}.#{model_class.connection.quote_column_name(:track_id)}
-          = #{Track.quoted_table_name}.#{Track.connection.quote_column_name(:id)}
-      SQL
     end
 
     def normalized_status
@@ -192,11 +172,12 @@ module Admin
     def update_assignments
       errors = []
       assignments = assignment_params
-      return [t('admin.original_song_assignments.no_assignments')] if assignments.empty?
-
-      tracks = Track.where(id: assignments.keys).index_by { |track| track.id.to_s }
+      return [t('admin.original_song_assignments.no_assignments')] if assignments.empty? || !assignments.values.all? { complete_assignment?(it) }
 
       Track.transaction do
+        # 同時に保存されたときに互いの変更を読み落とさないよう、行を押さえてから今の原曲を読む。
+        tracks = Track.where(id: assignments.keys).order(:id).lock.preload(:original_songs).index_by { |track| track.id.to_s }
+
         assignments.each do |track_id, assignment|
           track = tracks[track_id.to_s]
           if track.blank?
@@ -204,21 +185,38 @@ module Admin
             next
           end
 
-          codes = normalize_original_song_codes(assignment['original_song_codes'])
-          original_songs = OriginalSong.non_duplicated.where(code: codes).index_by(&:code)
-          missing_codes = codes - original_songs.keys
+          added_codes, removed_codes = original_song_code_changes(track, assignment)
+          next if added_codes.empty? && removed_codes.empty?
+
+          added_songs = OriginalSong.non_duplicated.where(code: added_codes).index_by(&:code)
+          missing_codes = added_codes - added_songs.keys
           if missing_codes.any?
             errors << t('admin.original_song_assignments.original_songs_not_found', isrc: track.isrc, codes: missing_codes.join(', '))
             next
           end
 
-          track.original_songs = codes.map { |code| original_songs.fetch(code) }
+          track.original_songs = track.original_songs.reject { |song| song.code.in?(removed_codes) } | added_songs.values_at(*added_codes)
         end
 
         raise ActiveRecord::Rollback if errors.any?
       end
 
       errors
+    end
+
+    # 保存では表示中の全曲が送られる。送られた内容で丸ごと置き換えると、画面を開いた後に
+    # 別の画面や自動紐づけで付いた原曲が消えるため、この画面で足した分と外した分だけを当てる。
+    def original_song_code_changes(track, assignment)
+      current_codes = track.original_songs.map(&:code)
+      loaded_codes = assignment.key?('loaded_codes') ? normalize_original_song_codes(assignment['loaded_codes']) : current_codes
+      codes = normalize_original_song_codes(assignment['original_song_codes'])
+
+      [codes - loaded_codes - current_codes, (loaded_codes - codes) & current_codes]
+    end
+
+    # 空文字は「全部外す」だが、キーごと欠けた送信まで同じに扱うと、壊れた送信で原曲が消える。
+    def complete_assignment?(assignment)
+      assignment.is_a?(Hash) && assignment.key?('original_song_codes')
     end
 
     def assignment_params
@@ -231,16 +229,14 @@ module Admin
     end
 
     def original_song_options
-      original_song_scope.limit(Admin::Resource::FORM_ASSOCIATION_AUTOCOMPLETE_LIMIT).map do |original_song|
-        original_song_option(original_song)
-      end
+      original_song_scope.limit(Admin::Resource::FORM_ASSOCIATION_AUTOCOMPLETE_LIMIT).map { |original_song| Admin::OriginalSongOption.for(original_song) }
     end
 
     def pasted_original_song_resolutions
       pasted_original_song_queries.map do |query|
         {
           query:,
-          options: candidate_original_songs(query).limit(10).map { |original_song| original_song_option(original_song) }
+          options: candidate_original_songs(query).limit(10).map { |original_song| Admin::OriginalSongOption.for(original_song) }
         }
       end
     end
@@ -390,24 +386,10 @@ module Admin
       [term]
     end
 
-    def original_song_label(original_song)
-      [
-        original_song.code,
-        original_song.title,
-        original_song.original_title,
-        original_song.composer
-      ].compact_blank.uniq.join(' / ')
-    end
-
-    def original_song_option(original_song)
-      {
-        value: original_song.code,
-        label: original_song_label(original_song)
-      }
-    end
-
-    def redirect_filter_params
-      params.permit(:q, :status, :show_identifiers, :scroll, :view).to_h.compact_blank
+    def assignments_path_after_update
+      admin_track_original_song_assignments_path(
+        params.permit(:album, :q, :status, :show_identifiers, :scroll, :view).to_h.compact_blank
+      )
     end
   end
 end

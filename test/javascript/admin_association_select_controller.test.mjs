@@ -106,3 +106,134 @@ test("ignores a stale association failure after a newer query has started", asyn
     globalThis.window = previousWindow
   }
 })
+
+function buildTypingController({ value, loadedQuery, multiple = false }) {
+  const controller = buildController()
+  const options = [{ dataset: { value: "album-1", label: "Album 1" } }]
+  controller.multipleValue = multiple
+  controller.loadedQuery = loadedQuery
+  controller.selectedLabel = "Album 0"
+  controller.activeIndex = 0
+  controller.visibleOptions = () => options
+  controller.optionTargets = options
+  controller.selectOption = (option) => { controller.chosen = option.dataset.value }
+  controller.inputTarget.value = value
+  controller.inputTarget.setAttribute = () => {}
+  controller.listboxTarget.hidden = false
+  Object.defineProperty(controller, "element", { value: { classList: { add() {}, remove() {} } } })
+  return controller
+}
+
+function press(controller, key, event = {}) {
+  let prevented = false
+  controller.keydown({ key, preventDefault: () => { prevented = true }, ...event })
+  return prevented
+}
+
+function pressEnter(controller, event) {
+  return press(controller, "Enter", event)
+}
+
+test("neither chooses an old candidate nor submits the form before new candidates arrive", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const controller = buildTypingController({ value: "new", loadedQuery: "old" })
+
+  controller.filter()
+  press(controller, "ArrowDown")
+
+  assert.equal(pressEnter(controller), true)
+  assert.equal(controller.chosen, undefined)
+})
+
+test("ignores candidates requested before the text was changed", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  context.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => ({ options: [{ value: "old-album" }] }) }))
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { delete globalThis.window })
+  const controller = buildTypingController({ value: "new", loadedQuery: null })
+
+  const oldRequest = controller.loadOptions("old", { activateFirst: true })
+  controller.filter()
+  await oldRequest
+
+  assert.equal(controller.renderedOptions, undefined)
+})
+
+test("keeps the candidate when only the conversion was confirmed", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const controller = buildTypingController({ value: "same", loadedQuery: "same" })
+
+  assert.equal(pressEnter(controller, { isComposing: true }), false)
+  assert.equal(pressEnter(controller, { keyCode: 229 }), false)
+  assert.equal(controller.chosen, undefined)
+
+  controller.filter()
+
+  assert.equal(pressEnter(controller), true)
+  assert.equal(controller.chosen, "album-1")
+})
+
+test("submits the form with Enter only when nothing is left to choose", () => {
+  const submits = ({ value, multiple }) => {
+    const controller = buildTypingController({ value, multiple, loadedQuery: "" })
+    controller.activeIndex = -1
+    return !pressEnter(controller)
+  }
+
+  assert.equal(submits({ value: "Album 0" }), true)
+  assert.equal(submits({ value: "no match" }), false)
+  assert.equal(submits({ value: "", multiple: true }), true)
+  assert.equal(submits({ value: "no match", multiple: true }), false)
+})
+
+test("gives up the search with Escape and goes back to what is selected", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  for (const [multiple, settled] of [[false, "Album 0"], [true, ""]]) {
+    const controller = buildTypingController({ value: "new", loadedQuery: "old", multiple })
+    controller.loadOptions = () => { controller.searched = true }
+    controller.filter()
+
+    assert.equal(press(controller, "Escape"), true)
+    context.mock.timers.tick(1000)
+
+    assert.equal(controller.inputTarget.value, settled)
+    assert.equal(controller.listboxTarget.hidden, true)
+    assert.equal(controller.searched, undefined)
+    assert.equal(pressEnter(controller), false)
+    assert.equal(controller.chosen, undefined)
+  }
+})
+
+test("makes the first candidate ready for Enter only when it fits what was typed", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const ready = ({ value, firstValue, multiple }) => {
+    const controller = buildTypingController({ value, loadedQuery: "old", multiple })
+    controller.optionTargets = [{ dataset: { value: firstValue } }]
+    controller.loadOptions = (_query, { activateFirst }) => { controller.ready = activateFirst }
+    controller.filter()
+    context.mock.timers.tick(150)
+    return controller.ready
+  }
+
+  assert.equal(ready({ value: "new", firstValue: "album-1" }), true)
+  assert.equal(ready({ value: "", firstValue: "album-1" }), false)
+  assert.equal(ready({ value: "", firstValue: "" }), true)
+  assert.equal(ready({ value: "", firstValue: "", multiple: true }), false)
+})
+
+test("searches again after a failure even when the text goes back to the last loaded one", async (context) => {
+  let failing = false
+  context.mock.method(globalThis, "fetch", async () => ({ ok: !failing, json: async () => ({ options: [{ value: "album-1" }] }) }))
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { delete globalThis.window })
+  const controller = buildController()
+
+  await controller.loadOptions("old", { activateFirst: true })
+  failing = true
+  await controller.loadOptions("new", { activateFirst: true })
+  assert.equal(controller.errorShown, true)
+  failing = false
+  await controller.loadOptions("old", { activateFirst: true })
+
+  assert.equal(controller.errorShown, false)
+})

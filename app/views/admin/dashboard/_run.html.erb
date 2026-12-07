@@ -1,0 +1,7 @@
+<div class="adm-run">
+  <p><b><%= run['action_label'] %></b> <span class="adm-num"><%= home_run_status(run) %></span></p>
+  <% if run['total'].to_i.positive? %>
+    <span class="adm-progress-bar" aria-hidden="true"><i style="inline-size: <%= (run['current'].to_f * 100 / run['total'].to_i).clamp(0, 100).round %>%"></i></span>
+  <% end %>
+  <p><%= truncate(run['message'], length: 80) %></p>
+</div>

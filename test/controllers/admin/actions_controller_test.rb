@@ -5,6 +5,7 @@ require 'test_helper'
 module Admin
   class ActionsControllerTest < ActionDispatch::IntegrationTest
     include ActiveJob::TestHelper
+    include AdminActionRuns
 
     teardown do
       clear_enqueued_jobs
@@ -26,6 +27,72 @@ module Admin
       assert_equal 'change_touhou_flag', created_run.fetch(:action_key)
     end
 
+    test 'registers the run with its job and progress page before enqueueing the job' do
+      created_run = nil
+      enqueued_count_at_registration = nil
+      jobs = enqueued_jobs
+      record_registration = lambda do |**attrs|
+        created_run = attrs
+        enqueued_count_at_registration = jobs.size
+      end
+
+      with_action_run_method(:create!, record_registration) do
+        post admin_resource_action_url('albums', 'change_touhou_flag')
+      end
+
+      assert_equal 0, enqueued_count_at_registration
+      assert_equal [created_run.fetch(:job_id)], jobs.pluck('job_id')
+      assert_redirected_to created_run.fetch(:run_path)
+    end
+
+    test 'registers the member progress page for a member action' do
+      album = Album.create!(jan_code: "admin-ytmusic-run-path-#{SecureRandom.hex(4)}")
+      ytmusic_album = YtmusicAlbum.create!(
+        album:,
+        browse_id: "MPREb_admin_run_path_#{SecureRandom.hex(4)}",
+        name: 'Admin YouTube Music Album',
+        payload: {}
+      )
+      created_run = nil
+
+      with_action_run_method(:create!, ->(**attrs) { created_run = attrs }) do
+        post admin_member_resource_action_url('ytmusic_albums', ytmusic_album, 'update_ytmusic_album_payload')
+      end
+
+      assert_equal(
+        admin_member_resource_action_run_path('ytmusic_albums', ytmusic_album, 'update_ytmusic_album_payload', created_run.fetch(:run_id)),
+        created_run.fetch(:run_path)
+      )
+      assert_redirected_to created_run.fetch(:run_path)
+    end
+
+    test 'fails the run and removes uploaded files when the job cannot be enqueued' do
+      upload = Tempfile.new(['tracks', '.tsv'])
+      uploaded_path = nil
+      Admin::ActionJob.queue_adapter.define_singleton_method(:enqueue) do |job|
+        uploaded_path = job.arguments.first.dig(:fields, 'tsv_file', 'path')
+        raise "uploaded file is missing: #{uploaded_path}" unless File.exist?(uploaded_path)
+
+        raise SolidQueue::Job::EnqueueError, 'queue is down'
+      end
+
+      post admin_resource_action_url('tracks', 'import_tracks_with_original_songs'), params: {
+        fields: { tsv_file: Rack::Test::UploadedFile.new(upload.path, 'text/tab-separated-values') }
+      }
+
+      assert_response :redirect
+      run_id = response.location.split('/').last
+      action_run = Admin::ActionRun.find!(run_id)
+
+      assert_equal 'error', action_run.fetch('status')
+      assert_equal 'queue is down', action_run.fetch('result_message')
+      assert_not Dir.exist?(File.dirname(uploaded_path))
+    ensure
+      # queue_adapter はテスト間で共有されるため、戻さないと後に動くテストの登録まで失敗する。
+      Admin::ActionJob.queue_adapter.singleton_class.remove_method(:enqueue)
+      upload&.close!
+    end
+
     test 'previews the complete before and after matrix without changing original song links' do
       candidate = create_transfer_candidate
       create_obviously_different_album_pair
@@ -35,11 +102,9 @@ module Admin
       end
 
       assert_response :success
-      assert_select 'h1', text: '一致するアルバムから原曲を自動紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]',
-                    admin_resource_action_path('tracks', 'auto_assign_original_songs'),
-                    text: '一致するアルバムから原曲を自動紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]', admin_resources_path('tracks'), count: 0
+      assert_select 'h1', text: '原曲を自動で付ける'
+      assert_select '#admin-navigation a[aria-current="page"]', count: 1
+      assert_select '#admin-navigation a[aria-current="page"][href=?]', admin_track_original_song_assignments_path, count: 1
       assert_select '.admin-transfer-metrics dd', text: '1'
       assert_select '.admin-transfer-matrix' do
         assert_select 'caption', /Transfer Preview Album/
@@ -55,7 +120,7 @@ module Admin
         end
       end
       assert_select 'button[type=submit]:not([disabled])', text: '1曲を自動紐づけ'
-      assert_select '.admin-action-side-panel .alert-info', /既存リンクの上書きや削除は行いません/
+      assert_select '.admin-action-notice', /既存リンクの上書きや削除は行いません/
       assert_select '.admin-action-checklist li', text: /外部API/, count: 0
       assert_select '.admin-transfer-exclusions', count: 0
       assert_select '*', text: 'Rejected Preview Album', count: 0
@@ -114,7 +179,7 @@ module Admin
       }
 
       assert_response :success
-      assert_select '.alert-error', text: /新しいLINE MUSICアルバムIDを入力してください/
+      assert_select '.adm-alert--crit', text: /新しいLINE MUSICアルバムIDを入力してください/
       assert_select 'button[type=submit]', text: '照合結果を表示', count: 1
       assert_no_enqueued_jobs
     end
@@ -153,9 +218,9 @@ module Admin
       end
 
       assert_response :success
-      assert_select 'h3', text: '置換前後の照合結果'
+      assert_select 'h3', text: '差し替え前後の照合結果'
       assert_select '.admin-action-status-pill', text: 'プレビュー（未更新）'
-      assert_select 'button[type=submit]:not([disabled])', text: /置換を実行/
+      assert_select 'button.adm-btn--danger[type=submit]:not([disabled])', text: /差し替えを実行/
       assert_select 'form[action=?]', admin_member_resource_action_path('line_music_albums', line_music_album, 'replace_line_music_album'), count: 1
       assert_no_enqueued_jobs
     end
@@ -221,6 +286,8 @@ module Admin
       assert_response :success
       assert_select 'input[name="fields[new_line_music_id]"][value="admin-selected-new"]', count: 1
       assert_select 'input[name="fields[new_url]"][value="https://music.line.me/webapp/album/admin-selected-new"]', count: 1
+      assert_equal(['照合前'], css_select('.admin-action-status-pill').map { it.text.strip })
+      assert_select 'button.adm-btn--primary[type=submit]', text: '照合結果を表示'
     end
 
     test 'shows a queued action without presenting it as running' do
@@ -282,6 +349,7 @@ module Admin
       assert_select '.admin-action-progress-meta', text: %r{0 / 0}, count: 0
       assert_select '.admin-action-progress-result-content p', text: error_message, count: 1
       assert_equal 1, response.body.scan(error_message).size
+      assert_select '.adm-action-foot a[href=?]', admin_resource_action_path('albums', 'change_touhou_flag'), text: 'もう一度実行'
     ensure
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
@@ -294,6 +362,7 @@ module Admin
 
       assert_response :success
       assert_equal 'true', response.headers['X-Admin-Action-Polling']
+      assert_no_match 'adm-action-foot', response.body
 
       Admin::ActionRun.update!(run_id, status: 'completed')
 
@@ -302,20 +371,54 @@ module Admin
 
       assert_response :success
       assert_equal 'false', response.headers['X-Admin-Action-Polling']
+      assert_match %r{<a class="adm-btn" href="/admin">次にやることを見る</a>}, response.body
     ensure
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
 
+    test 'stops polling and shows an interrupted run as failed' do
+      run_id = travel(-1.minute) { create_action_run(job_id: 'interrupted-job') }
+      Admin::ActionRun.update!(run_id, status: 'processing', current: 3, total: 7)
+
+      with_action_job_source(FakeActionJobSource.new({ 'interrupted-job' => :failed })) do
+        get admin_resource_action_run_progress_url('albums', 'change_touhou_flag', run_id),
+            headers: { 'Accept' => Mime[:turbo_stream].to_s }
+
+        assert_response :success
+        assert_equal 'false', response.headers['X-Admin-Action-Polling']
+
+        get admin_resource_action_run_url('albums', 'change_touhou_flag', run_id)
+      end
+
+      assert_response :success
+      assert_select '#admin-action-progress[data-status="error"][data-polling="false"]'
+      assert_select '.admin-action-progress-result-content', text: /途中で止まりました/
+    end
+
+    test 'keeps polling while the job waits for the same action to finish' do
+      run_id = travel(-1.hour) { create_action_run(job_id: 'blocked-job') }
+
+      with_action_job_source(FakeActionJobSource.new({ 'blocked-job' => :blocked })) do
+        get admin_resource_action_run_progress_url('albums', 'change_touhou_flag', run_id),
+            headers: { 'Accept' => Mime[:turbo_stream].to_s }
+      end
+
+      assert_response :success
+      assert_equal 'true', response.headers['X-Admin-Action-Polling']
+      assert_equal 'queued', Admin::ActionRun.find!(run_id).fetch('status')
+    end
+
     private
 
-    def create_action_run
+    def create_action_run(**)
       run_id = SecureRandom.uuid
       Admin::ActionRun.create!(
         run_id:,
         resource_key: 'albums',
         action_key: 'change_touhou_flag',
         action_label: '東方フラグを変更',
-        redirect_path: '/admin/albums'
+        redirect_path: '/admin/albums',
+        **
       )
       run_id
     end

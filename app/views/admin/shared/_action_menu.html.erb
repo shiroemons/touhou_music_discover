@@ -1,0 +1,33 @@
+<%# locals: (id:, resource_config:, actions:, external_links: []) -%>
+<details class="adm-menu" data-controller="admin-menu">
+  <summary class="adm-btn" role="button" aria-expanded="false" aria-controls="<%= id %>">
+    <%= t('admin.actions.heading') %>
+    <%= admin_icon(:chevron_down) %>
+  </summary>
+  <div id="<%= id %>" class="adm-menu-list adm-menu-list--actions">
+    <% { add: actions.reject(&:dangerous?), overwrite: actions.select(&:dangerous?) }.each do |group, group_actions| %>
+      <% next if group_actions.empty? %>
+      <p class="adm-menu-heading" data-group="<%= group %>">
+        <%= admin_icon(:warning) if group == :overwrite %>
+        <%= t("admin.lists.menu.#{group}") %>
+      </p>
+      <% group_actions.each do |action| %>
+        <%= link_to admin_resource_action_path(resource_config.key, action.key), class: 'adm-menu-action' do %>
+          <b><%= action.name %></b>
+          <small><%= action.hint %></small>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% if external_links.any? %>
+      <p class="adm-menu-heading" data-group="services"><%= t('admin.lists.menu.services') %></p>
+      <div class="adm-menu-services">
+        <% external_links.each do |external_link| %>
+          <%= link_to external_link.fetch(:url), target: '_blank', rel: 'noopener' do %>
+            <%= external_link.fetch(:label) %>
+            <%= admin_icon(:box_arrow_up_right) %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</details>

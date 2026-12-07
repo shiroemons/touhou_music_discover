@@ -44,7 +44,7 @@ module Admin
 
         visit admin_member_resource_action_path('ytmusic_albums', ytmusic_album, 'update_ytmusic_album_payload')
 
-        assert_selector 'h1', text: 'YouTube Music アルバムのペイロードを更新'
+        assert_selector 'h1', text: 'YouTube Music のアルバムを取り直す'
         assert_selector '.admin-action-execution-panel button[type="submit"]:not([disabled])'
 
         find('.admin-action-execution-panel button[type="submit"]').click

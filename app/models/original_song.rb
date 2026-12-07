@@ -3,8 +3,12 @@
 class OriginalSong < ApplicationRecord
   self.primary_key = :code
 
+  # 紐づけが消えるたびに曲を更新する。原曲付けの保存と違う順で曲を押さえると、互いに待ち合って保存が失敗する。
+  before_destroy { tracks.reorder(:id).lock('FOR UPDATE OF tracks').load }
+
   has_many :tracks_original_songs, foreign_key: :original_song_code, inverse_of: :original_song, dependent: :destroy
-  has_many :tracks, through: :tracks_original_songs
+  # 理由は Track の original_songs と同じ
+  has_many :tracks, through: :tracks_original_songs, dependent: :destroy
   has_many :apple_music_tracks, through: :tracks
   has_many :spotify_tracks, through: :tracks
 

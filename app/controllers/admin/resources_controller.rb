@@ -7,13 +7,14 @@ module Admin
     before_action :set_record, only: %i[show edit update destroy]
 
     def index
-      scope = @resource_config.apply_to(@resource_config.model_class.all)
-      scope = @resource_config.search(scope, params.fetch(:q, nil).to_s.strip)
+      @list = @resource_config.list
       @filters = @resource_config.filters
       @active_filters = @resource_config.normalize_filters(params.fetch(:filters, {}), filters: @filters)
+      scope = @resource_config.search(@list.scope, params.fetch(:q, nil).to_s.strip)
       scope = @resource_config.filter(scope, @active_filters, filters: @filters)
-      scope = @resource_config.sort(scope, params[:sort], params[:direction])
-      @pagy, @records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      scope = @list.sort(scope, params[:sort], params[:direction])
+      @pagy, records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      @rows = @list.rows(records)
     end
 
     def show; end
@@ -28,7 +29,7 @@ module Admin
       @record = @resource_config.model_class.new
       return render :new, status: :unprocessable_content unless assign_resource_params
 
-      if @record.save
+      if save_record
         redirect_to admin_resource_path(@resource_config.key, @record), notice: "#{@resource_config.label}を作成しました。"
       else
         render :new, status: :unprocessable_content
@@ -38,7 +39,7 @@ module Admin
     def update
       return render :edit, status: :unprocessable_content unless assign_resource_params
 
-      if @record.save
+      if save_record
         redirect_to admin_resource_path(@resource_config.key, @record), notice: "#{@resource_config.label}を更新しました。"
       else
         render :edit, status: :unprocessable_content
@@ -49,7 +50,8 @@ module Admin
       @record.destroy!
       redirect_to admin_resources_path(@resource_config.key), notice: "#{@resource_config.label}を削除しました。"
     rescue ActiveRecord::InvalidForeignKey, ActiveRecord::DeleteRestrictionError => e
-      redirect_to admin_resource_path(@resource_config.key, @record), alert: "関連データがあるため削除できません: #{e.message}"
+      logger.warn("#{@resource_config.key} #{@record.id}: #{e.message}")
+      redirect_to admin_resource_path(@resource_config.key, @record), alert: t("admin.record.deletion_refused.#{e.class.name.demodulize.underscore}")
     end
 
     private
@@ -60,6 +62,23 @@ module Admin
 
     def set_record
       @record = @resource_config.model_class.find(params.expect(:id))
+    end
+
+    # 必須と重複の決まりは、DB の制約だけにあるものが多い。反した項目を、ほかの入力エラーと同じように見せる。
+    def save_record
+      @record.save
+    rescue ActiveRecord::NotNullViolation => e
+      @record.errors.add(e.cause.result.error_field(PG::PG_DIAG_COLUMN_NAME), :blank)
+      false
+    rescue ActiveRecord::RecordNotUnique => e
+      @record.errors.add(unique_attribute(e.cause.result.error_field(PG::PG_DIAG_CONSTRAINT_NAME)), :taken)
+      false
+    end
+
+    # 複数の列の組み合わせなら、親を指す列の後に置かれた、その行自身の ID を選ぶ。
+    def unique_attribute(index_name)
+      model_class = @resource_config.model_class
+      model_class.schema_cache.indexes(model_class.table_name).find { it.name == index_name }&.columns&.last || model_class.primary_key
     end
 
     def assign_resource_params

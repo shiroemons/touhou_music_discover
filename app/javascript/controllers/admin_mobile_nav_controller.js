@@ -13,11 +13,7 @@ export default class extends Controller {
     this.desktopOpen = true
     this.mobileQuery = window.matchMedia("(max-width: 991.98px)")
     this.mediaQueryListener = () => this.syncWithViewport()
-    this.keydownListener = (event) => {
-      if (event.key === "Escape" && this.isOpen()) {
-        this.close()
-      }
-    }
+    this.keydownListener = (event) => this.closeOnEscape(event)
 
     this.mobileQuery.addEventListener("change", this.mediaQueryListener)
     this.element.addEventListener("keydown", this.keydownListener)
@@ -36,6 +32,11 @@ export default class extends Controller {
 
   close() {
     this.setOpen(false, { restoreFocus: true })
+  }
+
+  // 広い画面のサイドバーは内容に重ならない。閉じると、候補を閉じるための Escape で入力欄からフォーカスが外れる。
+  closeOnEscape(event) {
+    if (event.key === "Escape" && this.mobileQuery.matches && this.isOpen()) this.close()
   }
 
   toggle() {

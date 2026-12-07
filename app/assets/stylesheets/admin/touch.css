@@ -1,0 +1,41 @@
+/* スマホ幅で指で押すものの大きさ。ほかの CSS より後に読み込む。
+   入力欄の 16px は、iOS がそれより小さい欄にフォーカスしたときに画面を拡大するのを防ぐため。 */
+@media (max-width: 759px) {
+  .adm-icon-btn { flex: none; inline-size: 44px; block-size: 44px; }
+  .adm-btn, .adm-btn--sm, .adm-search, .adm-filter-select, .adm-toolbar .admin-association-combobox-input { block-size: 40px; }
+  .adm-input, .adm-select { min-block-size: 44px; }
+  .adm-input, .adm-select, .adm-textarea, .adm-filter-select, .adm-search input, .adm-toolbar .admin-association-combobox-input,
+  .admin-original-song-search-input, .admin-original-song-missing-input { font-size: 16px; }
+  .adm-search input { block-size: 100%; }
+  .adm-search kbd { display: none; }
+  .admin-original-song-search-input { block-size: 36px; }
+  .adm-asg-seg a, .adm-asg-toolbar .adm-asg-seg a { block-size: 38px; }
+  .adm-nav a, .adm-side-foot a, .adm-tabs a { block-size: 44px; }
+  .adm-menu-list label, .adm-menu-list a, .adm-theme-option { min-block-size: 44px; }
+  .adm-check { inline-size: 20px; block-size: 20px; }
+  .adm-toggle .adm-check { inline-size: 28px; block-size: 28px; }
+  label:has(> .adm-check) { min-block-size: 40px; }
+
+  /* 周りに押すものがない所は、見た目を変えずに押せる範囲だけを広げる */
+  .adm-link, .adm-matrix .adm-title-link, .adm-crumbs a, .adm-step-hero small a, .admin-reference-card, .adm-service-links a { padding-block: 12px; margin-block: -12px; }
+  .adm-matrix .adm-tick { padding: 6px 14px 10px; margin: -6px -14px -10px; }
+  /* 長い文字を省略するための overflow が、広げた範囲も切り取る */
+  .adm-table td:has(> :is(a.adm-badge, .adm-tick, .adm-link)) { overflow: visible; }
+  a.adm-badge, .adm-chip a { position: relative; }
+  a.adm-badge::after, .adm-chip a::after { content: ""; position: absolute; inset: -10px; }
+  /* セルの余白の分だけ広げ、隣の行には重ねない */
+  .adm-detail td > a:not([class]), .adm-record-sub a { display: inline-block; padding-block: 8px; margin-block: -8px; }
+  .admin-copyable-value { padding-block: 3px; margin-block: -3px; }
+  /* 押すものが続く所で範囲だけを広げると、隣の文字に重なって違うものが押される。行の高さごと広げる */
+  .adm-base-row a { display: inline-block; margin-block: 0; padding-block: 8px; }
+  .adm-detail tr:has(.admin-reference-card) > * { padding-block: 12px; }
+  .adm-table td[data-type="number"]:has(> .adm-link) { padding-block: 6px; }
+  /* 1桁の件数は幅が 8px しかない */
+  .adm-table td[data-type="number"] .adm-link { position: relative; padding: 8px 16px; margin: -8px -16px; }
+  .adm-asg-heading .admin-copyable-value, .adm-asg-meta > :is(a, button) { display: inline-flex; align-items: center; min-block-size: 32px; margin-block: 0; padding-block: 0; }
+  .adm-asg-meta { row-gap: 0; }
+  .adm-asg-open { inset-block-start: 0; block-size: 38px; }
+  .adm-table td a[title]:has(> .adm-vh) { display: inline-flex; align-items: center; block-size: 36px; padding-inline: 12px; margin-inline-start: -12px; }
+}
+/* 長いサービス名のパンくずが、右の検索ボタンに重ならないようにする */
+@media (max-width: 379px) { .adm-crumbs > :first-child { flex: 0 1 auto; } }

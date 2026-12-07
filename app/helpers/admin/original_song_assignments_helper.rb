@@ -2,26 +2,15 @@
 
 module Admin
   module OriginalSongAssignmentsHelper
-    def admin_copyable_original_song_assignment_value(resource_config, track, attribute, label:, thumbnail: true)
-      value = resource_config.value_for(track, attribute)
-      return admin_display_value(resource_config, track, attribute) if value.blank?
-
-      display_value = thumbnail ? admin_display_value(resource_config, track, attribute) : value.to_s
-      admin_copyable_original_song_assignment_button(value, label:, content: display_value)
-    end
-
-    def admin_copyable_original_song_assignment_resolved_value(value, label:, display_value: value)
-      admin_copyable_original_song_assignment_button(value, label:, content: display_value)
-    end
-
-    def admin_copyable_original_song_assignment_button(value, label:, content: value)
+    def admin_assignment_copy_button(value, label:, content: value, **options)
       copy_label = t('admin.original_song_assignments.copy_value', label:, value:)
       tag.button(
         content,
         type: 'button',
-        class: 'admin-copyable-value',
         title: copy_label,
         aria: { label: copy_label },
+        **options,
+        class: ['admin-copyable-value', options[:class]],
         data: {
           action: 'admin-clipboard#copy',
           admin_clipboard_text_value: value.to_s
@@ -29,51 +18,40 @@ module Admin
       )
     end
 
-    def admin_original_song_assignment_track_number(track)
-      active_spotify_track_number = track.spotify_tracks
-                                         .select { |spotify_track| spotify_track.spotify_album&.active? }
-                                         .filter_map(&:track_number)
-                                         .min
+    # 自動で選んだ通常の表示名には付けない。手動の指定と代わりの名前だけ、元のサービスを知らせる。
+    def admin_assignment_title_source_badge(album)
+      resolution = album.display_title_resolution
+      return unless resolution.override? || resolution.fallback?
 
-      [
-        active_spotify_track_number,
-        admin_minimum_track_number(track.apple_music_tracks),
-        admin_minimum_track_number(track.line_music_tracks),
-        admin_minimum_track_number(track.ytmusic_tracks),
-        admin_minimum_track_number(track.spotify_tracks)
-      ].compact.first
+      source = t("admin.values.album_title_source.#{resolution.source || 'unavailable'}")
+      mode = t("admin.values.album_title_source_mode.#{resolution.override? ? 'override' : 'fallback'}")
+      current, total = resolution.coverage
+
+      tag.span("#{source}・#{mode}", class: 'adm-badge', title: t('admin.original_song_assignments.title_source_coverage', current:, total:))
     end
 
-    def admin_original_song_assignment_album_name(album)
-      album.display_name
+    def admin_assignment_form_data
+      {
+        controller: 'admin-clipboard admin-original-song-leave',
+        admin_clipboard_success_message_value: t('admin.toast.copy_success'),
+        admin_clipboard_failure_message_value: t('admin.toast.copy_failure'),
+        admin_original_song_leave_leave_message_value: t('admin.original_song_assignments.leave_message'),
+        admin_original_song_leave_pending_message_value: t('admin.original_song_assignments.pending_message'),
+        admin_original_song_leave_unresolved_message_value: t('admin.original_song_assignments.unresolved_message')
+      }
     end
 
-    def admin_original_song_assignment_title_source_badge(resolution)
-      source_label = t("admin.values.album_title_source.#{resolution&.source || 'unavailable'}", default: t('admin.values.album_title_source.unavailable'))
-      mode = if resolution&.override?
-               'override'
-             elsif resolution&.fallback?
-               'fallback'
-             else
-               'automatic'
-             end
-      mode_label = t("admin.values.album_title_source_mode.#{mode}")
-      title = if resolution
-                current, total = resolution.coverage
-                t('admin.original_song_assignments.title_source_coverage', current:, total:)
-              end
-
-      tag.span("#{source_label}・#{mode_label}", class: %w[badge admin-title-source-badge], title:)
-    end
-
-    def admin_original_song_assignment_track_title_resolution(track, title_resolutions)
-      title_resolutions&.fetch(track.jan_code, nil) || track.album&.display_title_resolution
-    end
-
-    private
-
-    def admin_minimum_track_number(tracks)
-      tracks.filter_map(&:track_number).min
+    def admin_assignment_picker_data(options, autofocus:)
+      {
+        controller: 'admin-original-song-picker',
+        admin_original_song_picker_url_value: admin_track_original_song_assignment_options_path,
+        admin_original_song_picker_resolve_url_value: admin_resolve_track_original_song_assignments_path,
+        admin_original_song_picker_error_text_value: t('admin.original_song_assignments.search_load_error'),
+        admin_original_song_picker_retry_text_value: t('admin.original_song_assignments.search_retry'),
+        admin_original_song_picker_overflow_text_value: t('admin.original_song_assignments.paste_overflow'),
+        admin_original_song_picker_initial_options_value: options,
+        admin_original_song_picker_autofocus_value: (true if autofocus)
+      }
     end
   end
 end

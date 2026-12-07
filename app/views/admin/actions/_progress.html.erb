@@ -6,32 +6,32 @@
 <% progress_not_started = status == 'error' && current.zero? && total.zero? %>
 <% percent = total.positive? ? [(current.to_f / total * 100).round, 100].min : (status == 'completed' ? 100 : 0) %>
 
-<div
+<section
   id="admin-action-progress"
-  class="admin-panel admin-action-progress-card"
+  class="adm-panel adm-progress"
   data-status="<%= status %>"
   data-polling="<%= active_status %>"
 >
-  <div class="admin-panel-header">
+  <header class="adm-panel-head">
     <h2 aria-live="polite" aria-atomic="true"><%= t("admin.actions.progress.statuses.#{status}", default: status.humanize) %></h2>
-    <span class="admin-action-progress-percent"><%= queued || progress_not_started ? '—' : "#{percent}%" %></span>
-  </div>
-  <div class="admin-action-progress-body">
-    <div class="alert alert-error admin-action-progress-fetch-error"
+    <span class="adm-num admin-action-progress-percent"><%= queued || progress_not_started ? '—' : "#{percent}%" %></span>
+  </header>
+  <div class="adm-panel-body">
+    <div class="adm-alert adm-alert--crit"
          data-admin-action-progress-target="error"
          role="alert"
          hidden>
       <span><%= t('admin.actions.progress.fetch_error') %></span>
       <button type="button"
-              class="btn btn-sm admin-btn"
+              class="adm-btn adm-btn--sm"
               data-admin-action-progress-target="retry"
               data-action="admin-action-progress#retry">
-        <span><%= t('admin.actions.progress.retry') %></span>
+        <%= t('admin.actions.progress.retry') %>
       </button>
     </div>
 
     <div
-      class="admin-action-progress-meter <%= 'is-indeterminate' if total.zero? && status == 'processing' %>"
+      class="adm-progress-bar admin-action-progress-meter <%= 'is-indeterminate' if total.zero? && status == 'processing' %>"
       role="progressbar"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -40,12 +40,12 @@
         aria-valuenow="<%= percent %>"
       <% end %>
     >
-      <div class="admin-action-progress-bar" style="width: <%= percent %>%;"></div>
+      <i style="inline-size: <%= percent %>%;"></i>
     </div>
 
-    <div class="admin-action-progress-meta">
-      <% unless queued || progress_not_started %>
-        <span><%= t('admin.actions.progress.count', current:, total:) %></span>
+    <div class="adm-progress-text admin-action-progress-meta">
+      <% if total.positive? %>
+        <span class="adm-num"><%= t('admin.actions.progress.count', current:, total:) %></span>
       <% end %>
       <% if active_status && action_run['message'].present? %>
         <span><%= action_run['message'] %></span>
@@ -56,19 +56,20 @@
     </div>
 
     <% unless active_status %>
-      <div class="admin-action-progress-result <%= status == 'completed' ? 'is-success' : 'is-error' %>">
-        <%= admin_icon(status == 'completed' ? :check_circle : :error_circle) %>
+      <div class="adm-alert <%= status == 'completed' ? 'adm-alert--ok' : 'adm-alert--crit' %> admin-action-progress-result <%= status == 'completed' ? 'is-success' : 'is-error' %>">
         <div class="admin-action-progress-result-content">
           <%= admin_action_result_message(action_run['result_message'].presence || action_run['message']) %>
         </div>
       </div>
 
-      <div class="admin-form-actions">
-        <%= link_to action_run.fetch('redirect_path'), class: 'btn admin-btn-primary' do %>
-          <%= admin_icon(:arrow_left) %>
-          <span><%= t('admin.actions.progress.return') %></span>
+      <div class="adm-action-foot">
+        <%= link_to admin_action_return_label(@record), action_run.fetch('redirect_path'), class: 'adm-btn adm-btn--primary' %>
+        <% if status == 'completed' %>
+          <%= link_to t('admin.actions.progress.next_step'), admin_root_path, class: 'adm-btn' %>
+        <% else %>
+          <%= link_to t('admin.actions.progress.run_again'), action_entry_path, class: 'adm-btn' %>
         <% end %>
       </div>
     <% end %>
   </div>
-</div>
+</section>

@@ -4,6 +4,8 @@ require 'test_helper'
 
 module Admin
   class OriginalSongAssignmentsControllerTest < ActionDispatch::IntegrationTest
+    include AdminCatalogFactory
+
     test 'shows albums with missing tracks by default' do
       missing_track = create_track(jan_code: '9777777779101', isrc: 'JPABC269101')
       linked_track = create_track(jan_code: '9777777779102', isrc: 'JPABC269102')
@@ -12,19 +14,18 @@ module Admin
       get admin_track_original_song_assignments_url
 
       assert_response :success
-      assert_select 'h1', '楽曲の原曲紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]', admin_track_original_song_assignments_path,
-                    text: '楽曲の原曲紐づけ'
-      assert_select 'a[href=?]', admin_resource_action_path('tracks', 'auto_assign_original_songs'),
-                    text: '自動紐づけ候補を確認'
-      assert_select 'input[type=hidden][name=?][value=?]', 'scroll', 'infinite'
-      assert_select '.admin-search-form .admin-record-count', count: 0
-      assert_select '.admin-search-form .admin-view-mode-bar', count: 0
-      assert_select '.admin-result-toolbar .admin-record-count', text: /表示中|対象アルバム/
-      assert_select '.admin-result-toolbar .admin-view-mode-link.is-active', text: 'アルバム表示'
-      assert_select '.admin-result-toolbar .admin-view-mode-link.is-active', text: '無限スクロール'
-      assert_select 'details.admin-filter-disclosure[data-controller=?][open] summary', 'admin-filter-disclosure', text: 'フィルター'
-      assert_select 'select[name=?] option[selected]', 'status', text: '原曲未設定'
+      assert_select 'h1', '原曲付け'
+      assert_select 'nav.adm-nav a[aria-current=page][href=?]', admin_track_original_song_assignments_path,
+                    text: /原曲付け/
+      assert_select '.adm-menu a[href=?] b', admin_resource_action_path('tracks', 'auto_assign_original_songs'),
+                    text: '原曲を自動で付ける'
+      assert_select '.adm-menu a[href=?]', admin_resource_action_path('tracks', 'export_missing_original_songs_tracks')
+      assert_select '.adm-menu a[href=?]', admin_resource_action_path('tracks', 'import_tracks_with_original_songs')
+      assert_select '.adm-page-head', text: /1枚・未設定 1曲/
+      assert_select 'form[role=search] a[aria-current=page]', text: 'アルバム表示'
+      assert_select 'a', { text: 'ページ送り', count: 0 }
+      assert_select '.admin-original-song-assignment-panel[data-controller~=?]', 'admin-infinite-scroll'
+      assert_select 'form[role=search] select[name=?] option[selected]', 'status', text: '原曲未設定'
       assert_select 'input[name=?][type=?]', 'show_identifiers', 'checkbox', count: 1
       assert_select 'table.admin-original-song-assignment-table th', { text: 'JANコード', count: 0 }
       assert_select 'table.admin-original-song-assignment-table th', { text: 'ISRC', count: 0 }
@@ -48,7 +49,7 @@ module Admin
       assert_select '.admin-table-empty-state strong', '条件に一致する対象楽曲がありません。'
       assert_select '.admin-table-empty-state p', text: /検索語や対象を変更するか/
       assert_select '.admin-table-empty-state a[href=?]',
-                    admin_track_original_song_assignments_path(view: 'tracks', scroll: 'infinite'),
+                    admin_track_original_song_assignments_path(view: 'tracks'),
                     text: '解除'
 
       get admin_track_original_song_assignments_url, params: { view: 'tracks' }
@@ -101,14 +102,14 @@ module Admin
       assert_select 'tbody[data-admin-infinite-scroll-target=?]', 'rows'
       assert_select '.admin-infinite-scroll-status', text: '下までスクロールすると追加で読み込みます。'
       assert_select '.admin-infinite-scroll-sentinel'
-      assert_select 'nav.admin-pagination', 0
+      assert_select 'nav.adm-pagination', 0
 
       get admin_track_original_song_assignments_url, params: { scroll: 'pagination', view: 'tracks' }
 
       assert_response :success
-      assert_select '.admin-view-mode-link.is-active', text: 'ページ送り'
-      assert_select '.admin-result-toolbar .admin-view-mode-link.is-active', text: 'ページ送り'
-      assert_select 'nav.admin-pagination[aria-label=?]', 'ページ送り'
+      assert_select 'form[role=search] input[type=hidden][name=?][value=?]', 'scroll', 'pagination'
+      assert_select 'nav.adm-pagination[aria-label=?]', 'ページ送り'
+      assert_select '.admin-original-song-assignment-panel[data-controller~=?]', 'admin-infinite-scroll', count: 0
       assert_select '.admin-infinite-scroll-status', 0
     end
 
@@ -122,8 +123,8 @@ module Admin
       assert_response :success
       headers = css_select('thead tr th').map { |header| header.text.strip }
 
-      assert_equal %w[サークル アルバム名 トラック番号 名前 原曲検索 設定済み原曲], headers
-      assert_select 'table.admin-original-song-assignment-table thead th[scope=?]', 'col', count: 6
+      assert_equal %w[サークル アルバム名 曲番 名前 原曲], headers
+      assert_select 'table.admin-original-song-assignment-table thead th[scope=?]', 'col', count: 5
       assert_select 'tbody tr td:nth-child(3)', text: '7'
       assert_select 'tr[data-controller=?][data-admin-original-song-picker-error-text-value=?]',
                     'admin-original-song-picker', '候補の読み込みに失敗しました。'
@@ -205,8 +206,8 @@ module Admin
       get admin_track_original_song_assignments_url, params: { view: 'tracks' }
 
       assert_response :success
-      assert_select 'td.admin-original-song-assignment-album-cell img.admin-record-thumb', count: 1
-      assert_select 'td.admin-original-song-assignment-track-name-cell img.admin-record-thumb', count: 0
+      assert_select 'td.admin-original-song-assignment-album-cell img[src=?]', 'https://example.test/assign-thumbnail.jpg', count: 1
+      assert_select 'td.admin-original-song-assignment-track-name-cell img', count: 0
     end
 
     test 'can show tracks that already have original songs' do
@@ -284,6 +285,44 @@ module Admin
       assert_redirected_to admin_track_original_song_assignments_path
       assert_empty valid_track.reload.original_songs
       assert_empty invalid_track.reload.original_songs
+    end
+
+    test 'applies only what was changed on the screen to songs assigned elsewhere meanwhile' do
+      kept, removed, added, elsewhere = %w[KEPT REMOVED ADDED ELSEWHERE].map { create_original_song(code: "ASSIGN-#{it}", title: it) }
+      changed_track = create_track(jan_code: '9777777779141', isrc: 'JPABC269141')
+      untouched_track = create_track(jan_code: '9777777779142', isrc: 'JPABC269142')
+      changed_track.original_songs << [kept, removed, elsewhere]
+      untouched_track.original_songs << elsewhere
+
+      patch admin_track_original_song_assignments_url,
+            params: {
+              assignments: {
+                changed_track.id => { loaded_codes: [kept, removed].map(&:code).join(','), original_song_codes: [kept, added].map(&:code).join(',') },
+                untouched_track.id => { loaded_codes: '', original_song_codes: '' }
+              }
+            }
+
+      assert_equal [kept, added, elsewhere].map(&:code).sort, changed_track.reload.original_songs.map(&:code).sort
+      assert_equal [elsewhere], untouched_track.reload.original_songs
+    end
+
+    test 'removes every original song only when the field is sent empty' do
+      track = create_track(jan_code: '9777777779151', isrc: 'JPABC269151')
+      song = create_original_song(code: 'ASSIGN-EMPTY-001', title: 'Assigned Empty Song')
+      track.original_songs << song
+
+      [{ loaded_codes: song.code }, 'broken'].each do |assignment|
+        patch admin_track_original_song_assignments_url, params: { assignments: { track.id => assignment } }
+
+        assert_redirected_to admin_track_original_song_assignments_path
+        assert_predicate flash[:alert], :present?
+        assert_equal [song], track.reload.original_songs
+      end
+
+      patch admin_track_original_song_assignments_url,
+            params: { assignments: { track.id => { loaded_codes: song.code, original_song_codes: '' } } }
+
+      assert_empty track.reload.original_songs
     end
 
     test 'searches original song options' do
@@ -456,7 +495,111 @@ module Admin
       assert_equal [[first_song.code], [second_song.code]], resolution_option_values
     end
 
+    test 'uses the query only to choose albums and keeps every track inside them' do
+      album = create_catalog_album('9777777779801', tracks: 3, name: 'Query Album')
+      other = create_catalog_album('9777777779802', name: 'Other Album')
+
+      get admin_track_original_song_assignments_url, params: { q: album.tracks.order(:isrc).first.isrc }
+
+      assert_response :success
+      assert_select '.admin-original-song-album-row', count: 1
+      assert_select '.admin-original-song-album-summary-count', text: /3/
+      assert_no_match other.jan_code, response.body
+
+      album_url = css_select('.admin-original-song-album-details').first['data-admin-original-song-album-url-value']
+      get album_url
+
+      assert_select 'input[name$="[original_song_codes]"]', count: 3
+    end
+
+    test 'opens a single album from its row' do
+      album = create_catalog_album('9777777779811', name: 'Open Album')
+
+      get admin_track_original_song_assignments_url, params: { q: 'Open Album', show_identifiers: '1' }
+
+      assert_select '.admin-original-song-album-cell > a[href=?][aria-label=?]',
+                    admin_track_original_song_assignments_path(album: album.jan_code, show_identifiers: '1'),
+                    '「Open Album」だけを開く', text: 'この1枚を開く'
+    end
+
+    test 'copies circle and album columns of the matching albums' do
+      create_catalog_album('9777777779821', name: 'Filter Album A', circle: 'Filter Circle')
+      create_catalog_album('9777777779822', name: 'Filter Album B')
+      create_catalog_album('9777777779823', name: 'Other Album', circle: 'Other Circle')
+      linked = create_catalog_album('9777777779824', name: 'Filter Album Linked', circle: 'Filter Circle')
+      linked.tracks.each { it.original_songs << create_original_song(code: 'ASSIGN-COPY-LINKED', title: 'Linked Song') }
+
+      get admin_track_original_song_assignments_url, params: { q: 'Filter' }
+
+      assert_equal "\tFilter Album B\nFilter Circle\tFilter Album A", album_copy_text
+    end
+
+    test 'copies every matching album even when the list is split into pages' do
+      count = Admin::Resource::DEFAULT_ITEMS + 2
+      count.times { create_track(jan_code: format('977777778%04d', it), isrc: format('JPCPY%07d', it)) }
+
+      get admin_track_original_song_assignments_url
+
+      assert_select '.admin-original-song-album-row', count: Admin::Resource::DEFAULT_ITEMS
+      assert_equal count, album_copy_text.lines.size
+    end
+
+    test 'redirects the former missing album screen with its query' do
+      get '/admin/original_song_missing_albums', params: { q: '幽閉 サテライト', page: '2' }
+
+      assert_redirected_to admin_track_original_song_assignments_path(q: '幽閉 サテライト')
+
+      get '/admin/original_song_missing_albums'
+
+      assert_redirected_to admin_track_original_song_assignments_path
+    end
+
+    test 'does not run more queries as albums and tracks increase' do
+      song = create_original_song(code: 'ASSIGN-QUERIES', title: 'Query Song')
+      add_album = lambda do |number, tracks|
+        create_catalog_album("977777779900#{number}", tracks:, circle: "Query Circle #{number}").tracks.each { it.original_songs << song if number.odd? }
+      end
+
+      [{}, { view: 'tracks' }, { view: 'tracks', status: 'all' }].each do |params|
+        Album.transaction do
+          (1..2).each { add_album.call(it, 2) }
+          get(admin_track_original_song_assignments_url, params:)
+          few = count_queries { get admin_track_original_song_assignments_url, params: }
+          (3..8).each { add_album.call(it, 4) }
+          many = count_queries { get admin_track_original_song_assignments_url, params: }
+
+          assert_response :success
+          assert_operator css_select('.adm-asg-table > tbody > tr').size, :>=, 4, params
+          assert_equal few, many, params
+          raise ActiveRecord::Rollback
+        end
+      end
+    end
+
+    test 'does not run more queries as tracks of an expanded album increase' do
+      few, many = [2, 12].map do |tracks|
+        album = create_catalog_album("97777777990#{tracks + 10}", tracks:)
+        queries = count_queries { get admin_track_original_song_assignment_album_url(album.jan_code) }
+
+        assert_select '.adm-asg-track', count: tracks
+        queries
+      end
+
+      assert_equal few, many
+    end
+
     private
+
+    def album_copy_text
+      css_select('.adm-page-head button[data-admin-clipboard-text-value]').first['data-admin-clipboard-text-value']
+    end
+
+    # クエリキャッシュに当たった分も数える。キャッシュに頼ると、行ごとに違う値を読む変更を見逃す。
+    def count_queries(&)
+      count = 0
+      ActiveSupport::Notifications.subscribed(->(*, payload) { count += 1 unless payload[:name] == 'SCHEMA' }, 'sql.active_record', &)
+      count
+    end
 
     def create_track(jan_code:, isrc:)
       album = Album.create!(jan_code:)

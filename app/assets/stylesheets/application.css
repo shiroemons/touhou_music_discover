@@ -1,8 +1,18 @@
+/* 優先順は後ろほど強い。管理画面の CSS が、Tailwind と daisyUI の指定に詳細度で負けないようにする */
+@layer theme, base, components, utilities, admin;
+
 @import "tailwindcss";
 
 @plugin "daisyui" {
   themes: corporate --default, dark --prefersdark;
 }
 
-@import "./spotify/playlists_progress.css";
-@import "./admin.css";
+@import "./admin/tokens.css" layer(admin);
+@import "./admin/layout.css" layer(admin);
+@import "./admin/controls.css" layer(admin);
+@import "./admin/table.css" layer(admin);
+@import "./admin/home.css" layer(admin);
+@import "./admin/record.css" layer(admin);
+@import "./admin/assignments.css" layer(admin);
+@import "./admin/actions.css" layer(admin);
+@import "./admin/touch.css" layer(admin);

@@ -121,8 +121,7 @@ class AlbumTitleResolver
         model = definition.fetch(:album_class_name).constantize
         relation = model.unscoped.where(album_id: album_ids)
         relation = relation.where(active: true) if definition[:active]
-        records = relation.includes(definition.fetch(:track_association) => :track).to_a
-        [service, records.group_by(&:album_id)]
+        [service, load_with_tracks(relation, definition.fetch(:track_association)).group_by(&:album_id)]
       end
 
       albums.to_h do |album|
@@ -131,6 +130,23 @@ class AlbumTitleResolver
         end
         [album.id, new(album, platform_albums:, expected_track_ids: expected_track_ids_by_jan.fetch(album.jan_code, Set.new)).resolve]
       end
+    end
+
+    private
+
+    # 名前と曲順しか使わないため、1件で数百 KB になる JSON の列は読み込まない。
+    def load_with_tracks(relation, association_name)
+      reflection = relation.klass.reflect_on_association(association_name)
+      platform_albums = relation.select(*lightweight_columns(relation.klass)).to_a
+      tracks = reflection.klass.unscoped.where(reflection.foreign_key => platform_albums.map(&:id))
+      tracks = tracks.merge(reflection.klass.unscoped.instance_exec(&reflection.scope)) if reflection.scope
+      tracks_by_album_id = tracks.select(*lightweight_columns(reflection.klass)).group_by { |track| track[reflection.foreign_key] }
+
+      platform_albums.each { |album| album.association(association_name).target = tracks_by_album_id.fetch(album.id, []) }
+    end
+
+    def lightweight_columns(model)
+      model.columns.reject { |column| column.type == :jsonb }.map(&:name)
     end
   end
 

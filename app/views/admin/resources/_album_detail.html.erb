@@ -1,0 +1,90 @@
+<% album = @record %>
+<% catalog = Admin::AlbumCatalog.new([album], image_size: :medium) %>
+<% matrix = Admin::AlbumMatrix.new(album:, tracks: album.tracks.in_album_order.includes(:original_songs)) %>
+<% missing_count = matrix.missing_original_songs_count %>
+<% sections = admin_relation_sections(@resource_config, album) %>
+<% circles_section = sections.find { |section| section.name == :circles } %>
+<% fold_sections = sections.reject { |section| section.name.in?(Admin::Resources::RecordHelper::ALBUM_SECTIONS_SHOWN_ABOVE) } %>
+
+<% assignment_link = if matrix.rows.any?
+                       link_to t(missing_count.positive? ? 'admin.record.assign' : 'admin.record.fix_originals'),
+                               admin_track_original_song_assignments_path(album: album.jan_code),
+                               class: ['adm-btn', ('adm-btn--primary' if missing_count.positive?)]
+                     end %>
+<%= render 'record_head',
+           title: album.display_name,
+           image_url: catalog.image_url(album),
+           sub: safe_join([
+             tag.span(catalog.circle_name(album).presence || t('admin.shared.blank')),
+             tag.span(album.jan_code, class: 'adm-mono'),
+             (tag.span(t('admin.record.missing_originals', count: missing_count), class: 'adm-badge adm-badge--warn') if missing_count.positive?)
+           ].compact),
+           primary: assignment_link %>
+
+<%= render 'service_rows', rows: matrix.service_rows %>
+
+<section class="adm-panel adm-matrix-panel">
+  <header class="adm-panel-head"><h2><%= t('admin.record.tracks_heading') %></h2><small><%= number_with_delimiter(matrix.rows.size) %></small></header>
+  <% if matrix.rows.empty? %>
+    <p class="adm-panel-body adm-faint"><%= t('admin.relations.empty') %></p>
+  <% else %>
+    <table class="adm-table adm-matrix">
+      <colgroup>
+        <col class="adm-col-xs"><col class="adm-col-fill"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-matrix-originals"><col class="adm-col-md">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" data-type="number"><%= t('admin.record.track_number') %></th>
+          <th scope="col" data-type="title"><%= t('admin.record.track_name') %></th>
+          <% Admin::StreamingService.all.each do |service| %>
+            <th scope="col" class="adm-svc-th"><span aria-hidden="true"><%= service.initial %></span><span class="adm-vh"><%= service.label %></span></th>
+          <% end %>
+          <th scope="col" data-type="text"><%= t('admin.record.track_originals') %></th>
+          <th scope="col" data-type="code"><%= t('admin.record.track_isrc') %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% matrix.rows.each do |row| %>
+          <tr>
+            <td data-type="number" data-label="<%= t('admin.record.track_number') %>"><%= row.number %></td>
+            <td data-type="title" data-label="<%= t('admin.record.track_name') %>"><%= link_to row.name, admin_resource_path('tracks', row.track), class: 'adm-title-link' %></td>
+            <% row.cells.each do |cell| %>
+              <% if cell.record %>
+                <td class="adm-cell-svc" data-label="<%= cell.service.label %>" data-initial="<%= cell.service.initial %>"><%= link_to admin_resource_path(cell.service.tracks_resource, cell.record), class: 'adm-tick', title: t('admin.record.service_track_name', service: cell.service.label, name: cell.record.name) do %><span class="adm-vh"><%= t('admin.delivery.delivered', service: cell.service.label) %></span><span aria-hidden="true">✓</span><% end %></td>
+              <% else %>
+                <td class="adm-cell-svc adm-none" data-label="<%= cell.service.label %>" data-initial="<%= cell.service.initial %>"><span class="adm-vh"><%= t('admin.delivery.absent', service: cell.service.label) %></span><span aria-hidden="true">—</span></td>
+              <% end %>
+            <% end %>
+            <td data-type="text" data-label="<%= t('admin.record.track_originals') %>">
+              <% if row.original_songs.empty? %>
+                <span class="adm-badge adm-badge--warn"><%= t('admin.shared.blank') %></span>
+              <% else %>
+                <%= safe_join(row.original_songs.map { |song| tag.span(song.title, class: 'adm-tag', title: song.code) }, ' ') %>
+              <% end %>
+            </td>
+            <td data-type="code" data-label="<%= t('admin.record.track_isrc') %>"><%= row.track.isrc %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>
+
+<% if circles_section %>
+  <%= render 'relation_section', section: circles_section %>
+<% end %>
+
+<details class="adm-fold adm-record-fold">
+  <summary><%= t('admin.record.records_fold') %></summary>
+  <div class="adm-fold-body">
+    <%= render 'detail_fields', attributes: @resource_config.attributes_for_detail %>
+    <% if fold_sections.any? %>
+      <h3 class="adm-subhead"><%= t('admin.record.other_relations') %></h3>
+      <div class="adm-relations">
+        <% fold_sections.each do |section| %>
+          <%= render 'relation_section', section: %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</details>

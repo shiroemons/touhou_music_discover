@@ -4,7 +4,8 @@ class Track < ApplicationRecord
   ORIGINAL_OR_OTHER_TITLES = %w[オリジナル その他].freeze
 
   has_many :tracks_original_songs, dependent: :destroy
-  has_many :original_songs, through: :tracks_original_songs
+  # 消すのは紐づけだけで、原曲は残る。既定の delete_all では、紐づけを外した記録（TracksOriginalSong の after_destroy）が残らない。
+  has_many :original_songs, through: :tracks_original_songs, dependent: :destroy
 
   has_many :apple_music_tracks, dependent: :destroy
   has_many :line_music_tracks, dependent: :destroy
@@ -25,6 +26,7 @@ class Track < ApplicationRecord
   scope :non_touhou, -> { where(is_touhou: false) }
   scope :jan, ->(jan) { where(jan_code: jan) }
   scope :isrc, ->(isrc) { find_by(isrc:) }
+  scope :in_album_order, -> { reorder(*TrackAlbumOrder.orderings) }
 
   delegate :circle_name, :ytmusic_album_distributed_on, to: :album
 

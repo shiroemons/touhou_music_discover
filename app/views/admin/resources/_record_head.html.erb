@@ -1,0 +1,28 @@
+<%# locals: title, sub (任意), image_url (任意), primary (任意の HTML) %>
+<% member_actions = admin_resource_actions(@resource_config, record: @record) %>
+<header class="adm-record-head">
+  <% if local_assigns[:image_url].present? %>
+    <span class="adm-jk adm-jk--xl"><img src="<%= image_url %>" alt="" width="96" height="96"></span>
+  <% end %>
+  <div class="adm-record-copy">
+    <h1><%= title %></h1>
+    <% if local_assigns[:sub].present? %>
+      <p class="adm-record-sub"><%= sub %></p>
+    <% end %>
+  </div>
+  <div class="adm-page-actions">
+    <%= local_assigns[:primary] %>
+    <%= link_to t('admin.actions.edit'), admin_edit_resource_path(@resource_config.key, @record), class: 'adm-btn' %>
+  </div>
+</header>
+
+<%= render 'external_links', external_links: admin_external_album_links(@resource_config, @record) %>
+
+<% if member_actions.any? %>
+  <div class="adm-action-bar">
+    <span class="adm-faint"><%= t('admin.actions.primary') %></span>
+    <% member_actions.each do |action| %>
+      <%= link_to action.name, admin_member_resource_action_path(@resource_config.key, @record, action.key), class: 'adm-btn adm-btn--sm', title: action.hint %>
+    <% end %>
+  </div>
+<% end %>

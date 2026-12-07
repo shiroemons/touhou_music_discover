@@ -1,0 +1,6 @@
+<% actions = admin_resource_actions(resource_config) %>
+<% external_links = admin_collection_external_album_links(resource_config) %>
+
+<% if actions.any? || external_links.any? %>
+  <%= render 'admin/shared/action_menu', id: 'admin-list-menu', resource_config:, actions:, external_links: %>
+<% end %>

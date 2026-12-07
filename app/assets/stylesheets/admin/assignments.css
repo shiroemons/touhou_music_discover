@@ -1,0 +1,236 @@
+/* 原曲付け。admin-original-song-* は JS とテストが参照する名前、adm-asg-* は見た目だけの名前。 */
+
+/* 1 枚だけ開いたときの固定バー */
+.adm-asg-bar {
+  position: sticky; inset-block-start: var(--adm-top-h); z-index: 15; display: flex; align-items: center; gap: 12px;
+  margin-block-start: -16px; padding-block: 10px; background: var(--adm-canvas); border-block-end: 1px solid var(--adm-line);
+}
+.adm-asg-jacket { flex: none; text-decoration: none; }
+.adm-asg-jacket .adm-jk { display: block; }
+.adm-asg-heading { flex: 1; min-inline-size: 0; }
+.adm-asg-heading h1 { font-size: 18px; font-weight: 700; line-height: 1.35; }
+.adm-asg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-asg-left { flex: none; color: var(--adm-ink-2); font-size: 12px; }
+.adm-asg-left b { color: var(--adm-ink); font-size: 18px; }
+.adm-asg-acts { display: flex; flex: none; gap: 8px; }
+
+/* 表示の切替と貼り付けの説明 */
+.adm-asg-tools { display: flex; align-items: center; gap: 8px 12px; padding-block: 8px; }
+.adm-asg-seg { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); }
+.adm-asg-seg a { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
+.adm-asg-seg a + a { border-inline-start: 1px solid var(--adm-line); }
+.adm-asg-seg a:hover { background: var(--adm-sunken); }
+.adm-asg-seg a[aria-current="page"] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
+.adm-asg-seg a:focus-visible { outline-offset: -3px; }
+.adm-asg-toolbar .adm-asg-seg a { block-size: 30px; }
+.adm-asg-check { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; color: var(--adm-ink-2); font-size: 13px; white-space: nowrap; cursor: pointer; }
+.admin-original-song-paste-hint { flex: 1; min-inline-size: 0; max-inline-size: none; color: var(--adm-ink-3); font-size: 12px; font-weight: 400; line-height: 1.4; }
+
+/* 一覧の保存ボタン。行がどれだけ続いても押せるように下端へ固定する */
+.adm-asg-foot {
+  position: sticky; inset-block-end: 0; z-index: 15; display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+  padding-block: 10px; background: var(--adm-canvas); border-block-start: 1px solid var(--adm-line);
+}
+
+/* 通知が固定バーの名前や保存ボタンに重ならないよう、この画面だけ下に出す */
+.adm-body:has(.admin-original-song-assignment-form) .adm-toasts { inset-block: auto 72px; }
+
+/* クリックでコピーできる文字 */
+.admin-copyable-value {
+  display: inline; max-inline-size: 100%; margin: 0; padding: 0; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; text-align: start;
+  overflow-wrap: anywhere; text-decoration: underline dotted var(--adm-ink-3); text-underline-offset: 4px; cursor: copy;
+}
+.admin-copyable-value.adm-mono { color: var(--adm-ink-2); font: 12px var(--adm-mono); }
+.admin-copyable-value:hover { background: none; color: var(--adm-accent-text); text-decoration-style: solid; text-decoration-color: currentColor; }
+.admin-copyable-value:focus-visible { border: 0; background: none; box-shadow: none; outline: 2px solid var(--adm-accent); }
+.admin-copyable-value.adm-asg-album-name { display: inline-flex; align-items: center; gap: 10px; min-inline-size: 0; }
+
+/* 表。候補一覧を外へはみ出させるので、行やセルに overflow を付けない */
+.adm-asg-table {
+  inline-size: 100%; min-inline-size: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0;
+  border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); font-size: 13px;
+}
+.adm-asg-table th, .adm-asg-table td { padding: 6px 12px; border-block-end: 1px solid var(--adm-line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.adm-asg-table > tbody > tr:last-child > td { border-block-end: 0; }
+.adm-asg-table > thead th {
+  position: sticky; inset-block-start: var(--adm-top-h); z-index: 5; block-size: 32px; padding-block: 0; vertical-align: middle;
+  background: var(--adm-sunken); color: var(--adm-ink-2); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.adm-asg-table > thead th:first-child { border-start-start-radius: 7px; }
+.adm-asg-table > thead th:last-child { border-start-end-radius: 7px; }
+/* アルバム 1 枚分の曲の表は、並びを見れば何の列かわかるので見出しを目に見せない */
+.adm-asg-table--compact > thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.adm-asg-table--compact > thead th { position: static; }
+
+.adm-asg-col-no { inline-size: 48px; }
+.adm-asg-col-name { inline-size: 27%; }
+.adm-asg-col-code { inline-size: 124px; }
+.adm-asg-col-jan { inline-size: 136px; }
+.adm-asg-col-circle { inline-size: 15%; }
+.adm-asg-col-album { inline-size: 20%; }
+.adm-asg-col-track { inline-size: 18%; }
+.adm-asg-col-count { inline-size: 208px; }
+/* JAN と ISRC を出すときは、原曲の欄が狭くならないように名前の列を詰める */
+.adm-asg-table--tracks:has(> colgroup > .adm-asg-col-code) {
+  .adm-asg-col-circle { inline-size: 11%; }
+  .adm-asg-col-album { inline-size: 17%; }
+  .adm-asg-col-track { inline-size: 15%; }
+}
+
+/* 曲の 1 行。1 行だけの文字を、高さ 34px の入力欄の中央に揃える */
+.adm-asg-track > td { padding-block: 13px; line-height: 20px; }
+.adm-asg-track > .admin-original-song-search-cell { padding-block: 6px; }
+.adm-asg-track > .admin-original-song-assignment-album-cell { padding-block: 7px; }
+.adm-asg-track > .adm-asg-no { padding-inline-end: 0; color: var(--adm-ink-3); font: 700 14px/20px var(--adm-mono); text-align: end; }
+.adm-asg-track > .adm-asg-code { color: var(--adm-ink-3); font: 12px/20px var(--adm-mono); }
+.admin-original-song-assignment-track-name-cell { font-weight: 600; }
+.admin-original-song-assignment-circle-cell { color: var(--adm-ink-2); }
+
+/* 選択済みの原曲と検索欄を 1 つの枠に入れる */
+.adm-asg-field {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-block-size: 34px; padding: 3px 5px;
+  border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); background: var(--adm-canvas);
+}
+.adm-asg-field:has(> input:focus) { outline: 2px solid var(--adm-accent); border-color: var(--adm-accent); background: var(--adm-surface); }
+.admin-original-song-selected { display: contents; }
+.admin-original-song-search-input {
+  flex: 1 1 140px; inline-size: 140px; min-inline-size: 0; block-size: 26px; padding: 0 5px; border: 0; outline: 0; background: none; color: var(--adm-ink); font-size: 13px;
+  /* Tab で移ったときに、固定バーと、欄の下に開く候補一覧の分まで画面に入れる */
+  scroll-margin-block: 150px 240px;
+}
+.adm-body .admin-original-song-search-input:focus-visible { outline: 0; }
+.admin-original-song-chip {
+  display: inline-flex; align-items: center; gap: 2px; min-inline-size: 0; max-inline-size: 100%; min-block-size: 26px; padding: 0 3px 0 10px; border: 0; border-radius: 13px;
+  background: var(--adm-accent-soft); color: var(--adm-accent-text); font-size: 13px; font-weight: 600; line-height: 1.4;
+}
+.admin-original-song-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-original-song-chip-remove {
+  display: grid; flex: none; place-items: center; inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit; font-size: 14px; font-weight: 400; line-height: 1; cursor: pointer;
+}
+.admin-original-song-chip-remove:hover { background: var(--adm-surface); color: var(--adm-crit); }
+
+/* 検索の候補一覧。固定バーの下、あとの行の上に重ねる */
+.admin-original-song-listbox {
+  position: absolute; inset-inline: -1px; inset-block: calc(100% + 4px) auto; z-index: 12; max-block-size: 320px; margin: 0; padding: 4px; overflow: auto;
+  border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg); background: var(--adm-surface); box-shadow: var(--adm-shadow-pop);
+}
+.admin-original-song-listbox[data-side="above"] { inset-block: auto calc(100% + 4px); }
+.admin-original-song-option {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; inline-size: 100%; padding: 6px 8px; border: 0; border-radius: var(--adm-r-sm); background: none;
+  color: var(--adm-ink); font-size: 13px; line-height: 1.4; text-align: start; overflow-wrap: anywhere; cursor: pointer;
+}
+.admin-original-song-option small { color: var(--adm-ink-3); font-size: 11px; font-weight: 400; }
+.admin-original-song-option.is-active, .admin-original-song-option:hover { background: var(--adm-accent-soft); color: var(--adm-ink); }
+.admin-original-song-option-empty { display: flex; align-items: center; gap: 8px; padding: 8px; color: var(--adm-ink-3); font-size: 12px; }
+.admin-original-song-option-error { color: var(--adm-crit); }
+
+/* 未確定の語。候補が複数なら青、見つからない・失敗なら黄で、文言を必ず添える */
+.admin-original-song-unresolved { display: grid; gap: 4px; margin-block-start: 4px; }
+.admin-original-song-unresolved-item {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-block-size: 34px; padding: 4px 36px 4px 10px;
+  border-inline-start: 3px solid var(--adm-warn); border-radius: var(--adm-r-sm); background: var(--adm-warn-soft); color: var(--adm-ink); font-size: 12px; line-height: 1.4;
+}
+.admin-original-song-unresolved-item[data-state="ambiguous"] { border-color: var(--adm-accent); background: var(--adm-accent-soft); }
+.admin-original-song-unresolved-item[data-state="pending"] { border-color: var(--adm-line-2); background: var(--adm-sunken); }
+.admin-original-song-unresolved-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.admin-original-song-unresolved-query { font-weight: 700; overflow-wrap: anywhere; }
+.admin-original-song-unresolved-label { color: var(--adm-ink-2); }
+.admin-original-song-unresolved-remove {
+  position: absolute; inset-block-start: 5px; inset-inline-end: 6px; display: grid; place-items: center; inline-size: 24px; block-size: 24px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--adm-ink-2); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.admin-original-song-unresolved-remove:hover { background: var(--adm-surface); color: var(--adm-crit); }
+/* 候補は最大 10 件。全部並べると次の曲が画面の外へ押し出される */
+.admin-original-song-unresolved-options { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 4px; max-block-size: 128px; padding: 2px; overflow-y: auto; }
+.admin-original-song-unresolved-options .admin-original-song-option {
+  flex-wrap: nowrap; inline-size: auto; max-inline-size: 100%; min-block-size: 28px; align-items: center; padding: 2px 12px; border: 1px solid var(--adm-accent); border-radius: 14px;
+  background: var(--adm-surface); color: var(--adm-accent-text); font-weight: 600;
+}
+.admin-original-song-unresolved-options .admin-original-song-option.is-active, .admin-original-song-unresolved-options .admin-original-song-option:hover {
+  background: var(--adm-accent); color: var(--adm-on-accent);
+}
+.admin-original-song-unresolved-options .admin-original-song-option:is(.is-active, :hover) small { color: inherit; }
+.admin-original-song-missing-controls { display: flex; flex: 1 1 260px; gap: 6px; max-inline-size: 420px; }
+.admin-original-song-missing-input {
+  flex: 1; inline-size: auto; min-inline-size: 0; block-size: 28px; min-block-size: 0; padding: 0 8px; border: 1px solid var(--adm-warn); border-radius: var(--adm-r-md);
+  background: var(--adm-surface); box-shadow: none; color: var(--adm-ink); font-size: 13px;
+}
+.admin-original-song-missing-input:focus { outline: 2px solid var(--adm-accent); border-color: var(--adm-accent); }
+.admin-original-song-missing-button, .admin-original-song-unresolved-retry {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; inline-size: auto; block-size: 28px; min-block-size: 0; padding: 0 10px; border: 1px solid var(--adm-line-2);
+  border-radius: var(--adm-r-md); background: var(--adm-surface); color: var(--adm-ink); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.admin-original-song-missing-button:hover, .admin-original-song-unresolved-retry:hover { background: var(--adm-sunken); color: var(--adm-ink); }
+
+/* アルバムごとの折りたたみ。列の幅は見出しの <col> と揃える */
+.adm-asg-table .admin-original-song-album-cell { position: relative; padding: 0; background: none; }
+.admin-original-song-album-summary {
+  display: grid; grid-template-columns: 136px 15% minmax(0, 1fr) 208px; align-items: center; min-block-size: 44px; padding: 0; list-style: none; cursor: pointer;
+}
+.admin-original-song-album-summary::-webkit-details-marker { display: none; }
+.admin-original-song-album-summary:hover { background: var(--adm-sunken); }
+.admin-original-song-album-summary:focus-visible { outline-offset: -2px; }
+.admin-original-song-album-details[open] > .admin-original-song-album-summary { background: var(--adm-sunken); }
+.admin-original-song-album-summary > span { min-inline-size: 0; padding: 5px 12px; }
+.admin-original-song-album-summary > span::before { content: none; }
+.admin-original-song-album-summary-jan { color: var(--adm-ink-3); font: 12px var(--adm-mono); }
+.admin-original-song-album-summary-circle { color: var(--adm-ink-2); font-size: 13px; }
+.admin-original-song-album-summary-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.admin-original-song-album-summary-name > svg { flex: none; inline-size: 14px; block-size: 14px; margin: 0; color: var(--adm-ink-3); transform: none; transition: rotate 120ms; }
+.admin-original-song-album-details[open] .admin-original-song-album-summary-name > svg { transform: none; rotate: 90deg; }
+.admin-original-song-album-summary-count { color: var(--adm-ink); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: start; }
+.adm-asg-open { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; z-index: 1; }
+.admin-original-song-album-content { padding: 0 0 8px; border: 0; }
+.admin-original-song-album-content > .adm-asg-table { border: 0; border-radius: 0; }
+.admin-original-song-album-loading, .admin-original-song-album-empty { padding: 12px; border: 0; color: var(--adm-ink-3); font-size: 13px; }
+.admin-original-song-album-retry { margin: 0 12px 12px; }
+.adm-asg-one > .admin-original-song-album-empty { border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); }
+
+/* 楽曲一覧は列が多いので、早めに縦積みへ切り替える */
+@media (max-width: 1099px) {
+  .adm-asg-table--tracks, .adm-asg-table--tracks > tbody { display: block; }
+  .adm-asg-table--tracks > colgroup, .adm-asg-table--tracks > thead { display: none; }
+  .adm-asg-table--tracks .adm-asg-track { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 4px 12px; padding: 10px 12px; border-block-end: 1px solid var(--adm-line); }
+  .adm-asg-table--tracks .adm-asg-track:last-child { border: 0; }
+  .adm-asg-table--tracks .adm-asg-track > td { display: block; padding: 0; border: 0; }
+  .adm-asg-table--tracks .admin-original-song-assignment-album-cell { grid-area: 1 / 1 / auto / span 2; }
+  .adm-asg-table--tracks .admin-original-song-assignment-circle-cell { grid-area: 1 / 3 / auto / -1; align-self: center; text-align: end; }
+  .adm-asg-table--tracks .admin-original-song-search-cell { grid-column: 1 / -1; }
+}
+
+@media (max-width: 759px) {
+  .admin-original-song-paste-hint { display: none; }
+
+  .adm-asg-toolbar { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .adm-asg-toolbar .adm-search { flex: 1 1 100%; inline-size: auto; }
+
+  /* 見出しは流し、押すものだけを下端に残す */
+  .adm-asg-bar { position: static; flex-wrap: wrap; margin-block-start: 0; padding-block: 0 10px; }
+  .adm-asg-left { align-self: start; }
+  .adm-asg-tools { flex-wrap: wrap; }
+  .adm-asg-one { padding-block-end: 64px; }
+  .adm-asg-acts {
+    position: fixed; inset-block-end: 0; inset-inline: 0; z-index: 15; padding: 10px 16px;
+    background: var(--adm-canvas); border-block-start: 1px solid var(--adm-line);
+  }
+  .adm-asg-acts .adm-btn, .adm-asg-foot .adm-btn { block-size: 44px; }
+  .adm-asg-acts .adm-btn--primary, .adm-asg-foot .adm-btn--primary { flex: 1; }
+
+  .adm-asg-table--compact, .adm-asg-table--compact > tbody { display: block; }
+  .adm-asg-table--compact > colgroup { display: none; }
+  .adm-asg-table--compact .adm-asg-track { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px 10px; padding: 10px 12px; border-block-end: 1px solid var(--adm-line); }
+  .adm-asg-table--compact .adm-asg-track:last-child { border: 0; }
+  .adm-asg-table--compact .adm-asg-track > td { display: block; padding: 0; border: 0; }
+  .adm-asg-table--compact .admin-original-song-search-cell { grid-column: 1 / -1; }
+
+  .admin-original-song-album-table, .admin-original-song-album-table > tbody, .admin-original-song-album-table > tbody > tr, .admin-original-song-album-cell { display: block; }
+  .admin-original-song-album-table > colgroup, .admin-original-song-album-table > thead { display: none; }
+  .admin-original-song-album-summary { grid-template: minmax(28px, auto) auto auto / auto minmax(0, 1fr) 104px; padding: 8px 12px; gap: 2px 10px; }
+  .admin-original-song-album-summary > span { padding: 0; }
+  /* 「この1枚を開く」は summary の外から重ねるので、開閉で位置が変わらない 1 段目の右を空ける */
+  .admin-original-song-album-summary-circle { grid-area: 1 / 1 / auto / span 2; align-self: center; }
+  .admin-original-song-album-summary-name { display: flex; grid-area: 2 / 1 / auto / -1; align-items: center; }
+  .admin-original-song-album-summary-jan { grid-area: 3 / 1; text-align: start; }
+  .admin-original-song-album-summary-count { grid-area: 3 / 2; font-size: 12px; }
+}

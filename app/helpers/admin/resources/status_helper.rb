@@ -47,7 +47,7 @@ module Admin
           safe_join(
             [
               tag.span(count_label, class: 'admin-track-status-count'),
-              tag.span(t("admin.track_status.#{status_key}"), class: "badge #{admin_tracks_status_badge_class(status_key)}"),
+              tag.span(t("admin.track_status.#{status_key}"), class: admin_tracks_status_badge_class(status_key)),
               admin_tracks_status_action_link(action_config, status_key)
             ].compact
           )
@@ -64,10 +64,10 @@ module Admin
 
       def admin_tracks_status_badge_class(status_key)
         {
-          missing: 'badge-error',
-          incomplete: 'badge-warning',
-          complete: 'badge-success',
-          present: 'badge-neutral'
+          missing: 'adm-badge adm-badge--crit',
+          incomplete: 'adm-badge adm-badge--warn',
+          complete: 'adm-badge adm-badge--ok',
+          present: 'adm-badge'
         }.fetch(status_key)
       end
 
@@ -75,7 +75,7 @@ module Admin
         return unless status_key.in?(%i[missing incomplete])
 
         link_to admin_resource_action_path(action_config.fetch(:resource_key), action_config.fetch(:action_key)),
-                class: 'btn btn-sm admin-btn admin-track-status-action' do
+                class: 'adm-btn adm-btn--sm' do
           safe_join(
             [
               admin_icon(:lightning),
@@ -90,7 +90,7 @@ module Admin
           record.respond_to?(service.fetch(:association)) && record.public_send(service.fetch(:association)).empty?
         end
 
-        return tag.span(t('admin.streaming_status.complete'), class: 'badge badge-success') if missing_services.empty?
+        return tag.span(t('admin.streaming_status.complete'), class: 'adm-badge adm-badge--ok') if missing_services.empty?
 
         tag.div(class: 'admin-streaming-status') do
           safe_join(
@@ -98,7 +98,7 @@ module Admin
               link_to(
                 t('admin.streaming_status.missing', service: service.fetch(:label)),
                 admin_resources_path('tracks', filters: { missing_streaming_track: key }),
-                class: 'badge badge-warning admin-streaming-status-badge'
+                class: 'adm-badge adm-badge--warn'
               )
             end
           )

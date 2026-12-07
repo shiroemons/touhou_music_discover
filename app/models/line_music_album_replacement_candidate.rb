@@ -6,6 +6,8 @@ class LineMusicAlbumReplacementCandidate < ApplicationRecord
   belongs_to :line_music_album
 
   scope :pending, -> { where(status: 'pending') }
+  # 候補の ID がすでに別のアルバムで使われていると、置き換えの検証で弾かれる。
+  scope :applicable, -> { pending.where.not(line_music_id: LineMusicAlbum.unscoped.select(:line_music_id)) }
 
   validates :line_music_id, :name, presence: true
   validates :status, inclusion: { in: STATUSES }

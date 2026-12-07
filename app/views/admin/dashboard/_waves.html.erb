@@ -1,0 +1,80 @@
+<section class="adm-panel adm-wave" aria-labelledby="home-waves-heading">
+  <header class="adm-panel-head">
+    <h2 id="home-waves-heading"><%= t('admin.home.waves.heading') %></h2>
+    <small><%= t('admin.home.waves.description', count: chart.bars.size) if chart.bars.any? %></small>
+  </header>
+  <% if chart.bars.empty? %>
+    <p class="adm-empty"><%= t('admin.home.take_in.none') %></p>
+  <% else %>
+    <div class="adm-chart">
+      <svg viewBox="0 0 <%= Admin::WaveChart::WIDTH %> <%= Admin::WaveChart::HEIGHT %>" role="group" aria-labelledby="home-waves-heading">
+        <g aria-hidden="true">
+          <% chart.ticks.each do |tick| %>
+            <line class="adm-grid" x1="<%= Admin::WaveChart::LEFT %>" x2="<%= chart.right %>" y1="<%= tick.y %>" y2="<%= tick.y %>"></line>
+            <text class="adm-axis-text" x="<%= Admin::WaveChart::LEFT - 14 %>" y="<%= tick.y + 4 %>"><%= tick.value %></text>
+          <% end %>
+        </g>
+        <% chart.bars.each do |bar| %>
+          <% wave = bar.wave %>
+          <% date = home_date(wave.starts_on) %>
+          <% if bar.quiet_before %>
+            <line class="adm-quiet" aria-hidden="true" x1="<%= bar.x %>" x2="<%= bar.x %>" y1="<%= Admin::WaveChart::TOP %>" y2="<%= Admin::WaveChart::BASELINE %>"></line>
+          <% end %>
+          <%= link_to admin_resources_path('albums', filters: { wave: wave.key }),
+                      class: 'adm-wave-link',
+                      aria: { label: t('admin.home.waves.wave', date:, number: home_number(wave.albums_count)) },
+                      data: { home_count: wave.albums_count } do %>
+            <title><%= t('admin.home.waves.tooltip', date: wave.key, number: home_number(wave.albums_count), assigned: home_number(wave.assigned_albums_count), missing: home_number(wave.missing_albums_count)) %></title>
+            <rect class="adm-hit" x="<%= bar.x + 1 %>" y="4" width="<%= Admin::WaveChart::SLOT_WIDTH - 2 %>" height="<%= Admin::WaveChart::HEIGHT - 22 %>" rx="4"></rect>
+            <% if wave.assigned_albums_count.positive? %>
+              <rect class="adm-bar adm-bar--done" x="<%= bar.bar_x %>" y="<%= bar.assigned_y %>" width="<%= Admin::WaveChart::BAR_WIDTH %>" height="<%= bar.assigned_height.round(1) %>" rx="2"></rect>
+            <% end %>
+            <% if wave.missing_albums_count.positive? %>
+              <rect class="adm-bar adm-bar--rem" x="<%= bar.bar_x %>" y="<%= bar.missing_y %>" width="<%= Admin::WaveChart::BAR_WIDTH %>" height="<%= bar.missing_height.round(1) %>" rx="2"></rect>
+            <% end %>
+            <text class="adm-bar-val" x="<%= bar.center %>" y="<%= bar.top - 6 %>"><%= home_number(wave.albums_count) %></text>
+            <text class="adm-bar-date" x="<%= bar.center %>" y="<%= Admin::WaveChart::BASELINE + 17 %>"><%= date %></text>
+          <% end %>
+          <% if wave.missing_albums_count.positive? %>
+            <%= link_to admin_resources_path('albums', filters: { wave: wave.key, tracks_original_songs: 'missing' }),
+                        class: 'adm-wave-link adm-wave-link--rem',
+                        aria: { label: t('admin.home.waves.wave_missing', date:, number: home_number(wave.missing_albums_count)) },
+                        data: { home_count: wave.missing_albums_count } do %>
+              <% hit_y = [bar.top - 58, 2].max %>
+              <rect class="adm-hit" x="<%= bar.x + 1 %>" y="<%= hit_y %>" width="<%= Admin::WaveChart::SLOT_WIDTH - 2 %>" height="<%= bar.top - 18 - hit_y %>" rx="4"></rect>
+              <text class="adm-bar-rem" x="<%= bar.center %>" y="<%= bar.top - 26 %>"><%= t('admin.home.waves.missing', number: home_number(wave.missing_albums_count)) %></text>
+            <% end %>
+          <% end %>
+          <% if bar.year %>
+            <text class="adm-axis-text" aria-hidden="true" x="<%= bar.center %>" y="<%= Admin::WaveChart::BASELINE + 35 %>"><%= bar.year %></text>
+          <% end %>
+        <% end %>
+        <% if chart.idle_days.positive? %>
+          <% idle_center = chart.idle_x + (Admin::WaveChart::IDLE_WIDTH / 2) %>
+          <% idle_y = 134 %>
+          <path class="adm-gap" d="M<%= chart.idle_x + 4 %> <%= idle_y - 6 %>v12m0 -6H<%= chart.idle_x + Admin::WaveChart::IDLE_WIDTH - 4 %>m0 -6v12"></path>
+          <text class="adm-bar-val" x="<%= idle_center %>" y="<%= idle_y - 28 %>"><%= t('admin.home.waves.idle_days', number: home_number(chart.idle_days)) %></text>
+          <text class="adm-axis-text" x="<%= idle_center %>" y="<%= idle_y - 12 %>"><%= t('admin.home.waves.idle') %></text>
+          <text class="adm-bar-date" x="<%= idle_center %>" y="<%= Admin::WaveChart::BASELINE + 17 %>"><%= t('admin.home.waves.today', date: home_date(Time.zone.today)) %></text>
+        <% end %>
+        <% if forecast %>
+          <% forecast_center = chart.forecast_x + (Admin::WaveChart::FORECAST_WIDTH / 2) %>
+          <g data-forecast="<%= forecast.expected_on.iso8601 %>">
+            <title><%= home_forecast_reason(forecast) %></title>
+            <rect class="adm-forecast" x="<%= chart.forecast_x + 2 %>" y="<%= Admin::WaveChart::TOP %>" width="<%= Admin::WaveChart::FORECAST_WIDTH - 4 %>" height="<%= Admin::WaveChart::BASELINE - Admin::WaveChart::TOP %>" rx="6"></rect>
+            <text class="adm-axis-text" x="<%= forecast_center %>" y="104"><%= t('admin.home.forecast.heading') %></text>
+            <text class="adm-forecast-date" x="<%= forecast_center %>" y="128"><%= t('admin.home.forecast.around', date: home_date(forecast.expected_on)) %></text>
+            <text class="adm-axis-text" x="<%= forecast_center %>" y="148"><%= home_forecast_timing(forecast) %></text>
+            <text class="adm-bar-date" x="<%= forecast_center %>" y="<%= Admin::WaveChart::BASELINE + 17 %>">
+              <%= t('admin.home.forecast.range', from: home_date(forecast.earliest_on), to: home_date(forecast.latest_on)) %>
+            </text>
+          </g>
+        <% end %>
+      </svg>
+    </div>
+    <p class="adm-legend">
+      <span><i class="adm-key adm-key--done"></i><%= t('admin.home.waves.legend_assigned') %></span>
+      <span><i class="adm-key adm-key--rem"></i><%= t('admin.home.waves.legend_missing') %></span>
+    </p>
+  <% end %>
+</section>

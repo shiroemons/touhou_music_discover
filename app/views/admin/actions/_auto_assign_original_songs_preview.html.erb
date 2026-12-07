@@ -1,13 +1,13 @@
-<section class="admin-transfer-preview" aria-labelledby="admin-transfer-preview-heading">
-  <div class="admin-transfer-preview-header">
+<section class="adm-preview" aria-labelledby="admin-transfer-preview-heading">
+  <div class="adm-preview-head">
     <div>
       <h3 id="admin-transfer-preview-heading"><%= t('admin.actions.auto_assign_original_songs.preview.heading') %></h3>
       <p><%= t('admin.actions.auto_assign_original_songs.preview.description') %></p>
     </div>
-    <span class="admin-action-status-pill"><%= t('admin.actions.auto_assign_original_songs.preview.read_only') %></span>
+    <span class="adm-badge admin-action-status-pill"><%= t('admin.actions.auto_assign_original_songs.preview.read_only') %></span>
   </div>
 
-  <dl class="admin-transfer-metrics">
+  <dl class="adm-kv admin-transfer-metrics">
     <div>
       <dt><%= t('admin.actions.auto_assign_original_songs.preview.target_tracks') %></dt>
       <dd><%= preview.assignments.size %></dd>
@@ -46,8 +46,8 @@
             <span><%= t('admin.actions.auto_assign_original_songs.preview.source_service', service: t("admin.actions.auto_assign_original_songs.services.#{match.source_service}")) %></span>
             <span><%= t('admin.actions.auto_assign_original_songs.preview.target_service', service: t("admin.actions.auto_assign_original_songs.services.#{match.target_service}")) %></span>
           </div>
-          <div class="admin-table-scroll admin-transfer-matrix-scroll">
-            <table class="table admin-table admin-transfer-matrix">
+          <div class="adm-scroll">
+            <table class="adm-table adm-table--flow admin-transfer-matrix">
               <caption><%= t('admin.actions.auto_assign_original_songs.preview.matrix_caption', album: match.album_name) %></caption>
               <thead>
                 <tr>
@@ -106,8 +106,13 @@
         </details>
       <% end %>
     </div>
-  <% else %>
-    <p class="admin-empty admin-transfer-empty"><%= t('admin.actions.auto_assign_original_songs.no_candidates') %></p>
+  <% end %>
+
+  <% first_album = Admin::OriginalSongQueue.ready.first(1).first %>
+  <% if first_album %>
+    <p class="adm-preview-alt">
+      <%= link_to t('admin.record.assign_one_by_one'), admin_track_original_song_assignments_path(album: first_album.jan_code), class: 'adm-btn adm-btn--link' %>
+    </p>
   <% end %>
 
   <% if preview.conflicts.any? %>

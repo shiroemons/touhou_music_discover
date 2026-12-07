@@ -8,7 +8,7 @@ module Admin
     before_action :set_resource_config
     before_action :set_record
     before_action :set_action
-    helper_method :action_run_progress_path
+    helper_method :action_entry_path, :action_run_progress_path
 
     def show
       load_action_run
@@ -43,14 +43,17 @@ module Admin
 
       run_id = SecureRandom.uuid
       fields = prepare_action_fields(run_id, fields)
+      job = build_action_job(run_id:, fields:)
       Admin::ActionRun.create!(
         run_id:,
         resource_key: @resource_config.key,
         action_key: @action.key,
         action_label: @action.label,
-        redirect_path:
+        redirect_path:,
+        job_id: job.job_id,
+        run_path: action_run_path(run_id)
       )
-      enqueue_action_job(run_id:, fields:)
+      enqueue_action_job(job, run_id:)
 
       redirect_to action_run_path(run_id)
     end
@@ -128,14 +131,18 @@ module Admin
       ).as_job_argument
     end
 
-    def enqueue_action_job(run_id:, fields:)
-      Admin::ActionJob.perform_later(
+    def build_action_job(run_id:, fields:)
+      Admin::ActionJob.new(
         run_id:,
         resource_key: @resource_config.key,
         action_key: @action.key,
         fields:,
         record_id: @record_id
       )
+    end
+
+    def enqueue_action_job(job, run_id:)
+      job.enqueue
     rescue SolidQueue::Job::EnqueueError => e
       Rails.logger.error("[Admin::ActionsController] #{@action.key} enqueue failed: #{e.class} - #{e.message}")
       Admin::ActionRun.fail!(run_id, e)
@@ -147,7 +154,7 @@ module Admin
     end
 
     def load_action_run
-      @action_run = Admin::ActionRun.find!(params[:run_id])
+      @action_run = Admin::ActionRunMonitor.new.refresh(Admin::ActionRun.find!(params[:run_id]))
     rescue Admin::ActionRun::NotFound
       raise ActiveRecord::RecordNotFound, "Unknown admin action run: #{params[:run_id]}"
     end

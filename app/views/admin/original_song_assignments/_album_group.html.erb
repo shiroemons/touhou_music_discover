@@ -1,28 +1,16 @@
-<% title_resolution = local_assigns[:title_resolution] || album.display_title_resolution %>
-<% album_name = title_resolution.display_album_name %>
-<% album_content = if admin_record_image_url(album).present?
-                     admin_value_with_thumbnail(album, album_name)
-                   else
-                     tag.span(album_name, class: 'admin-value-label')
-                   end %>
-<% album_content = admin_copyable_original_song_assignment_button(
-                     album_name,
-                     label: t('admin.original_song_assignments.album_name'),
-                     content: album_content
-                   ) %>
-<% album_url = admin_track_original_song_assignment_album_path(
-                 album.jan_code,
-                 q: query.presence,
-                 status: 'missing',
-                 show_identifiers: (show_identifiers ? '1' : nil)
-               ) %>
-
+<%# locals: (album:, catalog:, track_count:, show_identifiers:) -%>
+<% identifiers_param = show_identifiers ? '1' : nil %>
 <tr class="admin-original-song-album-row">
   <td colspan="4" class="admin-original-song-album-cell">
+    <%# summary の中に置くと、支援技術からはリンクとして見えなくなる %>
+    <%= link_to t('admin.original_song_assignments.open_album'),
+                admin_track_original_song_assignments_path(album: album.jan_code, show_identifiers: identifiers_param),
+                class: 'adm-btn adm-btn--link adm-btn--sm adm-asg-open',
+                aria: { label: t('admin.original_song_assignments.open_album_label', name: album.display_name) } %>
     <details class="admin-original-song-album-details"
              data-controller="admin-original-song-album"
              data-action="toggle->admin-original-song-album#toggle"
-             data-admin-original-song-album-url-value="<%= album_url %>"
+             data-admin-original-song-album-url-value="<%= admin_track_original_song_assignment_album_path(album.jan_code, status: 'missing', show_identifiers: identifiers_param) %>"
              data-admin-original-song-album-loading-text-value="<%= t('admin.original_song_assignments.album_loading') %>"
              data-admin-original-song-album-error-text-value="<%= t('admin.original_song_assignments.album_load_error') %>"
              data-admin-original-song-album-retry-text-value="<%= t('admin.original_song_assignments.album_retry') %>">
@@ -30,25 +18,26 @@
         <span class="admin-original-song-album-summary-jan"
               data-label="<%= t('admin.attributes.common.jan_code') %>"><%= album.jan_code %></span>
         <span class="admin-original-song-album-summary-circle"
-              data-label="<%= t('admin.attributes.common.circle_name') %>">
-          <%= album.circle_name.presence || tag.span(t('admin.shared.blank'), class: 'admin-muted-text') %>
-        </span>
+              data-label="<%= t('admin.attributes.common.circle_name') %>"><%= catalog.circle_name(album) || t('admin.shared.blank') %></span>
         <span class="admin-original-song-album-summary-name"
-              data-label="<%= t('admin.original_song_missing_albums.album') %>">
+              data-label="<%= t('admin.original_song_assignments.album') %>">
           <%= admin_icon(:chevron_right) %>
-          <%= album_content %>
-          <%= admin_original_song_assignment_title_source_badge(title_resolution) %>
+          <%= admin_assignment_copy_button(
+                album.display_name,
+                label: t('admin.original_song_assignments.album_name'),
+                content: safe_join([admin_jacket(catalog.image_url(album)), tag.span(album.display_name)]),
+                class: 'adm-asg-album-name'
+              ) %>
+          <%= admin_assignment_title_source_badge(album) %>
         </span>
         <span class="admin-original-song-album-summary-count"
-              data-label="<%= t('admin.original_song_missing_albums.missing_tracks_count') %>">
-          <%= t('admin.original_song_assignments.album_track_count', count: number_with_delimiter(track_count)) %>
-        </span>
+              data-label="<%= t('admin.original_song_assignments.missing_tracks_count') %>"><%= t('admin.original_song_assignments.album_track_count', count: number_with_delimiter(track_count)) %></span>
       </summary>
       <div class="admin-original-song-album-loading" data-admin-original-song-album-target="status">
         <%= t('admin.original_song_assignments.album_expand_hint') %>
       </div>
       <button type="button"
-              class="btn btn-sm admin-btn admin-original-song-album-retry"
+              class="adm-btn adm-btn--sm admin-original-song-album-retry"
               hidden
               data-admin-original-song-album-target="retry"
               data-action="click->admin-original-song-album#retry">

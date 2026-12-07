@@ -3,6 +3,22 @@
 require 'test_helper'
 
 class OriginalSongTest < ActiveSupport::TestCase
+  include AdminCatalogFactory
+
+  test 'locks its tracks at once in the same order as the assignment screen before it is destroyed' do
+    song = create_admin_original_song('DESTROY-001')
+    other_song = create_admin_original_song('DESTROY-002')
+    tracks = create_catalog_album('9793000000090', tracks: 3).tracks.to_a
+    tracks.each { it.original_songs << [song, other_song] }
+    locks = []
+    record_lock = ->(*, payload) { locks << payload[:sql] if payload[:sql].include?('FOR UPDATE') }
+
+    ActiveSupport::Notifications.subscribed(record_lock, 'sql.active_record') { song.destroy! }
+
+    assert_match(/ORDER BY "tracks"\."id" ASC FOR UPDATE OF tracks\z/, locks.sole)
+    tracks.each { assert_equal [other_song], it.reload.original_songs.to_a }
+  end
+
   test 'playlist_titles excludes duplicated songs' do
     original = Original.create!(code: 'TEST_ORIG', title: 'テスト作品', short_title: 'テスト作品',
                                 original_type: :windows, series_order: 9999)

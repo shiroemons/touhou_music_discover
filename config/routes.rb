@@ -5,12 +5,17 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root to: 'dashboard#show'
-    get 'original_song_missing_albums', to: 'original_song_missing_albums#index', as: :original_song_missing_albums
+    get 'search', to: 'searches#show', as: :search
+    # 原曲付けに統合した画面。保存済みのブックマークから開けるように残す。
+    get 'original_song_missing_albums', to: redirect { |_params, request|
+      ['/admin/track_original_song_assignments', request.query_parameters.slice('q').compact_blank.to_query.presence].compact.join('?')
+    }
     get 'track_original_song_assignments', to: 'original_song_assignments#index', as: :track_original_song_assignments
     patch 'track_original_song_assignments', to: 'original_song_assignments#update'
     get 'track_original_song_assignments/album/:jan_code', to: 'original_song_assignments#album', as: :track_original_song_assignment_album
     get 'track_original_song_assignments/options', to: 'original_song_assignments#options', as: :track_original_song_assignment_options
     get 'track_original_song_assignments/resolve', to: 'original_song_assignments#resolve', as: :resolve_track_original_song_assignments
+    post 'algolia_export', to: 'dashboard#record_algolia_export', as: :algolia_export
 
     constraints resource: Admin::Resource.route_constraint do
       get ':resource', to: 'resources#index', as: :resources

@@ -1,37 +1,25 @@
 <% if record.errors.any? %>
   <div id="admin-form-error-summary"
-       class="alert alert-error"
+       class="adm-alert adm-alert--crit"
        role="alert"
        tabindex="-1"
        aria-labelledby="admin-form-error-title">
-    <div>
-      <p id="admin-form-error-title" class="admin-form-error-title"><%= t('admin.form.save_failed') %></p>
-      <ul class="admin-form-error-list">
-        <% record.errors.full_messages.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    </div>
+    <p id="admin-form-error-title" class="adm-alert-title"><%= t('admin.form.save_failed') %></p>
+    <ul>
+      <% admin_error_messages(resource_config, record.errors).each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
   </div>
 <% end %>
 
-<div class="admin-panel admin-form-panel">
-  <div class="admin-form-body">
-    <%= form_with scope: :record, url:, method: do |form| %>
-      <% resource_config.attributes_for_form.each do |attribute| %>
-        <%= admin_form_field(form, resource_config, record, attribute) %>
-      <% end %>
+<%= form_with scope: :record, url:, method:, class: 'adm-form' do |form| %>
+  <% resource_config.attributes_for_form.each do |attribute| %>
+    <%= admin_form_field(form, resource_config, record, attribute) %>
+  <% end %>
 
-      <div class="admin-form-actions">
-        <%= form.button type: :submit, class: 'btn admin-btn-primary' do %>
-          <%= admin_icon(:check) %>
-          <span><%= t('admin.actions.save') %></span>
-        <% end %>
-        <%= link_to record.persisted? ? admin_resource_path(resource_config.key, record) : admin_resources_path(resource_config.key), class: 'btn admin-btn' do %>
-          <%= admin_icon(:x) %>
-          <span><%= t('admin.actions.cancel') %></span>
-        <% end %>
-      </div>
-    <% end %>
+  <div class="adm-form-actions">
+    <%= form.button t('admin.actions.save'), type: :submit, class: 'adm-btn adm-btn--primary' %>
+    <%= link_to t('admin.actions.cancel'), record.persisted? ? admin_resource_path(resource_config.key, record) : admin_resources_path(resource_config.key), class: 'adm-btn' %>
   </div>
-</div>
+<% end %>

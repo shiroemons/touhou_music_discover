@@ -1,0 +1,48 @@
+<%# locals: section。一覧・追加・解除。ID を知らなくても名前で追加できるよう検索欄を置く %>
+<section class="adm-panel adm-relation">
+  <header class="adm-panel-head admin-relation-header">
+    <h2 class="admin-relation-title"><%= section.label %></h2>
+    <span class="adm-badge"><%= number_with_delimiter(section.count) %></span>
+  </header>
+  <div class="adm-panel-body">
+    <% if section.empty? %>
+      <p class="adm-faint"><%= t('admin.relations.empty') %></p>
+    <% else %>
+      <ul class="adm-related">
+        <% section.records.each do |related_record| %>
+          <li>
+            <%= admin_relation_record_summary(related_record) %>
+            <span class="adm-related-actions">
+              <% if section.associated_resource.present? %>
+                <%= link_to t('admin.actions.show'), admin_resource_path(section.associated_resource.key, related_record), class: 'adm-btn adm-btn--link adm-btn--sm' %>
+              <% end %>
+              <% if section.editable? %>
+                <%= button_to t('admin.relations.remove'),
+                              admin_resource_relation_record_path(@resource_config.key, @record, section.name, related_record),
+                              method: :delete,
+                              class: 'adm-btn adm-btn--link adm-btn--sm',
+                              form: { data: { turbo_confirm: t('admin.relations.destroy_confirm_with_target', relation: section.label, record: admin_record_title(related_record)) } } %>
+              <% end %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+      <% if section.more? %>
+        <%= link_to t('admin.relations.show_list', count: number_with_delimiter(section.count)),
+                    admin_resources_path(section.associated_resource.key, filters: section.list_filters), class: 'adm-btn' %>
+      <% end %>
+    <% end %>
+    <% if section.editable? %>
+      <%= form_with url: admin_resource_relation_path(@resource_config.key, @record, section.name), method: :post, class: 'adm-relation-form' do |form| %>
+        <%= form.label :related_query, t('admin.relations.add_label', relation: section.label), class: 'adm-label' %>
+        <div class="adm-relation-form-row">
+          <div class="adm-search">
+            <%= admin_icon(:search) %>
+            <%= form.text_field :related_query, placeholder: t('admin.relations.add_placeholder') %>
+          </div>
+          <%= form.button t('admin.relations.add'), type: :submit, class: 'adm-btn' %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>

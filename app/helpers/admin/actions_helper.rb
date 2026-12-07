@@ -2,6 +2,10 @@
 
 module Admin
   module ActionsHelper
+    def admin_action_return_label(record)
+      record ? t('admin.actions.back_to_show') : t('admin.actions.back_to_index')
+    end
+
     def admin_action_result_message(message)
       lines = message.to_s.lines.map(&:chomp).compact_blank
       blocks = []

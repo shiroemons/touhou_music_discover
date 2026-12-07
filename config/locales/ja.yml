@@ -5,10 +5,17 @@ ja:
     formats:
       short: "%m/%d %H:%M"
   errors:
+    format: "%{attribute}%{message}"
     messages:
       taken: "はすでに存在します"
       blank: "を入力してください"
+      required: "を入力してください"
+      inclusion: "は選択肢にない値です"
       invalid: "は不正な値です"
+  activerecord:
+    errors:
+      messages:
+        record_invalid: "保存できませんでした: %{errors}"
   spotify:
     playlists:
       alerts:

@@ -42,6 +42,23 @@ module OriginalSongAssignments
       assert_equal 0, repeated_result.created_links
     end
 
+    test 'locks every target track at once in the same order as the assignment screen' do
+      circle = Circle.create!(name: 'Transfer Lock Circle')
+      source_album, target_album = %w[4900000000003 4900000000004].map { create_album(jan_code: it, circle:) }
+      source_tracks = create_tracks(source_album, %w[JPLOCK000001 JPLOCK000002])
+      target_tracks = create_tracks(target_album, %w[JPLOCK100001 JPLOCK100002])
+      source_tracks.zip(create_original_songs(%w[LOCK-ORIGINAL-01 LOCK-ORIGINAL-02])).each { |track, song| TracksOriginalSong.create!(track:, original_song: song) }
+      [[source_album, source_tracks], [target_album, target_tracks]].each { |album, tracks| create_spotify_catalog(album, tracks, ['First Song', 'Second Song']) }
+      locks = []
+      record_lock = ->(*, payload) { locks << payload[:sql] if payload[:sql].include?('FOR UPDATE') }
+
+      ActiveSupport::Notifications.subscribed(record_lock, 'sql.active_record') do
+        assert_equal 2, Transfer.new.apply!(album_ids: [target_album.id]).assigned_tracks
+      end
+
+      assert_match(/ORDER BY "tracks"\."id" ASC FOR UPDATE\z/, locks.sole)
+    end
+
     test 'rejects albums that share a title but have different complete track lists' do
       circle = Circle.create!(name: 'Transfer Rebirth Circle')
       source_album = create_album(jan_code: '4900000000011', circle:)

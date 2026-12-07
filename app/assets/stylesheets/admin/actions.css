@@ -1,0 +1,59 @@
+/* アクション画面と進捗。ボタンは 1 つだけ主役にし、赤は危険な操作のときだけ使う。 */
+.adm-action-layout { max-inline-size: 880px; }
+.adm-action { overflow: hidden; }
+.adm-action .adm-panel-body { display: grid; gap: 16px; }
+.adm-action-summary { display: grid; gap: 4px; }
+.adm-action-summary p { color: var(--adm-ink-2); }
+.adm-action-summary .adm-big { font-size: 32px; }
+.adm-action-target { display: flex; gap: 8px; align-items: baseline; }
+.admin-action-fields { display: grid; gap: 8px; }
+.adm-action-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
+.adm-checklist { display: grid; gap: 4px; padding: 0 0 8px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-checklist li::before { content: "✓ "; color: var(--adm-ok); }
+.adm-checklist li.is-warning::before { content: "! "; color: var(--adm-warn); font-weight: 800; }
+.adm-checklist li.is-warning { color: var(--adm-warn); }
+
+.adm-preview { display: grid; gap: 12px; }
+.adm-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 24px; margin-block-end: 16px; }
+.adm-kv > div { display: grid; gap: 2px; min-inline-size: 0; }
+.adm-kv dt { font-size: 12px; color: var(--adm-ink-3); }
+.adm-kv dd { overflow-wrap: anywhere; }
+.adm-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.adm-preview-head h3 { font-size: 15px; font-weight: 700; }
+.adm-preview-head p { color: var(--adm-ink-2); font-size: 13px; }
+.adm-preview-alt { margin: 0; }
+.adm-table--flow { table-layout: auto; font-size: 12px; }
+.adm-table--flow th, .adm-table--flow td { padding: 6px 10px; white-space: normal; vertical-align: top; }
+.adm-table--flow thead th { position: static; }
+.adm-table--flow tbody td { block-size: auto; }
+.adm-table--flow small { display: block; color: var(--adm-ink-3); font: 11px var(--adm-mono); }
+.admin-transfer-metrics { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.admin-transfer-metrics dd { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.admin-transfer-match-list { display: grid; gap: 8px; }
+.admin-transfer-match { border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); }
+.admin-transfer-match > summary { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; cursor: pointer; }
+.admin-transfer-match > summary small { display: block; color: var(--adm-ink-3); }
+.admin-transfer-match-route { font: 12px var(--adm-mono); color: var(--adm-ink-2); }
+.admin-transfer-match-meta { display: flex; gap: 12px; padding: 0 12px 8px; color: var(--adm-ink-2); font-size: 12px; }
+.admin-transfer-status { display: inline-block; padding: 0 8px; border-radius: 10px; background: var(--adm-sunken); color: var(--adm-ink-2); font-size: 12px; font-weight: 600; }
+.admin-transfer-status.is-match { background: var(--adm-ok-soft); color: var(--adm-ok); }
+.admin-transfer-status.is-planned { background: var(--adm-accent-soft); color: var(--adm-accent-text); }
+.admin-transfer-similarity { display: flex; align-items: center; gap: 6px; margin-block-start: 4px; font-size: 11px; color: var(--adm-ink-3); }
+.admin-transfer-originals { padding: 0; margin-block-start: 4px; list-style: none; }
+.admin-transfer-originals code { margin-inline-end: 6px; font: 11px var(--adm-mono); color: var(--adm-ink-3); }
+.admin-transfer-exclusions { padding: 10px 12px; border: 1px solid var(--adm-warn); border-radius: var(--adm-r-md); background: var(--adm-warn-soft); font-size: 13px; }
+
+/* 進捗 */
+.adm-progress { max-inline-size: 880px; padding: 0; display: block; }
+/* 終わった後は更新が止まり、戻るボタンも結果の下に出る */
+.adm-page-head:has(+ .adm-action-layout .adm-progress[data-polling="false"]) > :is(.adm-faint, .adm-page-actions) { display: none; }
+.adm-progress .adm-panel-body { display: grid; gap: 12px; }
+.adm-progress-bar { position: relative; block-size: 8px; border-radius: 4px; background: var(--adm-sunken); overflow: hidden; }
+.adm-progress-bar > i { display: block; block-size: 100%; border-radius: 4px; background: var(--adm-accent); transition: inline-size 240ms; }
+.adm-progress-bar.is-indeterminate > i { inline-size: 30% !important; animation: adm-indeterminate 1.4s ease-in-out infinite; }
+@keyframes adm-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.adm-progress-text { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--adm-ink-2); }
+.admin-action-progress-result-content { display: grid; gap: 6px; }
+.admin-action-result-list, .admin-action-result-sublist { display: grid; gap: 4px; padding-inline-start: 18px; list-style: disc; }
+.admin-action-result-detail-table { margin-block: 4px; border-collapse: collapse; font: 12px var(--adm-mono); }
+.admin-action-result-detail-table th, .admin-action-result-detail-table td { padding: 2px 10px 2px 0; text-align: start; }

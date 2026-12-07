@@ -2,6 +2,8 @@
 
 module Admin
   class RelationsController < BaseController
+    class AmbiguousMatch < StandardError; end
+
     before_action :authenticate_admin_if_configured
     before_action :set_resource_config
     before_action :set_record
@@ -16,6 +18,8 @@ module Admin
       redirect_to admin_resource_path(@resource_config.key, @record), notice: t('admin.relations.create_success')
     rescue ActiveRecord::RecordNotFound => e
       redirect_to admin_resource_path(@resource_config.key, @record), alert: t('admin.relations.record_not_found', message: e.message)
+    rescue AmbiguousMatch => e
+      redirect_to admin_resource_path(@resource_config.key, @record), alert: e.message
     end
 
     def destroy
@@ -49,11 +53,23 @@ module Admin
 
       related_resource = @relation_section.associated_resource
       related_class = @relation_section.reflection.klass
-      primary_key = related_class.primary_key
 
-      related_class.find_by(primary_key => query) ||
-        related_resource.search(related_resource.apply_to(related_class.all), query).first ||
+      related_class.find_by(related_class.primary_key => query) ||
+        only_match(related_resource.exact_match(related_class.all, query), query) ||
+        only_match(related_resource.search(related_class.all, query), query) ||
         raise(ActiveRecord::RecordNotFound, query)
+    end
+
+    # 検索は部分一致なので、先頭の1件を選ぶと無関係なレコードが黙って紐づく。
+    def only_match(scope, query)
+      records = scope.limit(2).to_a
+      return records.first unless records.many?
+
+      raise AmbiguousMatch, t(
+        'admin.relations.ambiguous_query',
+        query:,
+        count: scope.count
+      )
     end
   end
 end

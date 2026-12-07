@@ -118,3 +118,15 @@ test("supports closing and reopening the navigation on desktop", () => {
   assert.equal(controller.closeTarget.attributes["aria-label"], "サイドバーを隠す")
   assert.equal(controller.closeTarget.focused, true)
 })
+
+test("closes only the overlaid navigation with Escape", () => {
+  for (const mobile of [true, false]) {
+    const controller = buildController({ mobile })
+    controller.setOpen(true)
+
+    controller.closeOnEscape({ key: "Escape" })
+
+    assert.equal(controller.isOpen(), !mobile)
+    assert.equal(controller.openTarget.focused, mobile)
+  }
+})

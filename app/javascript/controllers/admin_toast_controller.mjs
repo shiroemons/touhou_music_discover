@@ -66,7 +66,7 @@ export default class extends Controller {
 
   createItem(message, variant) {
     const item = document.createElement("div")
-    item.className = `alert alert-${variant} admin-toast-item`
+    item.className = "admin-toast-item"
     item.dataset.adminToastTarget = "item"
     item.dataset.adminToastVariant = variant
     item.setAttribute("role", this.roleFor(variant))
@@ -78,7 +78,7 @@ export default class extends Controller {
 
     const dismissButton = document.createElement("button")
     dismissButton.type = "button"
-    dismissButton.className = "btn btn-circle btn-xs admin-toast-dismiss"
+    dismissButton.className = "admin-toast-dismiss"
     dismissButton.setAttribute("aria-label", this.dismissLabelValue)
     dismissButton.dataset.action = "admin-toast#dismiss"
     dismissButton.textContent = "×"

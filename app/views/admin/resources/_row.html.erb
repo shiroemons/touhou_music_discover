@@ -1,0 +1,9 @@
+<%# locals: (record:, resource_config:, rows:, columns:) -%>
+<tr class="adm-row admin-clickable-row"
+    data-controller="admin-clickable-row"
+    data-admin-clickable-row-href-value="<%= admin_resource_path(resource_config.key, record) %>"
+    data-action="click->admin-clickable-row#open">
+  <% columns.each do |column| %>
+    <%= admin_list_cell(resource_config, rows, record, column) %>
+  <% end %>
+</tr>

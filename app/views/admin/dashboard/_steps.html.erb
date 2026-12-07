@@ -1,0 +1,27 @@
+<% primary = workflow.primary %>
+
+<section class="adm-steps adm-panel" aria-labelledby="home-steps-heading">
+  <div class="adm-steps-primary">
+    <h2 id="home-steps-heading"><%= t('admin.home.steps_heading') %></h2>
+    <%= render 'admin/dashboard/action', action: primary.actions.first, primary: true, export: %>
+    <% primary.actions.drop(1).select { |action| action.key == :assign_one_by_one }.each do |action| %>
+      <%= link_to t("admin.home.actions.#{action.key}"), action.href, class: 'adm-btn adm-btn--link' %>
+    <% end %>
+  </div>
+
+  <% workflow.steps.each.with_index(1) do |step, number| %>
+    <% marker = home_step_marker(step, primary:) %>
+    <%# 主ボタンは details の外に出すため、その段の中には残りの操作だけを置く %>
+    <% actions = step == primary ? step.actions.drop(1) : step.actions %>
+    <%= tag.details name: 'steps', class: 'adm-step', open: step == primary, data: { state: marker, step: step.key } do %>
+      <summary>
+        <span class="adm-dot" aria-hidden="true"><%= home_step_mark(marker, number) %></span>
+        <b><%= number %> <%= t("admin.home.#{step.key}.title") %></b>
+        <span class="adm-step-st"><%= home_step_status(step, overview:, export:) %></span>
+      </summary>
+      <div class="adm-step-body">
+        <%= render "admin/dashboard/step_#{step.key}", step:, actions:, workflow:, overview:, export: %>
+      </div>
+    <% end %>
+  <% end %>
+</section>

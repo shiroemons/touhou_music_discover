@@ -5,33 +5,6 @@ module Admin
     module LineMusicAvailabilityHelper
       private
 
-      def admin_line_music_album_index_value(line_music_album, value)
-        content = if admin_record_image_url(line_music_album).present?
-                    admin_value_with_thumbnail(line_music_album, value)
-                  else
-                    value.to_s
-                  end
-        associated_resource = Admin::Resource.find_by_model_class(line_music_album.class)
-        album_link = if associated_resource.present?
-                       link_to(
-                         content,
-                         admin_resource_path(associated_resource.key, line_music_album),
-                         class: 'admin-index-record-link'
-                       )
-                     else
-                       content
-                     end
-
-        tag.div(class: 'admin-line-music-album-value') do
-          safe_join(
-            [
-              album_link,
-              admin_line_music_availability_badge(line_music_album, show_complete: false)
-            ].compact
-          )
-        end
-      end
-
       def admin_line_music_catalog_availability_value(record)
         return tag.span(t('admin.shared.blank'), class: 'admin-muted-text') unless record.is_a?(LineMusicAlbum)
 
@@ -52,25 +25,22 @@ module Admin
         end
       end
 
-      def admin_line_music_availability_badge(record, show_complete: true)
-        status = record.catalog_availability_status
-        return if !show_complete && status.in?(%i[complete unknown])
-
-        label, badge_class = case status
+      def admin_line_music_availability_badge(record)
+        label, badge_class = case record.catalog_availability_status
                              when :shortage
                                [
                                  t('admin.line_music_availability.shortage', count: record.unavailable_track_count),
-                                 'badge-warning'
+                                 'adm-badge--warn'
                                ]
                              when :excess
-                               [t('admin.line_music_availability.excess'), 'badge-warning']
+                               [t('admin.line_music_availability.excess'), 'adm-badge--warn']
                              when :complete
-                               [t('admin.line_music_availability.complete'), 'badge-success']
+                               [t('admin.line_music_availability.complete'), 'adm-badge--ok']
                              else
-                               [t('admin.line_music_availability.unknown'), 'badge-neutral']
+                               [t('admin.line_music_availability.unknown'), '']
                              end
 
-        tag.span(label, class: "badge #{badge_class}")
+        tag.span(label, class: ['adm-badge', badge_class])
       end
     end
   end

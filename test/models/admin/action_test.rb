@@ -31,6 +31,63 @@ module Admin
       end
     end
 
+    test 'marks only actions that overwrite or delete existing data as dangerous' do
+      dangerous_actions = Admin::Resource.all.flat_map(&:actions).select(&:dangerous?).map(&:action_class_name)
+
+      assert_equal %w[
+        FetchAppleMusicAlbum
+        FetchSpotifyAudioFeatures
+        ImportTracksWithOriginalSongs
+        ProcessLineMusicJanToAlbumIds
+        ReplaceLineMusicAlbum
+        UpdateAllYtmusicAlbumPayloads
+        UpdateAppleMusicAlbum
+        UpdateAppleMusicTrack
+        UpdateLineMusicAlbum
+        UpdateLineMusicTrack
+        UpdateSpotifyAlbum
+        UpdateSpotifyTrack
+        UpdateYtmusicAlbumTrack
+      ], dangerous_actions.uniq.sort
+    end
+
+    test 'explains every action in each language' do
+      I18n.available_locales.intersection(%i[ja en]).each do |locale|
+        I18n.with_locale(locale) do
+          actions = Resource.all.flat_map(&:actions).uniq(&:key)
+          unexplained = actions.map(&:key).product(%w[name hint description]).map { |key, text| "admin.actions.#{key}.#{text}" }
+                               .reject { I18n.exists?(it, locale) }
+          counted = actions.select { it.action_class.singleton_class.include?(Admin::Actions::TargetCountPreview) }
+          uncounted = counted.map(&:key).product(%w[target_label target_count target_description no_targets run_label confirmation])
+                             .map { |key, text| "admin.actions.#{key}.#{text}" }.reject { I18n.exists?(it, locale) }
+
+          assert_empty unexplained + uncounted, locale
+        end
+      end
+    end
+
+    test 'names actions without the service where it is known and with it elsewhere' do
+      action = Resource.find!('spotify_tracks').action_for!('fetch_missing_spotify_tracks')
+
+      assert_equal '足りない曲を取得', action.name
+      assert_equal 'Spotify の足りない曲を取得', action.label
+      assert_equal '東方フラグを変更', Resource.find!('tracks').action_for!('change_touhou_flag').label
+    end
+
+    test 'never shows two actions with the same name on one screen' do
+      I18n.available_locales.intersection(%i[ja en]).each do |locale|
+        I18n.with_locale(locale) do
+          Resource.all.each do |resource|
+            resource.actions.partition(&:collection?).each do |actions|
+              names = actions.map(&:name)
+
+              assert_equal names.uniq, names, "#{locale} #{resource.key}"
+            end
+          end
+        end
+      end
+    end
+
     test 'runs touhou flag action through custom admin implementation' do
       album = Album.create!(jan_code: '4777777777777')
       track = Track.create!(album:, isrc: 'JPABC260601')
@@ -77,7 +134,7 @@ module Admin
       end
 
       with_singleton_method(AppleMusicClient::Track, :fetch_tracks_by_isrc, fetch_by_isrc) do
-        result = Admin::Resource.find!('apple_music_tracks').action_for!('fetch_missing_apple_music_tracks').run
+        result = Admin::Resource.find!('apple_music_albums').action_for!('fetch_missing_apple_music_albums_by_isrc').run
 
         assert_predicate result, :success?
       end

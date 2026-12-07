@@ -1,0 +1,13 @@
+<% if step.run %>
+  <%= render 'admin/dashboard/run', run: step.run %>
+<% elsif step.counts.key?(:touhou_flags) %>
+  <p><%= t('admin.home.publish.touhou_flags_description', number: home_number(step.counts[:touhou_flags].count)) %></p>
+<% elsif step.counts.key?(:export) %>
+  <p><%= t('admin.home.publish.export_description', number: home_number(step.counts[:export].count)) %></p>
+  <code class="adm-cmd"><%= export.command %></code>
+<% else %>
+  <p><%= t('admin.home.publish.finished') %></p>
+<% end %>
+<% actions.each do |action| %>
+  <%= render 'admin/dashboard/action', action:, primary: false, export: %>
+<% end %>

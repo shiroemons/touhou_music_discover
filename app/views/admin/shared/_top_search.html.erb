@@ -1,0 +1,11 @@
+<%= form_with url: admin_search_path, method: :get, class: 'adm-top-search', html: { role: 'search' } do |form| %>
+  <label class="adm-search">
+    <%= admin_icon(:search) %>
+    <%= form.search_field :q, id: nil, placeholder: t('admin.global_search.label'), aria: { label: t('admin.global_search.label') } %>
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+<% end %>
+<%# 幅の狭い画面では入力欄が入らないので、検索の画面へ移る %>
+<%= link_to admin_search_path, class: 'adm-icon-btn adm-top-search-link', title: t('admin.global_search.label'), aria: { label: t('admin.global_search.label') } do %>
+  <%= admin_icon(:search) %>
+<% end %>

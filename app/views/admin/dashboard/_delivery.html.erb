@@ -1,0 +1,41 @@
+<% gaps = overview.gaps %>
+<% largest_gap = gaps.services.map { |gap| gap.missing.count }.max %>
+
+<section class="adm-panel adm-cov" aria-labelledby="home-delivery-heading">
+  <header class="adm-panel-head">
+    <h2 id="home-delivery-heading"><%= t('admin.home.delivery.heading') %></h2>
+  </header>
+  <% if overview.latest_wave.nil? %>
+    <p class="adm-empty"><%= t('admin.home.take_in.none') %></p>
+  <% else %>
+    <div class="adm-cov-body">
+      <p class="adm-hl adm-num"><%= number_to_percentage(gaps.rate, precision: 1) %><small><%= t('admin.home.delivery.complete', number: home_number(gaps.complete_count)) %></small></p>
+      <% if gaps.missing.any? %>
+        <p class="adm-cov-total"><%= home_count_link(gaps.missing, t('admin.home.delivery.missing', number: home_number(gaps.missing.count)), class: 'adm-link') %></p>
+        <ul class="adm-cov-rows">
+          <% gaps.services.each do |gap| %>
+            <% initial = gap.service.initial.downcase %>
+            <li>
+              <%= home_count_link(gap.missing, aria: { label: t('admin.home.delivery.missing_service', service: gap.service.label, number: home_number(gap.missing.count)) }) do %>
+                <span class="adm-svc adm-svc--lg" data-svc="<%= initial %>" data-state="delivered"><%= gap.service.initial %></span>
+                <span><%= gap.service.label %></span>
+                <span class="adm-meter" style="--v: <%= (gap.missing.count.to_f / largest_gap).round(3) %>"><i data-svc="<%= initial %>"></i></span>
+                <b class="adm-num"><%= t('admin.home.albums', number: home_number(gap.missing.count)) %></b>
+                <span class="adm-faint adm-num"><%= number_to_percentage(gap.rate, precision: 1) %></span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <p class="adm-verdict">
+        <% date = home_date(overview.latest_wave.starts_on) %>
+        <% if overview.latest_wave_missing.any? %>
+          <%= t('admin.home.delivery.latest_wave', date:) %>
+          <%= home_count_link(overview.latest_wave_missing, t('admin.home.delivery.missing', number: home_number(overview.latest_wave_missing.count)), class: 'adm-link') %>
+        <% else %>
+          <%= t('admin.home.delivery.latest_wave_complete', date:) %>
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+</section>

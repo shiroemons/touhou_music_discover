@@ -2,6 +2,7 @@
 
 module Admin
   module ResourcesHelper
+    include Resources::DeletionHelper
     include Resources::DisplayHelper
     include Resources::ExternalLinksHelper
     include Resources::FilterHelper
@@ -9,6 +10,8 @@ module Admin
     include Resources::LineMusicAvailabilityHelper
     include Resources::LineMusicUnavailableTrackItemHelper
     include Resources::LineMusicUnavailableTracksHelper
+    include Resources::ListHeadingHelper
+    include Resources::ListHelper
     include Resources::NavigationHelper
     include Resources::PaginationHelper
     include Resources::RelationHelper

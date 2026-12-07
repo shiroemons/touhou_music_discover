@@ -1,288 +1,178 @@
-<% track_view_path = url_for(request.query_parameters.merge(view: 'tracks', page: nil)) %>
-<% album_view_path = url_for(request.query_parameters.merge(view: 'albums', page: nil)) %>
-<% assignment_empty_filtered = @query.present? || @status != 'missing' %>
-<% assignment_clear_path = admin_track_original_song_assignments_path(
-     view: @view_mode,
-     scroll: (admin_infinite_scroll? ? 'infinite' : 'pagination')
-   ) %>
+<% content_for :admin_title, t('admin.original_song_assignments.title') %>
+<% scroll_param = admin_infinite_scroll? ? nil : 'pagination' %>
+<% identifiers_param = @show_identifiers ? '1' : nil %>
+<% filtered = @query.present? || @status != 'missing' %>
+<% clear_path = admin_track_original_song_assignments_path(view: @view_mode, scroll: scroll_param) %>
 
-<div class="admin-page-header">
-  <div class="admin-page-title">
-    <span class="admin-kicker"><%= t('admin.resources.tracks.label') %></span>
-    <h1><%= t('admin.original_song_assignments.title') %></h1>
-    <p><%= t('admin.original_song_assignments.description') %></p>
-  </div>
-  <div class="admin-page-actions">
-    <%= link_to admin_resource_action_path('tracks', 'auto_assign_original_songs'), class: 'btn admin-btn-primary' do %>
-      <%= admin_icon(:check_circle) %>
-      <span><%= t('admin.original_song_assignments.auto_preview') %></span>
+<div class="adm-page-head">
+  <h1><%= t('admin.original_song_assignments.title') %></h1>
+  <span class="adm-muted adm-num">
+    <% if album_view? %>
+      <%= t('admin.original_song_assignments.album_total',
+            albums: number_with_delimiter(@pagy.count),
+            tracks: number_with_delimiter(@assignment_track_count)) %>
+    <% else %>
+      <%= t('admin.original_song_assignments.track_total', count: number_with_delimiter(@pagy.count)) %>
     <% end %>
-    <%= link_to admin_resources_path('tracks'), class: 'btn admin-btn' do %>
-      <%= admin_icon(:arrow_left) %>
-      <span><%= t('admin.actions.back_to_index') %></span>
+  </span>
+  <div class="adm-page-actions">
+    <% if @album_copy_text.present? %>
+      <%= button_tag t('admin.original_song_assignments.copy_albums'),
+                     type: :button,
+                     name: nil,
+                     class: 'adm-btn',
+                     title: t('admin.original_song_assignments.copy_albums_title'),
+                     data: {
+                       controller: 'admin-clipboard',
+                       action: 'admin-clipboard#copy',
+                       admin_clipboard_text_value: @album_copy_text,
+                       admin_clipboard_success_message_value: t('admin.toast.copy_success'),
+                       admin_clipboard_failure_message_value: t('admin.toast.copy_failure')
+                     } %>
     <% end %>
+    <% tracks_config = Admin::Resource.find!('tracks') %>
+    <% action_keys = %w[auto_assign_original_songs export_missing_original_songs_tracks import_tracks_with_original_songs] %>
+    <%= render 'admin/shared/action_menu', id: 'admin-assignment-menu', resource_config: tracks_config,
+                                           actions: action_keys.map { tracks_config.action_for!(it) } %>
   </div>
 </div>
 
-<%= form_with url: admin_track_original_song_assignments_path,
-              method: :get,
-              class: 'admin-search-form admin-original-song-assignment-search-form' do |form| %>
-  <%= form.hidden_field :scroll, value: 'infinite' if admin_infinite_scroll? %>
+<%= form_with url: admin_track_original_song_assignments_path, method: :get, class: 'adm-toolbar adm-asg-toolbar', html: { role: 'search' } do |form| %>
+  <%= form.hidden_field :scroll, value: scroll_param if scroll_param %>
   <%= form.hidden_field :view, value: @view_mode %>
-  <div class="admin-list-toolbar">
-    <details class="admin-filter-disclosure"
-             data-controller="admin-filter-disclosure"
-             data-admin-filter-disclosure-active="<%= (@query.present? || @status != 'missing' || @show_identifiers) %>"
-             open>
-      <summary class="admin-filter-disclosure-summary">
-        <span><%= t('admin.filters.heading') %></span>
-        <%= admin_icon(:chevron_down) %>
-      </summary>
-      <div class="admin-filter-bar">
-        <div class="admin-filter-field">
-          <%= form.label :status, t('admin.original_song_assignments.status_label'), class: 'admin-label' %>
-          <%= form.select :status,
-                          options_for_select([
-                            [t('admin.original_song_assignments.status.missing'), 'missing'],
-                            [t('admin.original_song_assignments.status.present'), 'present'],
-                            [t('admin.original_song_assignments.status.all'), 'all']
-                          ], @status),
-                          {},
-                          class: 'select admin-select',
-                          onchange: 'this.form.requestSubmit()' %>
-        </div>
-        <label class="admin-checkbox-row">
-          <%= check_box_tag :show_identifiers, '1', @show_identifiers, onchange: 'this.form.requestSubmit()' %>
-          <span><%= t('admin.original_song_assignments.show_identifiers') %></span>
-        </label>
-      </div>
-    </details>
-
-    <div class="admin-list-controls">
-      <div class="admin-search-row">
-        <div class="admin-search-field">
-          <%= form.label :q, t('admin.search.label'), class: 'admin-search-label' %>
-          <div class="admin-search-input">
-            <%= admin_icon(:search) %>
-            <%= form.search_field :q, value: @query, placeholder: t('admin.search.placeholder'), class: 'input admin-input' %>
-          </div>
-        </div>
-        <div class="admin-search-actions">
-          <%= form.button type: :submit, name: nil, class: 'btn admin-btn-primary' do %>
-            <%= admin_icon(:search) %>
-            <span><%= t('admin.search.submit') %></span>
-          <% end %>
-          <% if @query.present? || @status != 'missing' || @show_identifiers %>
-            <%= link_to admin_track_original_song_assignments_path(
-                          view: @view_mode,
-                          scroll: (admin_infinite_scroll? ? 'infinite' : 'pagination')
-                        ), class: 'btn admin-btn' do %>
-              <%= admin_icon(:x) %>
-              <span><%= t('admin.search.clear') %></span>
-            <% end %>
-          <% end %>
-        </div>
-      </div>
-    </div>
-  </div>
+  <label class="adm-search">
+    <%= admin_icon(:search) %>
+    <%= form.search_field :q,
+                          value: @query,
+                          placeholder: t('admin.original_song_assignments.query_placeholder'),
+                          aria: { label: t('admin.search.label') } %>
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <%= form.select :status,
+                  options_for_select(%w[missing present all].map { |status| [t("admin.original_song_assignments.status.#{status}"), status] }, @status),
+                  {},
+                  class: 'adm-filter-select',
+                  onchange: 'this.form.requestSubmit()',
+                  aria: { label: t('admin.original_song_assignments.status_label') },
+                  data: { active: @status != 'missing' } %>
+  <% if @status == 'missing' %>
+    <nav class="adm-asg-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
+      <% { 'albums' => 'album_view', 'tracks' => 'track_view' }.each do |view, label_key| %>
+        <%= link_to t("admin.original_song_assignments.#{label_key}"),
+                    admin_current_path(view:, page: nil),
+                    aria: { current: (@view_mode == view ? 'page' : nil) } %>
+      <% end %>
+    </nav>
+  <% end %>
+  <label class="adm-asg-check">
+    <%= check_box_tag :show_identifiers, '1', @show_identifiers, class: 'adm-check', onchange: 'this.form.requestSubmit()' %>
+    <span><%= t("admin.original_song_assignments.#{@view_mode == 'albums' ? 'show_isrc' : 'show_identifiers'}") %></span>
+  </label>
+  <button type="submit" class="adm-vh" tabindex="-1"><%= t('admin.search.submit') %></button>
+  <% if filtered || @show_identifiers %>
+    <%= link_to t('admin.search.clear'), clear_path, class: 'adm-btn adm-btn--link' %>
+  <% end %>
 <% end %>
 
-<div class="admin-result-toolbar admin-original-song-assignment-result-toolbar"
-     role="region"
-     aria-label="<%= t('admin.table.current_results') %>">
-  <div class="admin-record-count">
-    <% if album_view? %>
-      <span><%= t('admin.original_song_assignments.album_results') %></span>
-      <strong><%= admin_records_summary(@pagy) %></strong>
-      <small><%= t('admin.original_song_assignments.album_track_total', count: number_with_delimiter(@assignment_track_count)) %></small>
-    <% else %>
-      <span><%= t('admin.table.current_results') %></span>
-      <strong><%= admin_records_summary(@pagy) %></strong>
-    <% end %>
-  </div>
-  <div class="admin-original-song-assignment-view-modes">
-    <span class="admin-original-song-paste-hint"
-          title="<%= t('admin.original_song_assignments.paste_hint') %>">
-      <%= t('admin.original_song_assignments.paste_hint') %>
-    </span>
-    <div class="admin-view-mode-bar" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
-      <span class="admin-view-mode-label"><%= t('admin.original_song_assignments.display_mode') %></span>
-      <div class="admin-view-mode-options">
-        <% if @status == 'missing' %>
-          <%= link_to album_view_path,
-                      class: "admin-view-mode-link #{'is-active' if album_view?}",
-                      aria: { current: album_view? ? 'page' : nil } do %>
-            <%= admin_icon(:collection) %>
-            <span><%= t('admin.original_song_assignments.album_view') %></span>
-          <% end %>
-        <% end %>
-        <%= link_to track_view_path,
-                    class: "admin-view-mode-link #{'is-active' unless album_view?}",
-                    aria: { current: album_view? ? nil : 'page' } do %>
-          <%= admin_icon(:list_ordered) %>
-          <span><%= t('admin.original_song_assignments.track_view') %></span>
-        <% end %>
-      </div>
-    </div>
-    <div class="admin-view-mode-bar" aria-label="<%= t('admin.scroll_mode.label') %>">
-      <span class="admin-view-mode-label"><%= t('admin.scroll_mode.label') %></span>
-      <div class="admin-view-mode-options">
-        <%= link_to admin_scroll_mode_path(:pagination), class: "admin-view-mode-link #{'is-active' unless admin_infinite_scroll?}", aria: { current: admin_infinite_scroll? ? nil : 'page' } do %>
-          <%= admin_icon(:list_ordered) %>
-          <span><%= t('admin.scroll_mode.pagination') %></span>
-        <% end %>
-        <%= link_to admin_scroll_mode_path(:infinite), class: "admin-view-mode-link #{'is-active' if admin_infinite_scroll?}", aria: { current: admin_infinite_scroll? ? 'page' : nil } do %>
-          <%= admin_icon(:arrow_down_circle) %>
-          <span><%= t('admin.scroll_mode.infinite') %></span>
-        <% end %>
-      </div>
-    </div>
-  </div>
-</div>
-
-<%= form_with url: admin_track_original_song_assignments_path(
-                q: @query,
-                status: @status,
-                show_identifiers: (@show_identifiers ? '1' : nil),
-                view: @view_mode,
-                scroll: (admin_infinite_scroll? ? 'infinite' : 'pagination')
-              ),
-              method: :patch,
-              class: 'admin-original-song-assignment-form',
-              data: {
-                controller: 'admin-clipboard',
-                admin_clipboard_success_message_value: t('admin.toast.copy_success'),
-                admin_clipboard_failure_message_value: t('admin.toast.copy_failure')
-              } do %>
-  <div class="admin-panel admin-table-panel admin-original-song-assignment-panel"
-       data-controller="<%= 'admin-infinite-scroll' if admin_infinite_scroll? %>"
-       data-admin-infinite-scroll-enabled-value="<%= admin_infinite_scroll? %>"
-       data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy) %>">
-    <div class="admin-panel-header">
-      <h2><%= t('admin.original_song_assignments.table_heading') %></h2>
-      <%= button_tag type: :submit, class: 'btn admin-btn-primary' do %>
-        <%= admin_icon(:check) %>
-        <span><%= t('admin.original_song_assignments.save') %></span>
-      <% end %>
-    </div>
-    <div class="admin-table-scroll" data-admin-infinite-scroll-target="container">
+<% if @pagy.count.zero? %>
+  <%= render 'empty_state', filtered:, clear_path: %>
+<% else %>
+  <%= form_with url: admin_track_original_song_assignments_path(
+                  q: @query.presence, status: @status, show_identifiers: identifiers_param, view: @view_mode, scroll: scroll_param
+                ),
+                method: :patch,
+                class: 'admin-original-song-assignment-form',
+                data: admin_assignment_form_data do %>
+    <div class="admin-original-song-assignment-panel"
+         data-controller="<%= 'admin-infinite-scroll' if admin_infinite_scroll? %>"
+         data-admin-infinite-scroll-enabled-value="<%= admin_infinite_scroll? %>"
+         data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy) %>">
       <% if album_view? %>
-        <table class="table admin-table admin-original-song-album-table">
+        <table class="admin-original-song-album-table adm-asg-table">
           <colgroup>
-            <col class="admin-original-song-album-column-jan">
-            <col class="admin-original-song-album-column-circle">
-            <col class="admin-original-song-album-column-name">
-            <col class="admin-original-song-album-column-count">
+            <col class="adm-asg-col-jan">
+            <col class="adm-asg-col-circle">
+            <col>
+            <col class="adm-asg-col-count">
           </colgroup>
           <thead>
             <tr>
               <th scope="col"><%= t('admin.attributes.common.jan_code') %></th>
               <th scope="col"><%= t('admin.attributes.common.circle_name') %></th>
-              <th scope="col"><%= t('admin.original_song_missing_albums.album') %></th>
-              <th scope="col"><%= t('admin.original_song_missing_albums.missing_tracks_count') %></th>
+              <th scope="col"><%= t('admin.original_song_assignments.album') %></th>
+              <th scope="col"><%= t('admin.original_song_assignments.missing_tracks_count') %></th>
             </tr>
           </thead>
           <tbody data-admin-infinite-scroll-target="rows">
             <% @albums.each do |album| %>
-              <%= render 'admin/original_song_assignments/album_group',
+              <%= render 'album_group',
                          album:,
+                         catalog: @catalog,
                          track_count: @album_track_counts.fetch(album.jan_code, 0),
-                         query: @query,
-                         show_identifiers: @show_identifiers,
-                         title_resolution: @album_title_resolutions.fetch(album.id) %>
-            <% end %>
-            <% if @albums.empty? %>
-              <tr>
-                <td colspan="4" class="admin-table-empty">
-                  <%= render 'admin/table_empty_state',
-                             filtered: assignment_empty_filtered,
-                             clear_path: assignment_clear_path,
-                             empty_key: 'admin.original_song_assignments.empty',
-                             empty_description_key: 'admin.original_song_assignments.empty_description',
-                             no_matching_results_key: 'admin.original_song_assignments.no_matching_results',
-                             no_matching_results_description_key: 'admin.original_song_assignments.no_matching_results_description' %>
-                </td>
-              </tr>
+                         show_identifiers: @show_identifiers %>
             <% end %>
           </tbody>
         </table>
       <% else %>
-        <table class="table admin-table admin-original-song-assignment-table">
+        <table class="admin-original-song-assignment-table adm-asg-table adm-asg-table--tracks">
           <colgroup>
-            <col class="admin-original-song-column-circle">
-            <col class="admin-original-song-column-album">
-            <col class="admin-original-song-column-track-number">
-            <col class="admin-original-song-column-track-name">
+            <col class="adm-asg-col-circle">
+            <col class="adm-asg-col-album">
+            <col class="adm-asg-col-no">
+            <col class="adm-asg-col-track">
             <% if @show_identifiers %>
-              <col class="admin-original-song-column-jan">
-              <col class="admin-original-song-column-isrc">
+              <col class="adm-asg-col-code">
+              <col class="adm-asg-col-code">
             <% end %>
-            <col class="admin-original-song-column-search">
-            <col class="admin-original-song-column-selected">
+            <col>
           </colgroup>
           <thead>
             <tr>
               <th scope="col"><%= t('admin.attributes.common.circle_name') %></th>
               <th scope="col"><%= t('admin.attributes.common.album_name') %></th>
-              <th scope="col"><%= t('admin.attributes.common.track_number') %></th>
+              <th scope="col" title="<%= t('admin.attributes.common.track_number') %>"><%= t('admin.original_song_assignments.track_number') %></th>
               <th scope="col"><%= t('admin.attributes.common.name') %></th>
               <% if @show_identifiers %>
                 <th scope="col"><%= t('admin.attributes.common.jan_code') %></th>
                 <th scope="col"><%= t('admin.attributes.common.isrc') %></th>
               <% end %>
-              <th scope="col"><%= t('admin.original_song_assignments.original_songs_search') %></th>
-              <th scope="col"><%= t('admin.original_song_assignments.assigned_original_songs') %></th>
+              <th scope="col"><%= t('admin.original_song_assignments.original_songs') %></th>
             </tr>
           </thead>
           <tbody data-admin-infinite-scroll-target="rows">
-            <%= render partial: 'admin/original_song_assignments/track_row',
-                       collection: @tracks,
+            <%= render partial: 'track_row',
+                       collection: @rows.records,
                        as: :track,
-                       locals: { compact: false, track_resource: @track_resource, show_identifiers: @show_identifiers, title_resolutions: @title_resolutions_by_jan } %>
-            <% if @tracks.empty? %>
-              <tr>
-                <td colspan="<%= @show_identifiers ? 8 : 6 %>" class="admin-table-empty">
-                  <%= render 'admin/table_empty_state',
-                             filtered: assignment_empty_filtered,
-                             clear_path: assignment_clear_path,
-                             empty_key: 'admin.original_song_assignments.empty',
-                             empty_description_key: 'admin.original_song_assignments.empty_description',
-                             no_matching_results_key: 'admin.original_song_assignments.no_matching_results',
-                             no_matching_results_description_key: 'admin.original_song_assignments.no_matching_results_description' %>
-                </td>
-              </tr>
-            <% end %>
+                       locals: { rows: @rows, show_identifiers: @show_identifiers } %>
           </tbody>
         </table>
       <% end %>
+
       <% if admin_infinite_scroll? && @pagy.next.present? %>
         <div class="admin-infinite-scroll-sentinel" data-admin-infinite-scroll-target="sentinel" aria-hidden="true"></div>
+        <div class="adm-loadmore">
+          <span class="admin-infinite-scroll-status"
+                data-admin-infinite-scroll-target="status"
+                data-loading-text="<%= t('admin.scroll_mode.loading') %>"
+                data-ready-text="<%= t('admin.scroll_mode.ready') %>"
+                data-complete-text="<%= t('admin.scroll_mode.complete') %>"
+                data-error-text="<%= t('admin.scroll_mode.error') %>"
+                aria-live="polite"
+                aria-atomic="true"><%= t('admin.scroll_mode.ready') %></span>
+          <button type="button"
+                  class="adm-btn adm-btn--sm"
+                  data-admin-infinite-scroll-target="retry"
+                  data-action="admin-infinite-scroll#retry"
+                  hidden><%= t('admin.scroll_mode.retry') %></button>
+        </div>
       <% end %>
     </div>
-    <% if admin_infinite_scroll? %>
-      <div class="admin-infinite-scroll-footer">
-        <div class="admin-infinite-scroll-status"
-             data-admin-infinite-scroll-target="status"
-             data-loading-text="<%= t('admin.scroll_mode.loading') %>"
-             data-ready-text="<%= t('admin.scroll_mode.ready') %>"
-             data-complete-text="<%= t('admin.scroll_mode.complete') %>"
-             data-error-text="<%= t('admin.scroll_mode.error') %>"
-             aria-live="polite"
-             aria-atomic="true">
-          <%= @pagy.next.present? ? t('admin.scroll_mode.ready') : t('admin.scroll_mode.complete') %>
-        </div>
-        <button type="button"
-                class="btn btn-sm admin-btn"
-                data-admin-infinite-scroll-target="retry"
-                data-action="admin-infinite-scroll#retry"
-                hidden>
-          <%= t('admin.scroll_mode.retry') %>
-        </button>
-      </div>
-    <% end %>
-  </div>
-<% end %>
 
-<% unless admin_infinite_scroll? %>
-  <%= admin_pagination(@pagy) %>
+    <div class="adm-asg-foot">
+      <p class="admin-original-song-paste-hint"><%= t('admin.original_song_assignments.paste_hint') %></p>
+      <%= button_tag t('admin.original_song_assignments.save'), type: :submit, name: nil, class: 'adm-btn adm-btn--primary' %>
+    </div>
+  <% end %>
+
+  <%= admin_pagination(@pagy) unless admin_infinite_scroll? %>
 <% end %>

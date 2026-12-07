@@ -1,0 +1,27 @@
+<% if step.state == :done %>
+  <p><%= t('admin.home.originals.finished') %></p>
+<% else %>
+  <div class="adm-step-hero">
+    <div>
+      <p class="adm-big adm-num">
+        <%= home_count_link(step.counts[:tracks], safe_join([home_number(step.counts[:tracks].count), tag.small(t('admin.home.originals.tracks_unit'))])) %>
+        <small>/ <%= home_count_link(step.counts[:albums], t('admin.home.albums', number: home_number(step.counts[:albums].count))) %></small>
+      </p>
+      <% if step.running? %>
+        <%= render 'admin/dashboard/run', run: step.run %>
+      <% elsif step.counts.key?(:auto_assignable) %>
+        <p class="adm-lead"><%= t('admin.home.originals.auto_assignable', number: home_number(step.counts[:auto_assignable].count)) %></p>
+      <% elsif workflow.next_queue.albums_count < step.counts[:albums].count %>
+        <p class="adm-lead"><%= t('admin.home.originals.importing') %></p>
+      <% else %>
+        <p class="adm-lead"><%= home_unfinished_waves(overview.unfinished_waves) %></p>
+      <% end %>
+    </div>
+    <% if step.state == :todo %>
+      <%= render 'admin/dashboard/next_albums', next_albums: workflow.next_albums, remaining_count: workflow.next_queue.albums_count - workflow.next_albums.size %>
+    <% end %>
+  </div>
+<% end %>
+<% actions.reject { |action| step == workflow.primary && action.key == :assign_one_by_one }.each do |action| %>
+  <%= render 'admin/dashboard/action', action:, primary: false, export: %>
+<% end %>
