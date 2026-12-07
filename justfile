@@ -10,11 +10,11 @@ set script-interpreter := ["bash", "-eo", "pipefail"]
 # 起動中でも未起動と判定される。そのため grep は -q を使わず出力を /dev/null に捨てて全行を読ませる。
 
 # ワークツリーでは .worktree.env（scripts/worktree_setup が生成）のポートを使う。
-# 本体では環境変数、なければ既定値（3000 / 5432 / 6379 / 53177）を使う。
+# 本体では環境変数、なければ既定値（3000 / 33991 / 33992 / 53177）を使う。
 pc_port := `scripts/worktree_env DEVBOX_PC_PORT_NUM 53177`
 rails_port := `scripts/worktree_env PORT 3000`
-pg_port := `scripts/worktree_env PGPORT 5432`
-redis_port := `scripts/worktree_env REDIS_PORT 6379`
+pg_port := `scripts/worktree_env PGPORT 33991`
+redis_port := `scripts/worktree_env REDIS_PORT 33992`
 
 just := quote(just_executable()) + " --justfile " + quote(justfile())
 
