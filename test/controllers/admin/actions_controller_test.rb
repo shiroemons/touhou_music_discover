@@ -88,6 +88,8 @@ module Admin
       assert_equal 'queue is down', action_run.fetch('result_message')
       assert_not Dir.exist?(File.dirname(uploaded_path))
     ensure
+      # queue_adapter はテスト間で共有されるため、戻さないと後に動くテストの登録まで失敗する。
+      Admin::ActionJob.queue_adapter.singleton_class.remove_method(:enqueue)
       upload&.close!
     end
 
