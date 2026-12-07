@@ -371,6 +371,19 @@ module Admin
       assert_select 'details.adm-record-fold summary', '音響特徴・記録'
     end
 
+    test 'names related tracks the same way in the list and in the removal confirmation' do
+      track = create_catalog_album('9777777777763', services: %i[ytmusic], name: 'Only On YouTube').tracks.first
+      original_song = create_admin_original_song('RELATED-001')
+      original_song.tracks << track
+
+      get admin_resource_url('original_songs', original_song)
+
+      form = css_select("form[action='#{admin_resource_relation_record_path('original_songs', original_song, 'tracks', track)}']").sole
+
+      assert_select '.adm-related', /Only On YouTube 1/
+      assert_includes form['data-turbo-confirm'], '「Only On YouTube 1」'
+    end
+
     test 'adds and removes editable through relations' do
       album = Album.create!(jan_code: '9777777777774')
       circle = Circle.create!(name: 'Admin Relation Editable Circle')

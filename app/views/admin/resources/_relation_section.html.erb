@@ -21,7 +21,7 @@
                               admin_resource_relation_record_path(@resource_config.key, @record, section.name, related_record),
                               method: :delete,
                               class: 'adm-btn adm-btn--link adm-btn--sm',
-                              form: { data: { turbo_confirm: t('admin.relations.destroy_confirm_with_target', relation: section.label, record: admin_record_label(related_record)) } } %>
+                              form: { data: { turbo_confirm: t('admin.relations.destroy_confirm_with_target', relation: section.label, record: admin_record_title(related_record)) } } %>
               <% end %>
             </span>
           </li>
