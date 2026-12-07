@@ -357,7 +357,12 @@ en:
       association_retry: "Retry"
     confirm:
       destroy: "Delete this record?"
-      destroy_with_target: "Delete %{resource} \"%{record}\"? This cannot be undone."
+      destroy_with_target: "Delete %{resource} \"%{record}\"? %{impact}This cannot be undone."
+      deletion_impact:
+        album: "Its tracks (%{tracks}), their streaming data and original songs are also deleted. "
+        circle: "It is removed from its albums (%{albums}). "
+        original: "Its songs (%{songs}) and their track assignments (%{assignments}) are also deleted. "
+        original_song: "It is removed from its tracks (%{assignments}). "
     original_song_assignments:
       title: "Assign original songs"
       album_mode: "One album at a time"

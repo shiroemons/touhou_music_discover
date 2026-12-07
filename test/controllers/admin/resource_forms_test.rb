@@ -70,6 +70,26 @@ module Admin
       assert_equal 2, album.tracks.count
     end
 
+    test 'tells what else disappears before a record is deleted' do
+      album = create_catalog_album('9794000000020', tracks: 2, circle: 'Deleted Circle')
+      song = create_admin_original_song('FORM-021', original_code: 'DELETED')
+      album.tracks.each { it.original_songs << song }
+
+      {
+        album => '曲2曲と、その配信データや原曲の設定も消えます。',
+        album.circles.sole => '1枚のアルバムからこのサークルが外れます。',
+        song => '2曲からこの原曲が外れます。',
+        song.original => '中の原曲1曲と、曲に付けた原曲の設定2件も消えます。',
+        Circle.create!(name: 'Unused Circle') => '',
+        album.spotify_album => ''
+      }.each do |record, impact|
+        get admin_edit_resource_url(record.model_name.plural, record)
+
+        assert_select '.adm-danger-zone p', text: "#{impact}この操作は元に戻せません。"
+        assert_includes css_select('.adm-danger-zone form').first['data-turbo-confirm'], "を削除します。#{impact}削除後は"
+      end
+    end
+
     test 'offers only the values that can be saved' do
       get admin_new_resource_url('originals')
 

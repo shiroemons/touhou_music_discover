@@ -361,7 +361,12 @@ ja:
       association_retry: "再試行"
     confirm:
       destroy: "削除しますか？"
-      destroy_with_target: "%{resource}「%{record}」を削除します。削除後は元に戻せません。続行しますか？"
+      destroy_with_target: "%{resource}「%{record}」を削除します。%{impact}削除後は元に戻せません。続行しますか？"
+      deletion_impact:
+        album: "曲%{tracks}曲と、その配信データや原曲の設定も消えます。"
+        circle: "%{albums}枚のアルバムからこのサークルが外れます。"
+        original: "中の原曲%{songs}曲と、曲に付けた原曲の設定%{assignments}件も消えます。"
+        original_song: "%{assignments}曲からこの原曲が外れます。"
     original_song_assignments:
       title: "原曲付け"
       album_mode: "1枚ずつ"
