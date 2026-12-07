@@ -47,10 +47,8 @@ module Admin
     end
 
     def home_forecast_timing(forecast)
-      days_left = forecast.days_left(Time.zone.today)
-      return t('admin.home.forecast.days_left', number: home_number(days_left)) if days_left.positive?
-
-      t("admin.home.forecast.#{forecast.phase(Time.zone.today)}")
+      today = Time.zone.today
+      t("admin.home.forecast.timing.#{forecast.phase(today)}", number: home_number(forecast.days_left(today)))
     end
 
     # 見込みの根拠と幅。日付だけでは、決まった予定のように読めるため。
@@ -92,7 +90,7 @@ module Admin
       imported_on = overview.latest_wave.ends_at.in_time_zone.to_date
       forecast = overview.release_forecast
       parts = [t('admin.home.take_in.last_import', date: home_date(imported_on), ago: t('admin.home.days_ago', count: (Time.zone.today - imported_on).to_i))]
-      parts << t('admin.home.take_in.next_release', date: home_date(forecast.expected_on)) if forecast
+      parts << t("admin.home.take_in.next_release.#{forecast.phase(Time.zone.today)}", date: home_date(forecast.expected_on)) if forecast
       safe_join(parts.map { tag.span(it) }, ' · ')
     end
 

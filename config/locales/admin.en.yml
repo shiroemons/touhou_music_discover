@@ -29,7 +29,10 @@ en:
         title: "Import"
         none: "Nothing imported yet"
         last_import: "Last import %{date} (%{ago})"
-        next_release: "next expected around %{date}"
+        next_release:
+          ahead: "next expected around %{date}"
+          due: "next expected any day"
+          overdue: "next is later than expected"
         description: "Finds new albums on the four services and registers them."
         failed: "Stopped at %{time}. Run it again to continue."
         failed_run: "View the stopped run"
@@ -71,9 +74,10 @@ en:
       forecast:
         heading: "Next release"
         around: "~%{date}"
-        days_left: "forecast · %{number} days"
-        due: "forecast · any day"
-        overdue: "later than expected"
+        timing:
+          ahead: "forecast · %{number} days"
+          due: "forecast · any day"
+          overdue: "later than expected"
         range: "%{from}–%{to}"
         reason: "The next release is expected around %{date} (%{from} at the earliest, %{to} at the latest), based on the last %{count} intervals."
       waves:

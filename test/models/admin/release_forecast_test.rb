@@ -43,6 +43,14 @@ module Admin
       assert_equal Date.new(2027, 3, 31), forecast_on(Date.new(2026, 12, 31)).expected_on
     end
 
+    test 'does not count albums added later as a new release while their release date is unknown' do
+      release_on('2025-09-30', '2025-12-30', '2026-03-31', '2026-06-29', '2026-09-30')
+      expected = forecast_on(TODAY)
+      travel_to(Time.utc(2026, 10, 30)) { release_on(nil) }
+
+      assert_equal expected, forecast_on(TODAY)
+    end
+
     test 'does not forecast from a few releases or from dates in the future' do
       release_on('2025-12-30', '2026-03-31', '2026-06-29', '2026-09-30', '2026-12-30')
 
@@ -53,7 +61,7 @@ module Admin
     test 'tells whether the release is still ahead, due or overdue' do
       forecast = ReleaseForecast::Forecast.new(expected_on: TODAY, earliest_on: TODAY - 5, latest_on: TODAY + 5, intervals_count: 4)
 
-      assert_equal(%i[waiting due due overdue], [-6, -5, 5, 6].map { forecast.phase(TODAY + it) })
+      assert_equal(%i[ahead due due overdue], [-1, 0, 5, 6].map { forecast.phase(TODAY + it) })
     end
 
     private

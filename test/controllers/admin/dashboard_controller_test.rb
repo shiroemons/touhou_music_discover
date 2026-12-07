@@ -181,10 +181,14 @@ module Admin
       release_dates = (0..4).map { Date.new(2026, 1, 1) + (it * 90) }
       release_dates.each_with_index { |date, index| register_release(date, "97990001#{index}") }
 
-      { 10 => '予測 · あと80日', 90 => '予測 · そろそろの時期', 91 => '予測より遅れています' }.each do |days, timing|
+      {
+        10 => ['次の予測 3/27 ごろ', '予測 · あと80日'],
+        90 => ['次の新譜はそろそろの時期', '予測 · そろそろの時期'],
+        91 => %w[次の新譜は予測より遅れています 予測より遅れています]
+      }.each do |days, (status, timing)|
         travel_to(release_dates.last.in_time_zone('Asia/Tokyo') + days.days + 12.hours) { get admin_root_url }
 
-        assert_select 'details[data-step=take_in] .adm-step-st', %r{次の予測 3/27 ごろ}
+        assert_select 'details[data-step=take_in] .adm-step-st span', text: status
         assert_select '.adm-wave [data-forecast=?]', '2027-03-27' do
           assert_select 'text', text: '3/27 ごろ'
           assert_select 'text', text: timing

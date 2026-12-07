@@ -6,17 +6,17 @@ module Admin
   class ReleaseForecast
     # 同じ日にこれ以上配信されたら、個別の配信ではなく新譜の回とみなす
     MIN_ALBUMS = 20
-    # 何日かに分けて出た新譜は、1回と数える
-    SAME_RELEASE_DAYS = 14
+    # 分けて出た新譜と、配信日をまだ取っていない取りこぼしの追加は、前の回に含める。新譜の間隔は2か月より短くならない。
+    SAME_RELEASE_DAYS = 45
     INTERVALS = 8
     # これより少ない実績では、幅が偶然に左右されるので見込みを出さない
     MIN_INTERVALS = 4
 
     Forecast = Data.define(:expected_on, :earliest_on, :latest_on, :intervals_count) do
       def phase(today)
-        return :overdue if today > latest_on
+        return :ahead if today < expected_on
 
-        today < earliest_on ? :waiting : :due
+        today > latest_on ? :overdue : :due
       end
 
       def days_left(today) = (expected_on - today).to_i
