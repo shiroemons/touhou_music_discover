@@ -1,0 +1,24 @@
+<details class="adm-menu admin-theme-switcher" data-controller="admin-theme">
+  <summary class="adm-icon-btn"
+           role="button"
+           aria-expanded="false"
+           aria-label="<%= t('admin.theme.label') %>"
+           title="<%= t('admin.theme.label') %>">
+    <%= admin_icon(:monitor) %>
+    <span class="adm-vh"><%= t('admin.theme.label') %></span>
+  </summary>
+  <div class="adm-menu-list adm-theme-options" role="group" aria-label="<%= t('admin.theme.label') %>">
+    <% { 'light' => :sun, 'dark' => :moon, 'system' => :monitor }.each do |mode, icon| %>
+      <button type="button"
+              class="adm-theme-option"
+              data-admin-theme-target="button"
+              data-admin-theme-mode="<%= mode %>"
+              data-action="admin-theme#set"
+              aria-label="<%= t("admin.theme.options.#{mode}") %>"
+              title="<%= t("admin.theme.options.#{mode}") %>">
+        <%= admin_icon(icon) %>
+        <span><%= t("admin.theme.options.#{mode}") %></span>
+      </button>
+    <% end %>
+  </div>
+</details>
