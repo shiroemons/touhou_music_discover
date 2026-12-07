@@ -123,6 +123,21 @@ test("reports unsaved and pending work from the registered rows", () => {
   assert.equal(history.pending, false)
 })
 
+test("counts words typed but not chosen as unsaved and unsettled", () => {
+  const history = new AdminOriginalSongAssignmentHistory()
+  const picker = buildPicker(history)
+  picker.unresolvedTerms = [{ id: "term-1", query: "ほし", state: "missing", options: [] }]
+  picker.inputTarget.value = " おてんば "
+  assert.deepEqual(queries(history.unsettledTerms), ["ほし", "おてんば"])
+
+  picker.unresolvedTerms = []
+  assert.equal(history.dirty, true)
+  assert.equal(history.pending, false)
+
+  picker.inputTarget.value = "　"
+  assert.equal(history.dirty, false)
+})
+
 test("stays unsaved after undoing every step that is still in the history", () => {
   const history = new AdminOriginalSongAssignmentHistory()
   const picker = buildPicker(history)
@@ -268,4 +283,21 @@ test("ignores the response for an earlier correction", async () => {
     assert.deepEqual(codes(picker.selectedOptions), ["song-a"])
     assert.deepEqual(picker.unresolvedTerms, [])
   })
+})
+
+test("closes the candidates after one is selected and keeps the cursor in the field", () => {
+  const picker = buildPicker()
+  const calls = []
+  picker.inputTarget.value = "Song"
+  picker.currentOptions = [SONG_A, SONG_B]
+  picker.unresolvedTermFor = () => undefined
+  picker.close = () => calls.push("close")
+  picker.open = () => calls.push("open")
+  picker.focusInputQuietly = () => calls.push("focus")
+
+  picker.selectOption({ dataset: SONG_A })
+
+  assert.deepEqual(codes(picker.selectedOptions), ["song-a"])
+  assert.equal(picker.inputTarget.value, "")
+  assert.deepEqual(calls, ["close", "focus"])
 })

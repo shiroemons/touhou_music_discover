@@ -3,7 +3,7 @@ import test from "node:test"
 
 import AdminOriginalSongLeaveController from "../../app/javascript/controllers/admin_original_song_leave_controller.js"
 
-function withLeaveController({ dirty = false, pending = false, unresolvedTerms = [], accepts = false }, callback) {
+function withLeaveController({ dirty = false, pending = false, unsettledTerms = [], accepts = false }, callback) {
   const previousWindow = globalThis.window
   const previousDocument = globalThis.document
   const confirmations = []
@@ -21,7 +21,7 @@ function withLeaveController({ dirty = false, pending = false, unresolvedTerms =
   }
 
   const controller = Object.create(AdminOriginalSongLeaveController.prototype)
-  controller.history = { dirty, pending, unresolvedTerms }
+  controller.history = { dirty, pending, unsettledTerms }
   controller.saving = false
   controller.leaveMessageValue = "保存せずに移動しますか？"
   controller.pendingMessageValue = "候補を確認中です"
@@ -102,7 +102,7 @@ test("does not ask while saving, and asks again after the save fails", () => {
 })
 
 test("stops a save while pasted words are being checked", () => {
-  withLeaveController({ pending: true, unresolvedTerms: [{ query: "ほし" }], accepts: true }, ({ controller, confirmations, toasts }) => {
+  withLeaveController({ pending: true, unsettledTerms: [{ query: "ほし" }], accepts: true }, ({ controller, confirmations, toasts }) => {
     const submit = cancelableEvent()
     controller.confirmSubmit(submit)
 
@@ -114,7 +114,7 @@ test("stops a save while pasted words are being checked", () => {
 
 test("asks before saving when unresolved words remain", () => {
   for (const accepts of [true, false]) {
-    withLeaveController({ unresolvedTerms: [{ query: "$& ほし" }], accepts }, ({ controller, confirmations }) => {
+    withLeaveController({ unsettledTerms: [{ query: "$& ほし" }], accepts }, ({ controller, confirmations }) => {
       const submit = cancelableEvent()
       controller.confirmSubmit(submit)
 

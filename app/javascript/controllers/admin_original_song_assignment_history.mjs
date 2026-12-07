@@ -36,11 +36,11 @@ export class AdminOriginalSongAssignmentHistory {
   }
 
   get pending() {
-    return this.unresolvedTerms.some((term) => term.state === "pending")
+    return this.unsettledTerms.some((term) => term.state === "pending")
   }
 
-  get unresolvedTerms() {
-    return this.registeredControllers.flatMap((controller) => controller.unresolvedTerms || [])
+  get unsettledTerms() {
+    return this.registeredControllers.flatMap((controller) => controller.unsettledTerms || [])
   }
 
   get registeredControllers() {

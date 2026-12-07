@@ -38,7 +38,7 @@ export default class extends Controller {
       return
     }
 
-    const terms = this.history.unresolvedTerms
+    const terms = this.history.unsettledTerms
     if (terms.length === 0) return
 
     const message = this.unresolvedMessageValue.replace("%{terms}", () => describeOriginalSongTerms(terms))

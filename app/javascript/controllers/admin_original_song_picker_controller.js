@@ -68,8 +68,15 @@ export default class extends Controller {
     return { options: this.selectedOptions, unresolved: this.unresolvedTerms }
   }
 
+  // 候補を選ばずに残した文字は、入れたつもりの原曲かもしれない。数えないと、保存や移動で黙って消える。
+  get unsettledTerms() {
+    const query = this.inputTarget.value.trim()
+
+    return query === "" ? this.unresolvedTerms : [...this.unresolvedTerms, { query, state: "typed" }]
+  }
+
   get changed() {
-    if (this.unresolvedTerms.length > 0 || this.selectedOptions.length !== this.initialCodes.length) return true
+    if (this.unsettledTerms.length > 0 || this.selectedOptions.length !== this.initialCodes.length) return true
 
     return this.selectedOptions.some((option) => !this.initialCodes.includes(option.value))
   }
@@ -252,7 +259,7 @@ export default class extends Controller {
       options: this.selectedOptions.filter((option) => option.value !== value),
       unresolved: this.unresolvedTerms
     })
-    this.renderOptions(this.currentOptions || [], { activateFirst: false })
+    if (this.currentOptions?.length > 0) this.renderOptions(this.currentOptions, { activateFirst: false })
   }
 
   open() {
@@ -450,14 +457,10 @@ export default class extends Controller {
       return
     }
 
+    // 開いたままだと下の行に重なり、次の曲の欄を押せない。続けて選ぶときは、入力か↓で開く。
     this.inputTarget.value = ""
-    this.loadedQuery = null
-    if (this.prefersUnresolvedTerms()) {
-      this.closeSearch()
-    } else {
-      this.renderOptions(this.currentOptions || [], { activateFirst: false })
-    }
-    this.inputTarget.focus()
+    this.closeSearch()
+    this.focusInputQuietly()
   }
 
   changeSelection(selection) {
