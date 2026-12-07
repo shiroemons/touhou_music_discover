@@ -180,7 +180,10 @@ class KillOrphanPortsTest < ActiveSupport::TestCase
       'ORPHAN_TEST_START_CHANGE_AT' => '999999',
       'ORPHAN_TEST_DEVBOX_LOG' => File.join(@state_dir, 'devbox.log'),
       'RAILS_PORT_FILE' => File.join(@tmpdir, 'server.port'),
-      'PORT' => '41000'
+      'PORT' => '41000',
+      # ワークツリーでは別の番号が環境変数に入っており、そのままでは必須サービスのポートとみなされない
+      'PGPORT' => '5432',
+      'REDIS_PORT' => '6379'
     }
   end
 
