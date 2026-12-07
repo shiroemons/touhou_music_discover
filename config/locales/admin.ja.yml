@@ -399,7 +399,7 @@ ja:
       search_placeholder: "原曲を検索・貼り付け"
       paste_overflow: "%{count}行が入りきりませんでした。"
       pending_message: "候補を確認中です。終わってからもう一度保存してください。"
-      unresolved_message: "%{terms}が未確定です。残して進みますか？"
+      unresolved_message: "%{terms}は、まだ原曲が決まっていません。保存すると、この文字は消えます。このまま保存しますか？"
       leave_message: "保存していない原曲があります。保存せずに移動しますか？"
       paste_hint: "複数行は区切り文字があれば曲ごとに配布。区切り文字なしは現在の曲へ。Shift貼り付けで1行ずつ配布。Ctrl/Cmd+Zで戻し、Ctrl/Cmd+Shift+Zでやり直せます。"
       save: "保存"

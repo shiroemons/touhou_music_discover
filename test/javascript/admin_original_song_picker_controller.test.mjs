@@ -179,6 +179,48 @@ test("selects the active option with Enter", () => {
   assert.equal(event.defaultPrevented, true)
 })
 
+function editText(controller) {
+  controller.inputTarget = { value: "恋色" }
+  controller.unresolvedTerms = []
+  controller.open = () => {}
+  controller.filter()
+  clearTimeout(controller.searchTimer)
+}
+
+test("does not select a candidate for the previous text with Enter", () => {
+  const controller = buildKeyboardController({ options: ["song-1"], activeIndex: 0 })
+
+  editText(controller)
+  controller.keydown(keyEvent())
+
+  assert.deepEqual(controller.selected, [])
+})
+
+test("ignores the candidates for a text that has been changed since", async () => {
+  const previousFetch = globalThis.fetch
+  const previousWindow = globalThis.window
+  let respond
+  globalThis.window = { location: { origin: "http://example.test" } }
+  globalThis.fetch = () => new Promise((resolve) => { respond = resolve })
+
+  try {
+    const controller = buildController()
+    const loading = controller.loadOptions("恋", { activateFirst: true })
+    assert.equal(controller.listboxTarget.attributes["aria-busy"], "true")
+
+    editText(controller)
+    respond({ ok: true, json: async () => ({ options: [{ value: "song-1", label: "Song 1" }] }) })
+    await loading
+
+    assert.equal(controller.renderedOptions, undefined)
+    assert.equal(controller.activeIndex, -1)
+    assert.equal(controller.listboxTarget.attributes["aria-busy"], undefined)
+  } finally {
+    globalThis.fetch = previousFetch
+    globalThis.window = previousWindow
+  }
+})
+
 test("does not submit the form with Enter when no option is active", () => {
   const controller = buildKeyboardController()
   const event = keyEvent()

@@ -395,7 +395,7 @@ en:
       search_placeholder: "Search or paste original songs"
       paste_overflow: "%{count} lines did not fit."
       pending_message: "Still checking candidates. Save again when it finishes."
-      unresolved_message: "%{terms} is not settled. Continue without it?"
+      unresolved_message: "%{terms} has no original song yet. Saving discards this text. Save anyway?"
       leave_message: "You have unsaved original songs. Leave without saving?"
       paste_hint: "Multi-line paste with delimiters assigns one line per track. Without delimiters, all lines go to the current track. Hold Shift to assign one line per track. Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo."
       save: "Save"

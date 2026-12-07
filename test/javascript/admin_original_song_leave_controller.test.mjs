@@ -25,7 +25,7 @@ function withLeaveController({ dirty = false, pending = false, unsettledTerms = 
   controller.saving = false
   controller.leaveMessageValue = "保存せずに移動しますか？"
   controller.pendingMessageValue = "候補を確認中です"
-  controller.unresolvedMessageValue = "%{terms}が未確定です。残して進みますか？"
+  controller.unresolvedMessageValue = "%{terms}は、まだ原曲が決まっていません。"
 
   try {
     callback({ controller, confirmations, toasts, searchForm })
@@ -118,7 +118,7 @@ test("asks before saving when unresolved words remain", () => {
       const submit = cancelableEvent()
       controller.confirmSubmit(submit)
 
-      assert.deepEqual(confirmations, ["『$& ほし』が未確定です。残して進みますか？"])
+      assert.deepEqual(confirmations, ["『$& ほし』は、まだ原曲が決まっていません。"])
       assert.equal(submit.defaultPrevented, !accepts)
     })
   }

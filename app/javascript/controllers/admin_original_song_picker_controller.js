@@ -96,10 +96,19 @@ export default class extends Controller {
     }
 
     this.open()
+    this.forgetCandidates()
     clearTimeout(this.searchTimer)
     this.searchTimer = setTimeout(() => {
       this.loadOptions(this.inputTarget.value, { activateFirst: true })
     }, 150)
+  }
+
+  // 次の候補が届くまでは、打ち直す前の候補が見えている。そのまま Enter を受けると、違う原曲が付く。
+  forgetCandidates() {
+    this.requestSequence += 1
+    this.listboxTarget.removeAttribute("aria-busy")
+    this.activeIndex = -1
+    this.updateActiveOption()
   }
 
   keydown(event) {

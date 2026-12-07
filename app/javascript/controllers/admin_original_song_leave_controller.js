@@ -7,7 +7,7 @@ export default class extends Controller {
   static values = {
     leaveMessage: { type: String, default: "保存していない原曲があります。保存せずに移動しますか？" },
     pendingMessage: { type: String, default: "候補を確認中です。終わってからもう一度保存してください。" },
-    unresolvedMessage: { type: String, default: "%{terms}が未確定です。残して進みますか？" }
+    unresolvedMessage: { type: String, default: "%{terms}は、まだ原曲が決まっていません。保存すると、この文字は消えます。このまま保存しますか？" }
   }
 
   connect() {
