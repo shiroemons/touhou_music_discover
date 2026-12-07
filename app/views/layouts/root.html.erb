@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="<%= I18n.locale %>">
 <head>
-  <title><%= t('root.index.heading') %> - <%= t('root.brand') %></title>
+  <title><%= t('root.index.heading') %> - <%= t('site_name') %></title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <%# 更新の状態を出す画面なので、戻ってきたときに前の表示を使い回さない %>
@@ -20,7 +20,7 @@
 
   <header class="adm-top adm-top--root">
     <%= link_to root_path, class: 'adm-brand' do %>
-      <i aria-hidden="true">T</i><span><%= t('root.brand') %></span>
+      <i aria-hidden="true">T</i><span><%= t('site_name') %></span>
     <% end %>
     <span class="adm-grow"></span>
     <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>

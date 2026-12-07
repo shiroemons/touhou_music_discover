@@ -181,6 +181,21 @@ class RootControllerTest < ActionDispatch::IntegrationTest
     assert_select '[role=alert]', count: 0
   end
 
+  test 'shows the same site name on every layout' do
+    titles = [root_path, admin_root_path, '/albums'].map do |path|
+      get path
+      css_select('head title').text
+    end
+
+    assert_equal ['プレイリスト更新 - 東方同人音楽流通管理', 'ホーム - 東方同人音楽流通管理', '東方同人音楽流通管理'], titles
+
+    [root_path, admin_root_path].each do |path|
+      get path
+
+      assert_select '.adm-brand span', text: '東方同人音楽流通管理', count: 1
+    end
+  end
+
   # 違うタグがあると、管理画面と行き来するたびに Turbo が画面全体を読み込み直す。
   test 'tracks the same assets as the admin' do
     root, admin = [root_path, admin_root_path].map do |path|

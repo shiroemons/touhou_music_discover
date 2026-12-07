@@ -46,8 +46,8 @@ en:
         zuns_music_collection: "ZUN's Music Collection"
         akyus_untouched_score: "Akyu's Untouched Score"
         commercial_books: "Commercial books"
+  site_name: "東方同人音楽流通管理"
   root:
-    brand: "東方音楽発掘"
     admin: "Admin"
     index:
       heading: "Update playlists"

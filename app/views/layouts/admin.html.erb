@@ -13,7 +13,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title><%= content_for?(:admin_title) ? "#{yield(:admin_title)} - " : '' %>Admin - TouhouMusicDiscover</title>
+  <title><%= content_for?(:admin_title) ? "#{yield(:admin_title)} - " : '' %><%= t('site_name') %></title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
@@ -74,7 +74,7 @@
            aria-hidden="true">
       <div class="adm-side-head">
         <%= link_to admin_root_path, class: 'adm-brand' do %>
-          <i aria-hidden="true">T</i><span>Touhou Music</span>
+          <i aria-hidden="true">T</i><span><%= t('site_name') %></span>
         <% end %>
         <button type="button"
                 class="adm-icon-btn adm-side-close"
