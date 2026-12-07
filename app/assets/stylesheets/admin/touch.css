@@ -19,6 +19,8 @@
   /* 周りに押すものがない所は、見た目を変えずに押せる範囲だけを広げる */
   .adm-link, .adm-matrix .adm-title-link, .adm-crumbs a, .adm-step-hero small a, .admin-reference-card, .adm-service-links a { padding-block: 12px; margin-block: -12px; }
   .adm-matrix .adm-tick { padding: 10px 14px; margin: -10px -14px; }
+  /* 1桁の件数は幅が 8px しかない */
+  .adm-table td[data-type="number"] .adm-link { padding-inline: 16px; margin-inline: -16px; }
   a.adm-badge, .adm-chip a { position: relative; }
   a.adm-badge::after, .adm-chip a::after { content: ""; position: absolute; inset: -10px; }
   .admin-copyable-value { padding-block: 3px; margin-block: -3px; }
@@ -29,3 +31,5 @@
   .adm-asg-open { inset-block-start: 0; block-size: 38px; }
   .adm-table td a[title]:has(> .adm-vh) { display: inline-flex; align-items: center; block-size: 36px; padding-inline: 12px; margin-inline-start: -12px; }
 }
+/* 長いサービス名のパンくずが、右の検索ボタンに重ならないようにする */
+@media (max-width: 379px) { .adm-crumbs > :first-child { flex: 0 1 auto; } }

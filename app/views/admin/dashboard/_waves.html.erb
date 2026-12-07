@@ -40,7 +40,8 @@
                         class: 'adm-wave-link adm-wave-link--rem',
                         aria: { label: t('admin.home.waves.wave_missing', date:, number: home_number(wave.missing_albums_count)) },
                         data: { home_count: wave.missing_albums_count } do %>
-              <rect class="adm-hit" x="<%= bar.x + 1 %>" y="<%= bar.top - 44 %>" width="<%= Admin::WaveChart::SLOT_WIDTH - 2 %>" height="26" rx="4"></rect>
+              <% hit_y = [bar.top - 58, 2].max %>
+              <rect class="adm-hit" x="<%= bar.x + 1 %>" y="<%= hit_y %>" width="<%= Admin::WaveChart::SLOT_WIDTH - 2 %>" height="<%= bar.top - 18 - hit_y %>" rx="4"></rect>
               <text class="adm-bar-rem" x="<%= bar.center %>" y="<%= bar.top - 26 %>"><%= t('admin.home.waves.missing', number: home_number(wave.missing_albums_count)) %></text>
             <% end %>
           <% end %>
