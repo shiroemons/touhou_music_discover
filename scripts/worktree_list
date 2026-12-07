@@ -33,6 +33,6 @@ git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wo
   fi
 
   printf '%-5s %-6s %-6s %-6s %-6s %-5s %s\n' "$slot" "$rails_port" \
-    "$(port_value "$worktree" PGPORT 5432)" "$(port_value "$worktree" REDIS_PORT 6379)" \
+    "$(port_value "$worktree" PGPORT 33991)" "$(port_value "$worktree" REDIS_PORT 33992)" \
     "$(port_value "$worktree" DEVBOX_PC_PORT_NUM 53177)" "$up" "$worktree"
 done

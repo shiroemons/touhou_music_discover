@@ -18,11 +18,12 @@
     "GEM_HOME":           ".devbox/virtenv/gems",
     "BOOTSNAP_CACHE_DIR": ".devbox/virtenv/bootsnap",
     "PGHOST":             "/tmp",
-    "PGPORT":             "5432",
+    "PGPORT":             "33991",
     "PGUSER":             "postgres",
     "PGPASSWORD":         "postgres",
     "PGGSSENCMODE":       "disable",
-    "REDIS_URL":          "redis://localhost:6379",
+    "REDIS_PORT":         "33992",
+    "REDIS_URL":          "redis://localhost:33992",
     "RAILS_ENV":          "development"
   },
   "shell": {

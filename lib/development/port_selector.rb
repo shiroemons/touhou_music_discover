@@ -7,6 +7,9 @@ module Development
     DEFAULT_PORT = 3000
     MIN_PORT = 1
     MAX_PORT = 65_535
+    # macOS では、片方のアドレスだけで待ち受けているポートに、もう片方のアドレスで bind できてしまう。
+    # 127.0.0.1 で動くアプリも、0.0.0.0 で動くアプリも見つけるには、両方を調べる必要がある。
+    CHECKED_ADDRESSES = %w[0.0.0.0 127.0.0.1].freeze
 
     class InvalidPort < ArgumentError; end
     class NoAvailablePort < StandardError; end
@@ -45,8 +48,7 @@ module Development
     end
 
     def port_available?(port)
-      socket = TCPServer.new('0.0.0.0', port)
-      socket.close
+      CHECKED_ADDRESSES.each { |address| TCPServer.new(address, port).close }
       true
     # macOS can report EPERM instead of EADDRINUSE when another process owns
     # the port but its socket details are not accessible to the current user.

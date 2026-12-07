@@ -4,7 +4,7 @@
 # 使い方: scripts/worktree_env <KEY> <DEFAULT>
 #
 # .worktree.env に KEY があればその値、なければ同名の環境変数、どちらもなければ DEFAULT を返す。
-# ワークツリーでは本体の direnv 由来の値（PGPORT=5432 など）が残っていることがあるため、
+# ワークツリーでは本体の direnv 由来の値（PGPORT=33991 など）が残っていることがあるため、
 # .worktree.env を環境変数より優先する。
 
 set -eu

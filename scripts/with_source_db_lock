@@ -33,7 +33,7 @@ fi
 
 . "$script_dir/lib/source_db_lock.sh"
 source_db_lock_init "$project_root"
-pg_port="${PGPORT:-5432}"
+pg_port="${PGPORT:-33991}"
 pg_wait_seconds=120
 
 source_db_lock_acquire

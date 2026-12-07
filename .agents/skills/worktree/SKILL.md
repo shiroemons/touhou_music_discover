@@ -7,7 +7,7 @@ description: このリポジトリでワークツリーを作成・利用・片�
 
 ## 仕組み
 
-- ワークツリーごとに Rails / PostgreSQL / Redis / process-compose を専用のポートで起動する。本体のチェックアウトは従来どおり 3000 / 5432 / 6379 / 53177 を使う
+- ワークツリーごとに Rails / PostgreSQL / Redis / process-compose を専用のポートで起動する。本体のチェックアウトは 3000 / 33991 / 33992 / 53177 を使う
 - ポートは `scripts/worktree_registry` が 34000〜35999 から 10 ポート単位のブロックで割り当てる。ブロックの先頭が Rails、+1 が PostgreSQL、+2 が Redis、+3 が process-compose
 - 割り当ての台帳はユーザー単位（`~/.local/state/worktree-ports/registry.tsv`）で、他のリポジトリのワークツリーとも重ならない
 - 割り当てたポートは `.worktree.env` に書かれ、devbox の init_hook と justfile が読み込む
@@ -26,7 +26,7 @@ description: このリポジトリでワークツリーを作成・利用・片�
 - コマンドはワークツリーのディレクトリで実行する。本体のディレクトリに移動して編集しない
 - `just up` / `just health` / `just test` / `devbox run -- bin/rails <task>` は本体と同じように使える。ポートは自動で切り替わる
 - URL とポートは `just health` か `just worktree list` で確認する
-- ポート番号（3000 / 5432 / 6379 / 53177 / 34xxx）をコマンドやコードに直接書かない。`PORT` / `PGPORT` / `REDIS_PORT` / `DEVBOX_PC_PORT_NUM` を使う
+- ポート番号（3000 / 33991 / 33992 / 53177 / 34xxx）をコマンドやコードに直接書かない。`PORT` / `PGPORT` / `REDIS_PORT` / `DEVBOX_PC_PORT_NUM` を使う
 - `devbox services` を直接使うより `just` を使う。直接使う場合は `--env DEVBOX_PC_PORT_NUM="$(scripts/worktree_env DEVBOX_PC_PORT_NUM 53177)"` を付ける
 - `.worktree.env` は手で編集しない。ポートを変えたいときは、ワークツリーを作り直す
 - ワークツリーの DB は捨ててよいコピー。本体の DB とサービスには書き込まない

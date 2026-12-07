@@ -142,6 +142,20 @@ class KillOrphanPortsTest < ActiveSupport::TestCase
     assert_includes output, '他プロジェクトまたは判定不能のため停止しません'
     assert_includes output, 'devboxサービスをバックグラウンドで起動します'
     assert_includes File.read(File.join(@state_dir, 'devbox.log')), 'services up'
+    assert_includes output, 'http://127.0.0.1:41001'
+  end
+
+  def test_response_of_another_project_is_not_taken_as_own_rails
+    skip 'just コマンドが PATH にありません' unless system('/bin/sh', '-c', 'command -v just >/dev/null 2>&1')
+
+    File.write(File.join(@tmpdir, 'server.port'), "41000\n")
+    status, output = run_recover_force(env: {
+                                         'ORPHAN_TEST_CWD' => @tmpdir,
+                                         'ORPHAN_TEST_STARTED_RAILS_PORT' => ''
+                                       })
+
+    assert_not status.success?, output
+    assert_not_includes output, 'Rails is ready'
   end
 
   def test_foreign_database_listener_still_blocks_recovery
@@ -179,6 +193,7 @@ class KillOrphanPortsTest < ActiveSupport::TestCase
       'ORPHAN_TEST_START_AFTER' => '',
       'ORPHAN_TEST_START_CHANGE_AT' => '999999',
       'ORPHAN_TEST_DEVBOX_LOG' => File.join(@state_dir, 'devbox.log'),
+      'ORPHAN_TEST_STARTED_RAILS_PORT' => '41001',
       'RAILS_PORT_FILE' => File.join(@tmpdir, 'server.port'),
       'PORT' => '41000',
       # ワークツリーでは別の番号が環境変数に入っており、そのままでは必須サービスのポートとみなされない
@@ -265,6 +280,11 @@ class KillOrphanPortsTest < ActiveSupport::TestCase
       count=$((count + 1))
       printf '%s\n' "$count" > "$count_file"
 
+      case "$*" in
+        "services up "*)
+          if [ -n "$ORPHAN_TEST_STARTED_RAILS_PORT" ]; then echo "$ORPHAN_TEST_STARTED_RAILS_PORT" > "$RAILS_PORT_FILE"; fi
+          ;;
+      esac
       case "${ORPHAN_TEST_MANAGER:-stopped}" in
         fail) echo 'stub manager unavailable' >&2; exit 1 ;;
         running) echo 'Services running in process-compose' ;;

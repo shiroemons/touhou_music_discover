@@ -17,6 +17,7 @@ Claude Code と Codex の共通の指示はこのファイルに書く（Claude 
 - DB、Redis、Solid Queue worker など devbox 管理のサービスが必要なら `just up` で起動する
 - 非 TTY 環境では `devbox services up` を単独実行しない。TUI 起動で失敗するため、`just up` を使うか `-b` を付ける
 - Rails の URL は本体で通常 `http://127.0.0.1:3000`。3000 番が使用中なら空きポートに切り替わるので、`just health` の `URL` 行で確認する。`localhost:5000` は macOS の ControlCenter が使うことがあるため、Rails の確認には使わない
+- 本体の PostgreSQL は 33991、Redis は 33992 を使う。他のプロジェクトと同時に起動できるよう、標準の 5432 / 6379 は使わない
 - process-compose の管理ポートは本体で 53177。`devbox services` を直接使う場合は `--env DEVBOX_PC_PORT_NUM=<ポート>` を付ける（ワークツリーでは `.worktree.env` の値）
 - Rails へのアクセスが遅い、管理画面アクションが進まない、応答しない場合は、`just health` / `just status` で `rails` / `jobs` / `postgresql` / `redis` と `/up` を確認する
 - `rails` が `Terminating` / `Pending` のまま残ったら `just recover` で復旧する

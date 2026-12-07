@@ -10,11 +10,15 @@ set script-interpreter := ["bash", "-eo", "pipefail"]
 # 起動中でも未起動と判定される。そのため grep は -q を使わず出力を /dev/null に捨てて全行を読ませる。
 
 # ワークツリーでは .worktree.env（scripts/worktree_setup が生成）のポートを使う。
-# 本体では環境変数、なければ既定値（3000 / 5432 / 6379 / 53177）を使う。
+# 本体では環境変数、なければ既定値（3000 / 33991 / 33992 / 53177）を使う。
 pc_port := `scripts/worktree_env DEVBOX_PC_PORT_NUM 53177`
 rails_port := `scripts/worktree_env PORT 3000`
-pg_port := `scripts/worktree_env PGPORT 5432`
-redis_port := `scripts/worktree_env REDIS_PORT 6379`
+pg_port := `scripts/worktree_env PGPORT 33991`
+redis_port := `scripts/worktree_env REDIS_PORT 33992`
+
+# bin/dev-server が、実際に使うポートを起動時に書き出す。前回の記録が残っていると、そのポートで動く
+# 他のプロジェクトの Rails を自分のものと取り違えるため、起動の前に消し、書き出されるまで待つ。
+rails_port_file := env('RAILS_PORT_FILE', 'tmp/pids/server.port')
 
 just := quote(just_executable()) + " --justfile " + quote(justfile())
 
@@ -70,6 +74,7 @@ up: _start-unless-running && _wait-for-rails versions status health
 
 # 全サービスをTUIモードで起動
 tui:
+    rm -f {{ quote(rails_port_file) }}
     PGPORT={{ pg_port }} scripts/with_source_db_lock start devbox services up --env DEVBOX_PC_PORT_NUM={{ pc_port }} --env PORT={{ rails_port }} --pcport {{ pc_port }}
 
 # Railsサーバーのログを表示
@@ -136,17 +141,25 @@ _start-unless-running:
     if devbox services ls --env DEVBOX_PC_PORT_NUM={{ pc_port }} 2>&1 | grep "Services running in process-compose" >/dev/null; then
       echo "サービスは既に起動しています"
     else
+      rm -f {{ quote(rails_port_file) }}
       PGPORT={{ pg_port }} scripts/with_source_db_lock start devbox services up --env DEVBOX_PC_PORT_NUM={{ pc_port }} --env PORT={{ rails_port }} -b --pcport {{ pc_port }}
     fi
 
 [private]
+[script]
 _stop:
     echo "devboxサービスを停止します"
     scripts/with_source_db_lock run devbox services stop --env DEVBOX_PC_PORT_NUM={{ pc_port }} 2>/dev/null || true
+    # 停止の指示からポートが閉じるまで数秒かかることがあり、待たずに起動すると使用中とみなされて失敗する
+    for i in $(seq 1 10); do
+      [ -n "$(lsof -nP -tiTCP:{{ pc_port }},{{ pg_port }},{{ redis_port }} -sTCP:LISTEN 2>/dev/null)" ] || break
+      sleep 1
+    done
 
 [private]
 _start:
     echo "devboxサービスをバックグラウンドで起動します"
+    rm -f {{ quote(rails_port_file) }}
     PGPORT={{ pg_port }} scripts/with_source_db_lock start devbox services up --env DEVBOX_PC_PORT_NUM={{ pc_port }} --env PORT={{ rails_port }} -b --pcport {{ pc_port }}
 
 [private]
@@ -164,7 +177,7 @@ _ensure-ports-free:
 _wait-for-rails:
     echo "Railsの /up を待機します"
     for i in $(seq 1 30); do
-      if PORT={{ rails_port }} scripts/rails_health; then
+      if [ -s {{ quote(rails_port_file) }} ] && PORT={{ rails_port }} scripts/rails_health; then
         echo "Rails is ready"
         exit 0
       fi

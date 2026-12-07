@@ -4,7 +4,7 @@
 # devbox 環境内（PGDATA / PGPORT がワークツリー用に設定された状態）で実行する。
 #
 #   WORKTREE_SOURCE_ROOT  コピー元となる本体チェックアウトのパス（必須）
-#   WORKTREE_SOURCE_PORT  本体の PostgreSQL のポート（既定: 5432）
+#   WORKTREE_SOURCE_PORT  本体の PostgreSQL のポート（既定: 33991）
 #   WORKTREE_DB_RECOPY=1  コピー済みの開発DBを本体のDBで置き換える
 #
 # どちらの PostgreSQL も停止中なら一時的に起動し、終了時に停止して元の状態に戻す。
@@ -13,7 +13,7 @@
 set -eu
 
 source_root="${WORKTREE_SOURCE_ROOT:?WORKTREE_SOURCE_ROOT を指定してください}"
-source_port="${WORKTREE_SOURCE_PORT:-5432}"
+source_port="${WORKTREE_SOURCE_PORT:-33991}"
 socket_dir="${PGHOST:-/tmp}"
 target_port="${PGPORT:?PGPORT が設定されていません。devbox run 経由で実行してください}"
 target_pgdata="${PGDATA:?PGDATA が設定されていません。devbox run 経由で実行してください}"
