@@ -35,3 +35,7 @@
                 class: 'adm-btn', aria: { label: t('spotify.playlist_updates.index.json.save_label') }, data: { turbo: false } %>
   </li>
 </ul>
+
+<% if overview.playlists_by_type.any? %>
+  <%= render 'spotify/playlist_updates/playlists', playlists_by_type: overview.playlists_by_type %>
+<% end %>

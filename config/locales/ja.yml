@@ -110,6 +110,9 @@ ja:
           empty: "まだ取得していません。開くと Spotify から取得します。"
           open: "開く"
           open_label: "プレイリスト一覧を開く"
+          heading: "プレイリストの曲数"
+          note: "最後に更新か取得をしたときの数です。名前を押すと Spotify で開きます。"
+          tracks: "%{number}曲"
         json:
           title: "原曲構造のJSON"
           body: "Spotify から取得してファイルにします。数十秒かかることがあります。"

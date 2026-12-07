@@ -116,6 +116,9 @@ en:
           empty: "Not fetched yet. Opening the list fetches it from Spotify."
           open: "Open"
           open_label: "Open playlists"
+          heading: "Tracks per playlist"
+          note: "Counts are from the last update or fetch. Select a name to open it in Spotify."
+          tracks: "%{number}"
         json:
           title: "Original song structure (JSON)"
           body: "Fetches from Spotify and creates a file. This can take tens of seconds."

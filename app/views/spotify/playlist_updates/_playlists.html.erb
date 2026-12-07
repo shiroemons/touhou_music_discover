@@ -1,0 +1,27 @@
+<%# locals: (playlists_by_type:) -%>
+<section class="adm-panel adm-pls" aria-labelledby="playlists-heading">
+  <header class="adm-panel-head">
+    <h2 id="playlists-heading"><%= t('spotify.playlist_updates.index.playlists.heading') %></h2>
+  </header>
+  <p class="adm-note"><%= t('spotify.playlist_updates.index.playlists.note') %></p>
+  <div class="adm-pls-types">
+    <% playlists_by_type.each do |type, by_original| %>
+      <section class="adm-pls-type">
+        <h3><%= playlist_update_target_name(type) %> <small class="adm-num"><%= by_original.sum { |_title, playlists| playlists.size } %></small></h3>
+        <% by_original.each do |title, playlists| %>
+          <section class="adm-pls-original">
+            <h4><%= title %></h4>
+            <ul>
+              <% playlists.each do |playlist| %>
+                <li>
+                  <%= link_to_if playlist.url.present?, playlist.name, playlist.url, target: '_blank', rel: 'noopener' %>
+                  <span class="adm-num"><%= t('spotify.playlist_updates.index.playlists.tracks', number: number_with_delimiter(playlist.total)) %></span>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</section>
