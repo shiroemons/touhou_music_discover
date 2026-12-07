@@ -52,7 +52,7 @@
   </header>
 
   <div class="adm-asg-tools">
-    <nav class="adm-asg-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
+    <nav class="adm-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
       <%= link_to t('admin.original_song_assignments.all_tracks'),
                   admin_track_original_song_assignments_path(album: @album.jan_code, show_identifiers: identifiers_param),
                   aria: { current: (only_missing ? nil : 'page') } %>

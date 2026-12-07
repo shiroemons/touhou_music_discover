@@ -56,7 +56,7 @@
                   aria: { label: t('admin.original_song_assignments.status_label') },
                   data: { active: @status != 'missing' } %>
   <% if @status == 'missing' %>
-    <nav class="adm-asg-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
+    <nav class="adm-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
       <% { 'albums' => 'album_view', 'tracks' => 'track_view' }.each do |view, label_key| %>
         <%= link_to t("admin.original_song_assignments.#{label_key}"),
                     admin_current_path(view:, page: nil),
