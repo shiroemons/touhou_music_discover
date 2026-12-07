@@ -1,5 +1,8 @@
 /* 原曲付け。admin-original-song-* は JS とテストが参照する名前、adm-asg-* は見た目だけの名前。 */
 
+/* 1 枚だけ開いた画面。曲名と入力欄を 1 行として目で追え、保存ボタンも近くに残る幅で止める */
+.adm-asg-one { max-inline-size: 1400px; }
+
 /* 1 枚だけ開いたときの固定バー */
 .adm-asg-bar {
   position: sticky; inset-block-start: var(--adm-top-h); z-index: 15; display: flex; align-items: center; gap: 12px;
@@ -180,6 +183,21 @@
 .admin-original-song-album-loading, .admin-original-song-album-empty { padding: 12px; border: 0; color: var(--adm-ink-3); font-size: 13px; }
 .admin-original-song-album-retry { margin: 0 12px 12px; }
 .adm-asg-one > .admin-original-song-album-empty { border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); }
+
+/* 1 行に 1 枚のまま広げると、アルバム名と残りの曲数が離れるので、2 枚ずつ並べる。
+   開いた 1 枚だけが伸びても隣の枠が途切れないよう、枠は表でなく 1 枚ごとに付ける。 */
+@container page (min-width: 1600px) {
+  .admin-original-song-album-table { display: block; border: 0; background: none; }
+  /* display: none にすると、支援技術にも列の見出しが伝わらなくなる */
+  .admin-original-song-album-table > thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admin-original-song-album-table > thead th { position: static; }
+  .admin-original-song-album-table > tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; align-items: start; }
+  .admin-original-song-album-row { display: block; border: 1px solid var(--adm-line); border-radius: var(--adm-r-md); background: var(--adm-surface); }
+  .adm-asg-table .admin-original-song-album-cell { display: block; border: 0; }
+  .admin-original-song-album-summary { grid-template-columns: 124px minmax(0, 2fr) minmax(0, 5fr) 184px; border-radius: 5px; }
+  .admin-original-song-album-summary-circle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-asg-table--tracks .admin-original-song-search-cell > * { max-inline-size: 960px; }
+}
 
 /* 楽曲一覧は列が多いので、早めに縦積みへ切り替える */
 @media (max-width: 1099px) {
