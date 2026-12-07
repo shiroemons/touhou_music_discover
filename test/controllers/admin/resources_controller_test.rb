@@ -1434,7 +1434,7 @@ module Admin
 
       assert_response :success
       assert_select 'h1', '東方フラグを変更'
-      assert_select '.admin-action-notice', '内容を確認してから実行してください。'
+      assert_select '.admin-action-notice', count: 0
       assert_select '.admin-action-execution-panel .admin-panel-header h2', text: '実行内容'
       assert_select 'h1', '東方フラグを変更'
       assert_select '.admin-action-summary', /原曲紐づけ済み/
@@ -1564,7 +1564,7 @@ module Admin
       assert_select 'h1', 'JAN_TO_ALBUM_BROWSE_IDS を処理'
       assert_select 'form[action=?][method=post]', admin_resource_action_path('ytmusic_albums', 'process_ytmusic_jan_to_album_browse_ids')
       assert_select 'form[data-controller=?][data-action=?]', 'admin-action-confirm', 'submit->admin-action-confirm#submit'
-      assert_select '.admin-action-notice', '内容を確認してから実行してください。'
+      assert_select '.admin-action-notice', count: 0
       assert_select '.adm-modal[data-admin-action-confirm-target=?]', 'modal'
       assert_select 'button[type=submit]', text: '実行'
       assert_select 'button[type=submit][data-turbo-confirm]', count: 0

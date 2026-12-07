@@ -218,9 +218,9 @@ module Admin
       end
 
       assert_response :success
-      assert_select 'h3', text: '置換前後の照合結果'
+      assert_select 'h3', text: '差し替え前後の照合結果'
       assert_select '.admin-action-status-pill', text: 'プレビュー（未更新）'
-      assert_select 'button[type=submit]:not([disabled])', text: /置換を実行/
+      assert_select 'button.adm-btn--danger[type=submit]:not([disabled])', text: /差し替えを実行/
       assert_select 'form[action=?]', admin_member_resource_action_path('line_music_albums', line_music_album, 'replace_line_music_album'), count: 1
       assert_no_enqueued_jobs
     end
@@ -286,6 +286,8 @@ module Admin
       assert_response :success
       assert_select 'input[name="fields[new_line_music_id]"][value="admin-selected-new"]', count: 1
       assert_select 'input[name="fields[new_url]"][value="https://music.line.me/webapp/album/admin-selected-new"]', count: 1
+      assert_equal(['照合前'], css_select('.admin-action-status-pill').map { it.text.strip })
+      assert_select 'button.adm-btn--primary[type=submit]', text: '照合結果を表示'
     end
 
     test 'shows a queued action without presenting it as running' do

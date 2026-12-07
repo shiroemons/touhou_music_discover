@@ -659,7 +659,7 @@ module Admin
     end
 
     class DetectLineMusicAlbumReplacement < BaseAction
-      self.action_name = 'LINE MUSIC置換候補を検出'
+      self.action_name = 'LINE MUSIC差し替え候補を検出'
 
       class << self
         def preview(record:)
@@ -691,9 +691,9 @@ module Admin
 
         result = LineMusicAlbumReplacementDetector.new(line_music_album:).detect!
         if result.candidate_count.positive?
-          succeed "置換候補を#{result.candidate_count}件保存しました: #{result.candidate_ids.join(', ')}"
+          succeed "差し替え候補を#{result.candidate_count}件保存しました: #{result.candidate_ids.join(', ')}"
         else
-          warn '新しい置換候補は見つかりませんでした。'
+          warn '新しい差し替え候補は見つかりませんでした。'
         end
       end
     end
@@ -701,7 +701,7 @@ module Admin
     class DetectLineMusicAlbumReplacements < BaseAction
       extend TargetCountPreview
 
-      self.action_name = 'LINE MUSIC置換候補を一括検出'
+      self.action_name = 'LINE MUSIC差し替え候補を一括検出'
 
       class << self
         def target_scope
@@ -714,19 +714,19 @@ module Admin
         total = albums.count
         detected_count = 0
         error_count = 0
-        Admin::ActionProgress.start(total:, message: 'LINE MUSIC置換候補を検出しています')
+        Admin::ActionProgress.start(total:, message: 'LINE MUSIC差し替え候補を検出しています')
 
         albums.find_each.with_index(1) do |line_music_album, index|
           result = LineMusicAlbumReplacementDetector.new(line_music_album:).detect!
           detected_count += result.candidate_count
         rescue StandardError => e
           error_count += 1
-          Rails.logger.error "LINE MUSIC置換候補の検出に失敗しました: #{line_music_album.line_music_id} - #{e.class}: #{e.message}"
+          Rails.logger.error "LINE MUSIC差し替え候補の検出に失敗しました: #{line_music_album.line_music_id} - #{e.class}: #{e.message}"
         ensure
           Admin::ActionProgress.update(
             current: index,
             total:,
-            message: "LINE MUSIC置換候補を検出しています: #{index}/#{total}"
+            message: "LINE MUSIC差し替え候補を検出しています: #{index}/#{total}"
           )
         end
 
@@ -739,7 +739,7 @@ module Admin
     class ReplaceLineMusicAlbum < BaseAction
       extend OverwritesExistingData
 
-      self.action_name = 'LINE MUSICアルバムを置換'
+      self.action_name = 'LINE MUSICアルバムを差し替え'
 
       class << self
         def field_preview?
@@ -801,7 +801,7 @@ module Admin
         ).apply!(action_run_id: args[:action_run_id])
 
         replacement_message =
-          "LINE MUSICアルバムを置換しました: #{result.old_line_music_id} -> #{result.new_line_music_id} " \
+          "LINE MUSICアルバムを差し替えました: #{result.old_line_music_id} -> #{result.new_line_music_id} " \
           "（楽曲 更新#{result.updated_count}件 / 追加#{result.created_count}件 / 削除#{result.removed_count}件）"
 
         begin
@@ -811,9 +811,9 @@ module Admin
             "#{export_result.path.relative_path_from(Rails.root)}"
           )
         rescue LineMusicAlbumAlgoliaExporter::Error => e
-          Rails.logger.error("LINE MUSIC置換後のAlgolia出力に失敗しました: #{e.class} - #{e.message}")
+          Rails.logger.error("LINE MUSIC差し替え後のAlgolia出力に失敗しました: #{e.class} - #{e.message}")
           succeed(replacement_message)
-          warn "アルバム置換は完了しましたが、Algolia向けJSONの出力に失敗しました: #{e.message}"
+          warn "アルバムの差し替えは完了しましたが、Algolia向けJSONの出力に失敗しました: #{e.message}"
         end
       rescue LineMusicAlbumReplacement::Error => e
         error(e.message)

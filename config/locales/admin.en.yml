@@ -585,7 +585,6 @@ en:
       primary: "Primary actions"
       default_description: "Run this admin action in the background."
       completed: "Completed."
-      confirmation: "Review the details before running it."
       no_targets: "There are no targets to process."
       preview_required: "Submit the input to review the external API matching result before running the update."
       preview_button: "Review match"
@@ -607,6 +606,8 @@ en:
         checkpoints: "Pre-run checks"
         ready: "Ready"
         not_ready: "No candidates"
+        before_preview: "Not reviewed"
+        blocked: "Cannot run"
         target: "Target"
         background_job: "Runs in the background after confirmation; progress stays visible on this page."
         progress: "Shows processed targets, fetched items, missing records, and errors as they update."
@@ -760,7 +761,6 @@ en:
           heading: "Replacement matching result"
           description: "This read-only step fetches the external catalog and shows the complete track mapping and diff. The database is unchanged until execution."
           read_only: "Preview (not updated)"
-          blocked: "Cannot run"
           enter_id: "Enter a new LINE MUSIC album ID to review the match."
           old_id: "Current ID"
           new_id: "New ID"
@@ -794,6 +794,9 @@ en:
       import_tracks_with_original_songs:
         label: "Import original-song links TSV"
         description: "Replaces the original songs of the tracks in the TSV file with its original songs column. Tracks with an empty column are left as is."
+        fields:
+          tsv_file:
+            label: "TSV file"
       auto_assign_original_songs:
         label: "Auto-link originals from matching albums"
         description: "After review, copies missing original-song links from an existing album only when album name and circle match and every track is verified by title or ISRC at the same position. Existing links are unchanged."

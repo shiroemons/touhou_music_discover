@@ -5,7 +5,9 @@
       <h3 id="line-music-replacement-preview-heading"><%= t('admin.actions.replace_line_music_album.preview.heading') %></h3>
       <p><%= t('admin.actions.replace_line_music_album.preview.description') %></p>
     </div>
-    <span class="adm-badge admin-action-status-pill"><%= t(preview&.ready? ? 'admin.actions.replace_line_music_album.preview.read_only' : 'admin.actions.replace_line_music_album.preview.blocked') %></span>
+    <% if preview&.ready? %>
+      <span class="adm-badge admin-action-status-pill"><%= t('admin.actions.replace_line_music_album.preview.read_only') %></span>
+    <% end %>
   </div>
 
   <% if preview.blank? %>

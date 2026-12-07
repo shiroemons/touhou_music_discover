@@ -108,10 +108,9 @@ module Admin
       I18n.t('admin.actions.run')
     end
 
+    # 対象の件数など、説明文のほかに実行の前に確かめてほしいこと。なければ nil。
     def confirmation(preview_data = nil)
-      return action_class.confirmation(preview_data) if action_class.respond_to?(:confirmation)
-
-      I18n.t('admin.actions.confirmation')
+      action_class.confirmation(preview_data) if action_class.respond_to?(:confirmation)
     end
 
     def not_runnable_message

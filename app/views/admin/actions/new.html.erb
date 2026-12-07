@@ -12,7 +12,16 @@
                    else
                      @action.not_runnable_message
                    end %>
-<% action_button_class = @action.dangerous? ? 'adm-btn--danger' : 'adm-btn--primary' %>
+<% action_status = if action_runnable
+                     'ready'
+                   elsif field_preview_form
+                     @action_preview ? 'blocked' : 'before_preview'
+                   else
+                     'not_ready'
+                   end %>
+<%# 照合は読み取るだけなので、上書きする操作の色にしない %>
+<% overwrites = @action.dangerous? && !field_preview_form %>
+<% action_button_class = overwrites ? 'adm-btn--danger' : 'adm-btn--primary' %>
 <% action_path = @record.present? ? admin_member_resource_action_path(@resource_config.key, @record, @action.key) : admin_resource_action_path(@resource_config.key, @action.key) %>
 <% preview_path = @record.present? ? admin_member_resource_action_preview_path(@resource_config.key, @record, @action.key) : action_path %>
 <% back_path = @record.present? ? admin_resource_path(@resource_config.key, @record) : admin_resources_path(@resource_config.key) %>
@@ -33,7 +42,7 @@
   <section class="adm-panel adm-action admin-action-execution-panel">
     <header class="adm-panel-head admin-panel-header">
       <h2><%= t('admin.actions.summary.heading') %></h2>
-      <span class="adm-badge <%= 'adm-badge--warn' unless action_runnable %> admin-action-status-pill"><%= t(action_runnable ? 'admin.actions.summary.ready' : 'admin.actions.summary.not_ready') %></span>
+      <span class="adm-badge <%= 'adm-badge--warn' if action_status.in?(%w[blocked not_ready]) %> admin-action-status-pill"><%= t("admin.actions.summary.#{action_status}") %></span>
     </header>
     <div class="adm-panel-body">
       <% if @action.preview_partial.blank? %>
@@ -51,9 +60,9 @@
         <%= render @action.preview_partial, preview: @action_preview %>
       <% end %>
 
-      <div class="adm-alert <%= @action.dangerous? ? 'adm-alert--warn' : 'adm-alert--info admin-action-notice' %>" role="status">
-        <%= action_notice %>
-      </div>
+      <% if action_notice %>
+        <div class="adm-alert <%= overwrites ? 'adm-alert--warn' : 'adm-alert--info' %> admin-action-notice" role="status"><%= action_notice %></div>
+      <% end %>
 
       <%= form_with scope: :fields,
                     url: field_preview_form ? preview_path : action_path,
@@ -102,7 +111,9 @@
                 </button>
               </header>
               <div class="adm-modal-body">
-                <p><%= action_confirmation %></p>
+                <% if action_confirmation %>
+                  <p><%= action_confirmation %></p>
+                <% end %>
                 <strong><%= @action.label %></strong>
                 <p class="adm-faint admin-action-confirm-description"><%= @action.description %></p>
               </div>
