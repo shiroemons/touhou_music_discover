@@ -1,8 +1,11 @@
+/* レイヤーの優先順は後ろほど強い。旧 admin.css は admin-legacy に隔離し、
+   新しい CSS（admin）が詳細度に関係なく必ず上書きできるようにする */
+@layer theme, base, components, utilities, admin-legacy, admin;
+
 @import "tailwindcss";
 
 @plugin "daisyui" {
   themes: corporate --default, dark --prefersdark;
 }
 
-@import "./spotify/playlists_progress.css";
-@import "./admin.css";
+@import "./admin.css" layer(admin-legacy);
