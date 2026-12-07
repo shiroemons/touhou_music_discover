@@ -1,0 +1,28 @@
+<% target = playlist_update_target_name(update.type) %>
+<section class="<%= class_names('adm-alert', playlist_update_status_class(update)) %>" aria-labelledby="status-heading">
+  <h2 class="adm-alert-title" id="status-heading"><%= t("spotify.playlist_updates.index.#{update.state}.heading", target:, number: update.failed_count) %></h2>
+
+  <% case update.state %>
+  <% when :running %>
+    <p class="adm-num"><%= playlist_update_progress_text(update) %></p>
+    <% percent = (update.current * 100 / update.total).clamp(0, 100) if update.total.positive? %>
+    <div class="<%= class_names('adm-progress-bar', 'is-indeterminate': percent.nil?) %>" role="progressbar" aria-labelledby="status-heading"
+         aria-valuemin="0" aria-valuemax="100" <%= tag.attributes(aria: { valuenow: percent }) %>><i style="inline-size: <%= percent.to_i %>%"></i></div>
+    <p><%= t('spotify.playlist_updates.index.running.note') %></p>
+    <div><%= link_to t('spotify.playlist_updates.index.running.show'), spotify_playlists_progress_path, class: 'adm-btn adm-btn--primary', data: { turbo: false } %></div>
+  <% when :partial %>
+    <p class="adm-num"><%= t('spotify.playlist_updates.index.partial.body', target:, time: playlist_update_time(update.completed_at)) %></p>
+    <div><%= link_to t('spotify.playlist_updates.index.partial.show', number: update.failed_count), spotify_playlists_progress_path, class: 'adm-btn', data: { turbo: false } %></div>
+  <% else %>
+    <p class="adm-num"><%= playlist_update_progress_text(update) %></p>
+    <p><%= t(limited ? 'spotify.playlist_updates.index.retry_hint_limited' : 'spotify.playlist_updates.index.retry_hint') %></p>
+    <%# 終わりの記録がないと、進捗の画面はずっと「更新中」のままなので案内しない %>
+    <% if update.state == :failed %>
+      <%# ログインし直しても、Spotify の制限は解けない %>
+      <% unless limited %>
+        <p><%= t('spotify.playlist_updates.index.failed.relogin_hint') %></p>
+      <% end %>
+      <div><%= link_to t('spotify.playlist_updates.index.failed.show'), spotify_playlists_progress_path, class: 'adm-btn', data: { turbo: false } %></div>
+    <% end %>
+  <% end %>
+</section>

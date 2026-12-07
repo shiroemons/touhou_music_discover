@@ -41,7 +41,7 @@ Rails.application.routes.draw do
     end
   end
 
-  root to: 'root#index'
+  root to: 'spotify/playlist_updates#index'
   get '/albums', to: 'albums#index'
 
   get '/auth/:provider/callback', to: 'sessions#create'
