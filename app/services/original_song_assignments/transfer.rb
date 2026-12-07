@@ -253,6 +253,8 @@ module OriginalSongAssignments
       Track.transaction do
         current_plan = plan(album_ids:)
         validate_original_song_codes!(current_plan)
+        # 原曲付けの保存も同じ曲を id の順に押さえる。1曲ずつ別の順で押さえると、互いに待ち合って保存が失敗する。
+        tracks = Track.unscoped.where(id: current_plan.assignments.map(&:target_track_id)).order(:id).lock.index_by(&:id)
         progress_callback&.call(current: 0, total: current_plan.assignments.size, reset: true)
 
         assigned_tracks = 0
@@ -260,7 +262,7 @@ module OriginalSongAssignments
         skipped_tracks = 0
 
         current_plan.assignments.each.with_index(1) do |assignment, index|
-          track = Track.unscoped.lock.find(assignment.target_track_id)
+          track = tracks.fetch(assignment.target_track_id)
           if track.tracks_original_songs.exists?
             skipped_tracks += 1
           else
