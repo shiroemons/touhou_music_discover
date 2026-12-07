@@ -126,9 +126,7 @@ module Admin
           )
       end
 
-      def spotify_track_audio_feature_search(scope, query)
-        pattern = "%#{SpotifyTrackAudioFeature.sanitize_sql_like(query)}%"
-
+      def spotify_track_audio_feature_search(scope, pattern)
         scope
           .left_joins(:track, spotify_track: :spotify_album)
           .where(
@@ -144,15 +142,13 @@ module Admin
           )
       end
 
-      def associated_search(scope, query, associations:, columns:)
-        return scope if query.blank?
-
+      def associated_search(scope, pattern, associations:, columns:)
         model_class = scope.klass
         # 一覧のスコープに直接 JOIN すると、サークルや配信データが複数あるレコードが行数分だけ重複する。
         matching_ids = model_class
                        .unscoped
                        .left_joins(*associations)
-                       .where(associated_search_clause(model_class.connection, columns), query: "%#{model_class.sanitize_sql_like(query)}%")
+                       .where(associated_search_clause(model_class.connection, columns), query: pattern)
 
         scope.where(model_class.primary_key => matching_ids.select(model_class.primary_key))
       end
@@ -520,20 +516,7 @@ module Admin
             index_attributes: %i[ytmusic_album_distributed_on jan_code circle_name spotify_album_name apple_music_album_name ytmusic_album_name line_music_album_name is_touhou],
             detail_attributes: %i[id ytmusic_album_distributed_on jan_code is_touhou title_source_override display_title_source created_at updated_at],
             form_attributes: %i[jan_code is_touhou title_source_override],
-            search_scope: lambda { |scope, query|
-              Admin::Resource.associated_search(
-                scope,
-                query,
-                associations: %i[spotify_album apple_music_album line_music_album ytmusic_album],
-                columns: [
-                  %i[albums jan_code],
-                  %i[spotify_albums name],
-                  %i[apple_music_albums name],
-                  %i[line_music_albums name],
-                  %i[ytmusic_albums name]
-                ]
-              )
-            },
+            search_scope: ->(scope, pattern) { Admin::CatalogSearch.albums(scope, pattern) },
             filter_definitions: [
               {
                 key: 'not_delivered',
@@ -573,7 +556,7 @@ module Admin
             index_attributes: %i[ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count],
             detail_attributes: %i[id ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count created_at updated_at],
             form_attributes: %i[jan_code isrc is_touhou],
-            search_attributes: %i[jan_code isrc],
+            search_scope: ->(scope, pattern) { Admin::CatalogSearch.tracks(scope, pattern) },
             filter_definitions: [missing_streaming_track_filter, original_songs_count_filter, track_catalog_type_filter],
             includes: track_preview_includes,
             hidden_relations: %i[tracks_original_songs],
@@ -619,10 +602,10 @@ module Admin
             model_class_name: 'SpotifyAlbum',
             index_attributes: %i[name circle_name album_id active release_date tracks_status total_tracks spotify_id],
             form_attributes: %i[album_id spotify_id album_type name label url release_date total_tracks active payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }],
                 columns: [
                   %i[spotify_albums name],
@@ -676,10 +659,10 @@ module Admin
             model_class_name: 'SpotifyTrack',
             index_attributes: %i[name circle_name album_id track_id spotify_album_id disc_number track_number spotify_id],
             form_attributes: %i[album_id track_id spotify_album_id spotify_id name label url release_date disc_number track_number duration_ms payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }, :spotify_album, :track],
                 columns: [
                   %i[spotify_tracks name],
@@ -708,7 +691,7 @@ module Admin
               track_id spotify_track_id spotify_id acousticness analysis_url danceability duration_ms energy instrumentalness
               key liveness loudness mode speechiness tempo time_signature valence payload
             ],
-            search_scope: ->(scope, query) { Admin::Resource.spotify_track_audio_feature_search(scope, query) },
+            search_scope: ->(scope, pattern) { Admin::Resource.spotify_track_audio_feature_search(scope, pattern) },
             filter_definitions: [
               audio_feature_profile_filter,
               audio_tempo_filter,
@@ -730,10 +713,10 @@ module Admin
             model_class_name: 'AppleMusicAlbum',
             index_attributes: %i[name circle_name album_id release_date tracks_status total_tracks apple_music_id],
             form_attributes: %i[album_id apple_music_id name label url release_date total_tracks payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }],
                 columns: [
                   %i[apple_music_albums name],
@@ -758,10 +741,10 @@ module Admin
             model_class_name: 'AppleMusicTrack',
             index_attributes: %i[name artist_name composer_name circle_name album_id track_id apple_music_album_id disc_number track_number apple_music_id],
             form_attributes: %i[album_id track_id apple_music_album_id apple_music_id name label artist_name composer_name url release_date disc_number track_number duration_ms payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }, :apple_music_album, :track],
                 columns: [
                   %i[apple_music_tracks name],
@@ -794,10 +777,10 @@ module Admin
               pending_replacement_url payload created_at updated_at
             ],
             form_attributes: %i[album_id line_music_id name url release_date total_tracks payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }],
                 columns: [
                   %i[line_music_albums name],
@@ -830,10 +813,10 @@ module Admin
             model_class_name: 'LineMusicTrack',
             index_attributes: %i[name circle_name album_id track_id line_music_album_id disc_number track_number line_music_id],
             form_attributes: %i[album_id track_id line_music_album_id line_music_id name url disc_number track_number payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }, :line_music_album, :track],
                 columns: [
                   %i[line_music_tracks name],
@@ -858,10 +841,10 @@ module Admin
             model_class_name: 'YtmusicAlbum',
             index_attributes: %i[distributed_on name circle_name album_id release_year tracks_status total_tracks browse_id],
             form_attributes: %i[album_id browse_id name url playlist_url release_year total_tracks payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }],
                 columns: [
                   %i[ytmusic_albums name],
@@ -888,10 +871,10 @@ module Admin
             model_class_name: 'YtmusicTrack',
             index_attributes: %i[name circle_name album_id track_id ytmusic_album_id track_number video_id playlist_id],
             form_attributes: %i[album_id track_id ytmusic_album_id video_id playlist_id name url track_number payload],
-            search_scope: lambda { |scope, query|
+            search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
                 scope,
-                query,
+                pattern,
                 associations: [{ album: :circles }, :ytmusic_album, :track],
                 columns: [
                   %i[ytmusic_tracks name],
@@ -979,13 +962,13 @@ module Admin
     end
 
     def search(scope, query)
-      return scope if query.blank?
-      return search_scope.call(scope, query) if search_scope.present?
-      return scope if search_attributes.blank?
+      return scope if search_scope.blank? && search_attributes.blank?
 
-      pattern = "%#{model_class.sanitize_sql_like(query)}%"
-      conditions = search_attributes.index_with { pattern }
-      scope.where(search_where_clause, conditions)
+      SearchQuery.new(query).narrow(scope) do |narrowed, pattern|
+        next search_scope.call(narrowed, pattern) if search_scope
+
+        narrowed.where(search_where_clause, search_attributes.index_with { pattern })
+      end
     end
 
     # コードや正式名との完全一致。部分一致の検索では1件に決まらないときに使う。

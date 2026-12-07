@@ -22,7 +22,7 @@ module Admin
         @pagy, @albums = pagy(:offset, assignment_album_scope, limit: Admin::Resource::DEFAULT_ITEMS)
         @album_track_counts = assignment_track_counts(@albums)
         @album_title_resolutions = AlbumTitleResolver.for_many(@albums)
-        @assignment_track_count = filtered_assignment_scope.count
+        @assignment_track_count = status_scope.where(jan_code: assignment_album_scope.reselect(:jan_code)).count
       else
         @pagy, @tracks = pagy(:offset, assignment_scope, limit: Admin::Resource::DEFAULT_ITEMS)
         albums = Album.unscoped.where(jan_code: @tracks.map(&:jan_code)).to_a
@@ -35,12 +35,11 @@ module Admin
 
     def album
       @track_resource = Admin::Resource.find!('tracks')
-      @query = params.fetch(:q, '').to_s.strip
       @status = normalized_status
       @show_identifiers = show_identifiers?
       return head :not_found unless @status == 'missing'
 
-      @tracks = assignment_scope.where(jan_code: params[:jan_code])
+      @tracks = status_scope.where(jan_code: params[:jan_code]).in_album_order
       return head :not_found unless @tracks.exists?
 
       album = Album.unscoped.find_by(jan_code: params[:jan_code])
@@ -73,18 +72,19 @@ module Admin
     private
 
     def assignment_scope
-      filtered_assignment_scope.in_album_order
+      @track_resource.search(status_scope, @query).in_album_order
     end
 
-    def filtered_assignment_scope
-      scope = @track_resource.apply_to(Track.all).reorder(nil)
-      scope = @track_resource.search(scope, @query)
-      filter_by_status(scope)
+    def status_scope
+      filter_by_status(@track_resource.apply_to(Track.all).reorder(nil))
     end
 
+    # 検索はアルバムを選ぶ条件にだけ使う。開いた中身まで絞ると、貼り付けた行の配布先が足りなくなる。
     def assignment_album_scope
-      Album
-        .where(jan_code: filtered_assignment_scope.select(:jan_code))
+      scope = Album.where(jan_code: status_scope.select(:jan_code))
+      scope = scope.where(jan_code: @track_resource.search(Track.all, @query).select(:jan_code)) if @query.present?
+
+      scope
         .includes(:circles, :spotify_album, :apple_music_album, :ytmusic_album, :line_music_album)
         .order(jan_code: :desc)
     end
@@ -92,7 +92,7 @@ module Admin
     def assignment_track_counts(albums)
       return {} if albums.empty?
 
-      filtered_assignment_scope
+      status_scope
         .where(jan_code: albums.map(&:jan_code))
         .group(:jan_code)
         .count

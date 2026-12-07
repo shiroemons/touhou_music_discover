@@ -187,7 +187,6 @@
               <%= render 'admin/original_song_assignments/album_group',
                          album:,
                          track_count: @album_track_counts.fetch(album.jan_code, 0),
-                         query: @query,
                          show_identifiers: @show_identifiers,
                          title_resolution: @album_title_resolutions.fetch(album.id) %>
             <% end %>

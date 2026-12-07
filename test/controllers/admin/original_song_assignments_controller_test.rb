@@ -4,6 +4,8 @@ require 'test_helper'
 
 module Admin
   class OriginalSongAssignmentsControllerTest < ActionDispatch::IntegrationTest
+    include AdminCatalogFactory
+
     test 'shows albums with missing tracks by default' do
       missing_track = create_track(jan_code: '9777777779101', isrc: 'JPABC269101')
       linked_track = create_track(jan_code: '9777777779102', isrc: 'JPABC269102')
@@ -454,6 +456,23 @@ module Admin
 
       assert_equal ['妖魔夜行', 'U.N.オーエンは彼女なのか?'], resolution_queries
       assert_equal [[first_song.code], [second_song.code]], resolution_option_values
+    end
+
+    test 'uses the query only to choose albums and keeps every track inside them' do
+      album = create_catalog_album('9777777779801', tracks: 3, name: 'Query Album')
+      other = create_catalog_album('9777777779802', name: 'Other Album')
+
+      get admin_track_original_song_assignments_url, params: { q: album.tracks.order(:isrc).first.isrc }
+
+      assert_response :success
+      assert_select '.admin-original-song-album-row', count: 1
+      assert_select '.admin-original-song-album-summary-count', text: /3/
+      assert_no_match other.jan_code, response.body
+
+      album_url = css_select('.admin-original-song-album-details').first['data-admin-original-song-album-url-value']
+      get album_url
+
+      assert_select 'input[name^="assignments["]', count: 3
     end
 
     private

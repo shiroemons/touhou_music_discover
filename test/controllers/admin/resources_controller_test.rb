@@ -276,7 +276,7 @@ module Admin
     end
 
     test 'searches streaming albums by related circle name' do
-      matching_circle = Circle.create!(name: 'Admin Search Circle')
+      matching_circle = Circle.create!(name: 'Admin Findable Circle')
       other_circle = Circle.create!(name: 'Admin Other Circle')
       matching_album = Album.create!(jan_code: '9777777777770')
       other_album = Album.create!(jan_code: '9777777777771')
@@ -317,7 +317,7 @@ module Admin
         album: matching_album,
         spotify_id: 'spotify-admin-track-search-album',
         album_type: 'album',
-        name: 'Admin Track Search Service Album',
+        name: 'Admin Track Findable Album',
         label: Album::TOUHOU_MUSIC_LABEL,
         payload: {}
       )
@@ -354,7 +354,7 @@ module Admin
         payload: {}
       )
 
-      get admin_resources_url('spotify_tracks'), params: { q: 'Search Service Album' }
+      get admin_resources_url('spotify_tracks'), params: { q: 'Findable Album' }
 
       assert_response :success
       assert_select 'td', text: matching_spotify_track.name
