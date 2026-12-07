@@ -3,17 +3,19 @@
 module Admin
   # 一覧に何を並べるか。列・既定の並び順・行の値の読み方をリソースごとに定める。
   class ResourceList
-    attr_reader :columns
+    attr_reader :columns, :views
 
     def self.for(resource)
       new(resource, **ResourceLists.definition(resource.key))
     end
 
-    def initialize(resource, rows:, columns:, default_order:)
+    # views は選べる見せ方。先頭が既定になる。
+    def initialize(resource, rows:, columns:, default_order:, views: %i[list])
       @model_class = resource.model_class
       @rows_class = rows
       @columns = columns
       @default_order = default_order
+      @views = views
     end
 
     # 一覧では使わない JSON の列が1行で数百 KB になるため、読み込む列から外す。
@@ -25,8 +27,13 @@ module Admin
       @model_class.unscoped.select(light_columns.map { |column| table[column.name] })
     end
 
-    def rows(records)
-      @rows_class.new(records)
+    # 行の横に添える画像は小さくてよいが、ジャケットを並べる表示では粗く見える。
+    def rows(records, view: :list)
+      view == :covers ? @rows_class.new(records, image_size: :medium) : @rows_class.new(records)
+    end
+
+    def view(name)
+      views.find { |view| view.to_s == name.to_s }
     end
 
     def column(name)

@@ -10,6 +10,7 @@
   .adm-search kbd { display: none; }
   .admin-original-song-search-input { block-size: 36px; }
   .adm-seg a, .adm-asg-toolbar .adm-seg a { block-size: 38px; }
+  .adm-sortbar .adm-sort { block-size: 40px; padding-inline: 10px; }
   .adm-nav a, .adm-side-foot a, .adm-tabs a { block-size: 44px; }
   .adm-menu-list label, .adm-menu-list a, .adm-theme-option { min-block-size: 44px; }
   .adm-check { inline-size: 20px; block-size: 20px; }

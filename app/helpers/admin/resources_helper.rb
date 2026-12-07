@@ -2,6 +2,7 @@
 
 module Admin
   module ResourcesHelper
+    include Resources::CoverHelper
     include Resources::DeletionHelper
     include Resources::DisplayHelper
     include Resources::ExternalLinksHelper

@@ -249,6 +249,17 @@ en:
       more_songs: "+%{count} more"
       tracks_shortage: "%{count} tracks missing"
       open_service: "Open in the service"
+      views:
+        heading: "Switch view"
+        list: "List"
+        covers: "Covers"
+      gaps:
+        absent: "missing"
+        short: "incomplete"
+      sort:
+        heading: "Sort"
+        asc: "%{column} (ascending)"
+        desc: "%{column} (descending)"
       apply_filters: "Apply"
       clear_filters: "Clear all conditions"
       menu:

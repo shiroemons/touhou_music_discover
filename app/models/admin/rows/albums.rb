@@ -6,9 +6,9 @@ module Admin
       delegate :circle_name, :image_url, :distributed_on, :delivery, to: :@catalog
 
       # 表示名はレコード側のメソッドで読まれるため、読まれる前に一括解決を済ませておく。
-      def initialize(records)
-        super
-        @catalog = AlbumCatalog.new(@records)
+      def initialize(records, image_size: :small)
+        super(records)
+        @catalog = AlbumCatalog.new(@records, image_size:)
       end
 
       # どのサービスにも名前がないアルバムは、JAN が名前の代わりに出ている。

@@ -21,6 +21,19 @@ module Admin
         )
       end
 
+      # 表の見出しがない見せ方で、見出しの代わりに置く並べ替え。aria-sort は見出しにしか使えないため、向きは名前で伝える。
+      def admin_sort_bar(list)
+        links = list.columns.select(&:sortable?).map do |column|
+          direction = admin_current_direction(column)
+          label = t("admin.lists.sort.#{direction}", column: admin_column_label(column)) if direction
+          admin_sort_link(column, direction, aria: { current: direction.present? || nil, label: }, data: { direction: })
+        end
+
+        tag.nav(class: 'adm-sortbar', aria: { label: t('admin.lists.sort.heading') }) do
+          safe_join([tag.span(t('admin.lists.sort.heading'), aria: { hidden: true }), *links])
+        end
+      end
+
       private
 
       def admin_current_direction(column)
@@ -30,13 +43,13 @@ module Admin
       end
 
       # 数と日付は大きい・新しいものから見たいので、最初に押したときは降順にする。
-      def admin_sort_link(column, current_direction)
+      def admin_sort_link(column, current_direction, **)
         first_direction = column.type.in?(%i[number missing date]) ? 'desc' : 'asc'
         next_direction = { nil => first_direction, 'asc' => 'desc', 'desc' => 'asc' }.fetch(current_direction)
 
         link_to admin_column_label(column),
                 admin_current_path(sort: column.name, direction: next_direction, page: nil),
-                class: 'adm-sort'
+                class: 'adm-sort', **
       end
     end
   end

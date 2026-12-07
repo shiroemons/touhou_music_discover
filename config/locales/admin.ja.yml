@@ -252,6 +252,17 @@ ja:
       more_songs: "ほか%{count}曲"
       tracks_shortage: "あと%{count}曲足りない"
       open_service: "サービスで開く"
+      views:
+        heading: "表示の切り替え"
+        list: "リスト"
+        covers: "ジャケット"
+      gaps:
+        absent: "なし"
+        short: "曲が足りない"
+      sort:
+        heading: "並べ替え"
+        asc: "%{column}（昇順）"
+        desc: "%{column}（降順）"
       apply_filters: "絞り込む"
       clear_filters: "条件をすべて外す"
       menu:

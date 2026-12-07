@@ -1,0 +1,5 @@
+<%# locals: (resource_config:, list:, rows:) -%>
+<%= admin_sort_bar(list) %>
+<ul class="adm-covers" data-resource="<%= resource_config.key %>" data-admin-infinite-scroll-target="rows">
+  <%= render partial: 'admin/resources/cover', collection: rows.records, as: :record, locals: { resource_config:, list:, rows: } %>
+</ul>

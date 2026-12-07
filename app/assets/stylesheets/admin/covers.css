@@ -1,0 +1,37 @@
+/* ジャケットを並べる見せ方。絵を見比べる画面なので、画像の上には何も重ねない。 */
+.adm-seg--view a { gap: 6px; block-size: 30px; }
+
+.adm-sortbar { display: flex; align-items: center; gap: 4px; margin-block-end: 8px; overflow-x: auto; scrollbar-width: none; color: var(--adm-ink-3); font-size: 12px; white-space: nowrap; }
+.adm-sortbar .adm-sort { display: inline-flex; align-items: center; block-size: 28px; padding: 0 8px; border-radius: var(--adm-r-sm); color: var(--adm-ink-2); font-weight: 600; }
+.adm-sortbar .adm-sort:hover { background: var(--adm-sunken); }
+.adm-sortbar .adm-sort:focus-visible { outline-offset: -2px; }
+.adm-sortbar .adm-sort[aria-current] { color: var(--adm-ink); }
+.adm-sortbar .adm-sort[data-direction]::after { margin-inline-start: 4px; font-size: 9px; }
+.adm-sortbar .adm-sort[data-direction="asc"]::after { content: "▲"; }
+.adm-sortbar .adm-sort[data-direction="desc"]::after { content: "▼"; }
+
+.adm-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 20px 16px; }
+.adm-cover { position: relative; display: grid; align-content: start; gap: 2px; min-inline-size: 0; line-height: 1.4; }
+.adm-jk--cover { inline-size: 100%; block-size: auto; aspect-ratio: 1; margin-block-end: 6px; border-radius: var(--adm-r-md); }
+/* 白いジャケットの端が、明るい背景に溶けないようにする */
+.adm-cover .adm-jk--cover:not(.adm-jk--none) { box-shadow: 0 0 0 1px var(--adm-line); }
+.adm-cover-link { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 600; line-break: strict; overflow-wrap: anywhere; }
+/* カードのどこを押しても開く */
+.adm-cover-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--adm-r-md); }
+.adm-cover:has(.adm-cover-link:hover) .adm-cover-link { color: var(--adm-accent-text); text-decoration: underline; }
+.adm-cover:has(.adm-cover-link:hover) .adm-jk--cover { box-shadow: 0 0 0 2px var(--adm-accent); }
+.adm-body .adm-cover-link:focus-visible { outline: none; }
+.adm-cover:has(.adm-cover-link:focus-visible) { outline: 2px solid var(--adm-accent); outline-offset: 4px; border-radius: var(--adm-r-md); }
+.adm-cover small { overflow: hidden; color: var(--adm-ink-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.adm-cover .adm-cover-circle { color: var(--adm-ink-2); }
+.adm-cover-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-block-start: 4px; }
+.adm-cover-marks .adm-svcs { align-items: center; }
+.adm-cover a.adm-badge { position: relative; z-index: 1; }
+.adm-cover a.adm-badge:hover { text-decoration: underline; }
+
+@media (max-width: 759px) {
+  .adm-covers { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }
+  .adm-sortbar { margin-inline: -16px; padding-inline: 16px; }
+  /* 見出しと件数の隣に収める。文字は読み上げのために残す */
+  .adm-seg--view a span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
