@@ -29,7 +29,8 @@
 .admin-record-thumb { inline-size: 32px; block-size: 32px; border-radius: var(--adm-r-sm); object-fit: cover; vertical-align: middle; }
 .admin-value-with-thumb { display: inline-flex; align-items: center; gap: 8px; }
 .admin-muted-text { color: var(--adm-ink-3); }
-.admin-reference-card { display: inline-grid; color: var(--adm-accent-text); }
+.adm-detail td a { color: var(--adm-accent-text); }
+.admin-reference-card, .admin-reference-copy { display: inline-grid; }
 .admin-reference-card:hover .admin-reference-label { text-decoration: underline; }
 .admin-reference-meta { color: var(--adm-ink-3); font-size: 12px; }
 

@@ -19,6 +19,9 @@ module Admin
         reference_record = admin_reference_record(record, attribute, value)
         return admin_reference_value(reference_record) if reference_record
 
+        enum_label = resource_config.enum_options_for(attribute)&.rassoc(value)&.first
+        return enum_label if enum_label
+
         case value
         when true, false
           t("admin.shared.boolean.#{value}")
