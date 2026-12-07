@@ -124,19 +124,19 @@ module Spotify
                            label: Album::TOUHOU_MUSIC_LABEL)
     end
 
-    test 'index redirects to root when not logged in' do
+    test 'index redirects to the playlist updates when not logged in' do
       get spotify_playlists_path
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
     end
 
-    test 'index redirects to root when the session has no stored Spotify credentials' do
+    test 'index redirects to the playlist updates when the session has no stored Spotify credentials' do
       log_in
       RedisPool.with { |r| r.del(SpotifyApi::UserSession.redis_key(@user.id)) }
 
       get spotify_playlists_path
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
     end
 
     test 'index fetches playlists from Spotify and stores only original-song ones' do
@@ -270,10 +270,10 @@ module Spotify
       assert_equal 0, SpotifyPlaylist.for_user('test-user').count
     end
 
-    test 'clear_cache redirects to root when not logged in' do
+    test 'clear_cache redirects to the playlist updates when not logged in' do
       delete spotify_clear_playlists_cache_path
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
     end
 
     test 'refresh_counts updates follower counts for original-song playlists only' do
@@ -343,10 +343,10 @@ module Spotify
       assert_nil SpotifyPlaylist.find_by(spotify_id: 'PL_FOREIGN')
     end
 
-    test 'refresh_counts redirects to root when not logged in' do
+    test 'refresh_counts redirects to the playlist updates when not logged in' do
       post spotify_playlists_refresh_counts_path
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
       assert_not_requested :get, %r{/me/playlists}
     end
 
@@ -453,10 +453,10 @@ module Spotify
       assert_nil(RedisPool.with { |r| r.get("playlist_update:#{@user.id}") })
     end
 
-    test 'create redirects to root when not logged in' do
+    test 'create redirects to the playlist updates when not logged in' do
       post spotify_playlists_create_path, params: { update_type: 'windows' }
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
       assert_not_requested :get, %r{/me/playlists}
     end
 
@@ -673,7 +673,7 @@ module Spotify
 
       get spotify_playlists_original_songs_path
 
-      assert_redirected_to root_path
+      assert_redirected_to spotify_playlist_updates_path
       assert_equal 'Spotify の利用枠を使い切ったため、JSONを保存できませんでした。復旧まで数時間かかることがあります。', flash[:alert]
     end
 
@@ -686,7 +686,7 @@ module Spotify
 
       get spotify_playlists_original_songs_path
 
-      assert_redirected_to root_path
+      assert_redirected_to spotify_playlist_updates_path
       assert_equal 'Spotify の制限中のため、JSONを保存できませんでした。しばらく待って、もう一度保存してください。', flash[:alert]
     end
 
@@ -698,24 +698,24 @@ module Spotify
 
       get spotify_playlists_original_songs_path
 
-      assert_redirected_to root_path
+      assert_redirected_to spotify_playlist_updates_path
       assert_equal 'JSONを保存できませんでした。もう一度保存してください。繰り返すときは、ログアウトしてログインし直してください。', flash[:alert]
     end
 
-    test 'original_songs redirects to root when not logged in' do
+    test 'original_songs redirects to the playlist updates when not logged in' do
       get spotify_playlists_original_songs_path
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
     end
 
     # sync_single は実際のプレイリストを書き換える唯一のエンドポイント。before_action の
     # only: リストから外れても他の認証テストは全部緑のままになり、その結果生じる
     # NoMethodError も末尾の rescue StandardError に飲まれて「同期エラー」に化けるため、
     # このアクション専用の未ログインテストを固定しておく。
-    test 'sync_single redirects to root when not logged in' do
+    test 'sync_single redirects to the playlist updates when not logged in' do
       post spotify_playlist_sync_path(id: 'PL_MATCHED', name: @song.title)
 
-      assert_redirected_to root_url
+      assert_redirected_to spotify_playlist_updates_url
     end
   end
 end

@@ -19,13 +19,13 @@ module SpotifyAuthentication
   attr_reader :spotify_session
 
   def require_spotify_session
-    return redirect_to root_url if session[:user_id].blank?
+    return redirect_to spotify_playlist_updates_url if session[:user_id].blank?
 
     @spotify_session = SpotifyApi::UserSession.find(session[:user_id])
     # セッションはあるが Redis に認証情報が無い（期限切れ・ログアウト済み）。
     # 旧実装のように「最初に登録されたユーザーのトークン」へフォールバックしない
     # （別人のアカウントにプレイリストを書き込む事故につながるため）。
-    redirect_to root_url if @spotify_session.nil?
+    redirect_to spotify_playlist_updates_url if @spotify_session.nil?
   end
 
   def spotify_user_id

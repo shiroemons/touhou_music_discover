@@ -1,8 +1,8 @@
-/* トップ。管理画面の部品を使い、サイドバーなしの 1 列に組む。
+/* プレイリスト更新の画面。管理画面の部品を使い、サイドバーなしの 1 列に組む。
    上部バーは本文の幅に揃えず、管理画面の屋号と同じ位置（左 16px）に置いて、行き来しても動かないようにする。 */
-.adm-body--root { min-block-size: 100dvh; }
-.adm-top--root { padding-inline: 16px; }
-.adm-top--root .adm-brand { color: var(--adm-ink); font-size: 14px; white-space: nowrap; }
+.adm-body--single { min-block-size: 100dvh; }
+.adm-top--single { padding-inline: 16px; }
+.adm-top--single .adm-brand { color: var(--adm-ink); font-size: 14px; white-space: nowrap; }
 /* auto-phrase は、狭い幅で語の途中や最後の 1 文字で折り返さないため。未対応のブラウザーでは、ふつうの折り返しになる */
 .adm-page--narrow { max-inline-size: 768px; margin-inline: auto; word-break: auto-phrase; }
 .adm-page--narrow .adm-home > * { margin: 0; }
@@ -32,7 +32,7 @@
 .adm-upd--tool { grid-template-columns: minmax(0, 1fr) 88px; }
 .adm-upd--tool:first-child { border-block-start: 0; }
 
-@media (min-width: 992px) { .adm-top--root { padding-inline-end: 24px; } }
+@media (min-width: 992px) { .adm-top--single { padding-inline-end: 24px; } }
 @media (max-width: 759px) {
   .adm-upd { grid-template-columns: minmax(0, 1fr) 88px; gap: 2px 12px; }
   .adm-upd > form > .adm-btn { grid-row: 1 / span 2; }
@@ -40,4 +40,4 @@
   .adm-upd-count { order: -1; }
 }
 /* サイト名を省略せずに 1 行で収める */
-@media (max-width: 359px) { .adm-top--root { gap: 4px; padding-inline-end: 4px; } }
+@media (max-width: 359px) { .adm-top--single { gap: 4px; padding-inline-end: 4px; } }

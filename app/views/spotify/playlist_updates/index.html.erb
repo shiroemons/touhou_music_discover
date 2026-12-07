@@ -3,7 +3,7 @@
   <% if @overview.connection.in?(%i[connected expired]) %>
     <div class="adm-page-actions">
       <% if @overview.connected? %>
-        <span class="adm-account"><%= t('.account', name: root_account_name(@overview.user)) %></span>
+        <span class="adm-account"><%= t('.account', name: playlist_update_account_name(@overview.user)) %></span>
       <% end %>
       <%= button_to t('.logout'), logout_path, method: :delete, class: 'adm-btn adm-btn--quiet' %>
     </div>
@@ -11,7 +11,7 @@
 </header>
 
 <div class="adm-home">
-  <% root_flash.each do |type, message| %>
+  <% playlist_update_flash.each do |type, message| %>
     <% notice = type == 'notice' %>
     <div class="<%= class_names('adm-alert', notice ? 'adm-alert--ok' : 'adm-alert--crit') %>" role="<%= notice ? 'status' : 'alert' %>"><%= message %></div>
   <% end %>
@@ -23,7 +23,7 @@
     <section class="adm-alert adm-alert--crit" aria-labelledby="unavailable-heading">
       <h2 class="adm-alert-title" id="unavailable-heading"><%= t('.unavailable.heading') %></h2>
       <p><%= t('.unavailable.body') %></p>
-      <div><%= link_to t('.unavailable.reload'), root_path, class: 'adm-btn', data: { turbo: false } %></div>
+      <div><%= link_to t('.unavailable.reload'), spotify_playlist_updates_path, class: 'adm-btn', data: { turbo: false } %></div>
     </section>
   <% else %>
     <%= render 'connect', connection: @overview.connection %>

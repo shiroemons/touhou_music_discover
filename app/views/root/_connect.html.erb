@@ -1,9 +1,0 @@
-<section class="adm-panel" aria-labelledby="connect-heading">
-  <header class="adm-panel-head">
-    <h2 id="connect-heading"><%= t("root.index.#{connection}.heading") %></h2>
-  </header>
-  <div class="adm-panel-body adm-connect">
-    <p class="adm-muted"><%= t("root.index.#{connection}.body") %></p>
-    <%= button_to t("root.index.#{connection}.login"), '/auth/spotify', method: :post, class: 'adm-btn adm-btn--primary', data: { turbo: false } %>
-  </div>
-</section>

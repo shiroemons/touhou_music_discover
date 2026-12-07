@@ -41,13 +41,15 @@ Rails.application.routes.draw do
     end
   end
 
-  root to: 'root#index'
+  # ブラウザーが覚え続ける 301 にすると、同じポートで動かした別のアプリのトップまで転送される。
+  root to: redirect('/admin', status: 302)
   get '/albums', to: 'albums#index'
 
   get '/auth/:provider/callback', to: 'sessions#create'
   delete '/logout', to: 'sessions#destroy'
 
   namespace :spotify do
+    get 'playlist_updates', to: 'playlist_updates#index'
     get 'playlists', to: 'playlists#index'
     post 'playlists/create', to: 'playlists#create'
     get 'playlists/progress', to: 'playlists#progress'

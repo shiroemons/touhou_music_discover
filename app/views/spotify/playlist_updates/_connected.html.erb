@@ -1,0 +1,37 @@
+<% last_update = overview.last_update %>
+<% if overview.rate_limit %>
+  <%= render 'admin/shared/rate_limit_banner', status: overview.rate_limit %>
+<% end %>
+<% if playlist_update_status_class(last_update) %>
+  <%= render 'spotify/playlist_updates/status', update: last_update, limited: overview.rate_limit.present? %>
+<% end %>
+
+<section class="adm-panel" aria-labelledby="targets-heading">
+  <header class="adm-panel-head">
+    <h2 id="targets-heading"><%= t('spotify.playlist_updates.index.targets.heading') %></h2>
+  </header>
+  <p class="adm-note"><%= playlist_update_targets_note(last_update) %></p>
+  <ul>
+    <%= render partial: 'spotify/playlist_updates/target', collection: overview.targets, locals: { overview: } %>
+  </ul>
+</section>
+
+<%# どちらも Spotify に取りに行くことがあるので、マウスを乗せただけで始まる Turbo の先読みを止める %>
+<ul class="adm-panel">
+  <li class="adm-upd adm-upd--tool">
+    <span class="adm-upd-name">
+      <b><%= t('spotify.playlist_updates.index.playlists.title') %></b>
+      <small><%= overview.playlists_count.positive? ? t('spotify.playlist_updates.index.playlists.count', number: number_with_delimiter(overview.playlists_count)) : t('spotify.playlist_updates.index.playlists.empty') %></small>
+    </span>
+    <%= link_to t('spotify.playlist_updates.index.playlists.open'), spotify_playlists_path,
+                class: 'adm-btn', aria: { label: t('spotify.playlist_updates.index.playlists.open_label') }, data: { turbo: false } %>
+  </li>
+  <li class="adm-upd adm-upd--tool">
+    <span class="adm-upd-name">
+      <b><%= t('spotify.playlist_updates.index.json.title') %></b>
+      <small><%= t('spotify.playlist_updates.index.json.body') %></small>
+    </span>
+    <%= link_to t('spotify.playlist_updates.index.json.save'), spotify_playlists_original_songs_path,
+                class: 'adm-btn', aria: { label: t('spotify.playlist_updates.index.json.save_label') }, data: { turbo: false } %>
+  </li>
+</ul>

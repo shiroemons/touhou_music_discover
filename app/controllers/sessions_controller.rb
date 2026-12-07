@@ -14,7 +14,7 @@ class SessionsController < ApplicationController
     end
 
     session[:user_id] = user.id
-    redirect_to root_path
+    redirect_to spotify_playlist_updates_path
   end
 
   def destroy
@@ -25,7 +25,7 @@ class SessionsController < ApplicationController
       end
     end
     reset_session
-    redirect_to root_path
+    redirect_to spotify_playlist_updates_path
   end
 
   protected

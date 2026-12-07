@@ -19,7 +19,7 @@
         </div>
         <h2 class="card-title">エラーが発生しました</h2>
         <p class="card-description"><%= @update_info['error_message'] %></p>
-        <p><%= link_to 'トップページに戻る', root_path, class: 'btn btn-primary' %></p>
+        <p><%= link_to 'プレイリスト更新に戻る', spotify_playlist_updates_path, class: 'btn btn-primary' %></p>
       </div>
     </div>
   <% end %>

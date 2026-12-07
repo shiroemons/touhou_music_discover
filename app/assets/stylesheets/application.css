@@ -17,5 +17,5 @@
 @import "./admin/record.css" layer(admin);
 @import "./admin/assignments.css" layer(admin);
 @import "./admin/actions.css" layer(admin);
-@import "./root.css" layer(admin);
+@import "./playlist_updates.css" layer(admin);
 @import "./admin/touch.css" layer(admin);

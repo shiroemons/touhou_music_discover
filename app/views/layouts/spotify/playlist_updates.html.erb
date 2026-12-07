@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="<%= I18n.locale %>">
 <head>
-  <title><%= t('root.index.heading') %> - <%= t('site_name') %></title>
+  <title><%= t('spotify.playlist_updates.index.heading') %> - <%= t('site_name') %></title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <%# 更新の状態を出す画面なので、戻ってきたときに前の表示を使い回さない %>
@@ -15,16 +15,16 @@
   <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
 </head>
 
-<body class="adm-body adm-body--root" data-controller="reload-on-restore" data-action="pageshow@window->reload-on-restore#reload">
+<body class="adm-body adm-body--single" data-controller="reload-on-restore" data-action="pageshow@window->reload-on-restore#reload">
   <a class="adm-skip" href="#main-content"><%= t('admin.accessibility.skip_to_main') %></a>
 
-  <header class="adm-top adm-top--root">
-    <%= link_to root_path, class: 'adm-brand' do %>
+  <header class="adm-top adm-top--single">
+    <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>
+    <%= link_to admin_root_path, class: 'adm-brand', data: { turbo_prefetch: false } do %>
       <i aria-hidden="true">T</i><span><%= t('site_name') %></span>
     <% end %>
     <span class="adm-grow"></span>
-    <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>
-    <%= link_to t('root.admin'), admin_root_path, class: 'adm-btn adm-btn--quiet', data: { turbo_prefetch: false } %>
+    <%= link_to t('spotify.playlist_updates.admin'), admin_root_path, class: 'adm-btn adm-btn--quiet', data: { turbo_prefetch: false } %>
     <%= render 'admin/shared/theme_switcher' %>
   </header>
 

@@ -27,7 +27,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test 'callback creates a user and stores the auth hash under a namespaced key with a TTL' do
     get '/auth/spotify/callback', env: { 'omniauth.auth' => @auth }
 
-    assert_redirected_to root_path
+    assert_redirected_to spotify_playlist_updates_path
     user = User.find_by!(provider: 'spotify', uid: 'test-user')
 
     key = SpotifyApi::UserSession.redis_key(user.id)
@@ -48,7 +48,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     delete '/logout'
 
-    assert_redirected_to root_path
+    assert_redirected_to spotify_playlist_updates_path
     assert_nil(RedisPool.with { |r| r.get(SpotifyApi::UserSession.redis_key(user.id)) })
   end
 
@@ -63,7 +63,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     get '/auth/spotify/callback', env: { 'omniauth.auth' => @auth }
 
-    assert_redirected_to root_path
+    assert_redirected_to spotify_playlist_updates_path
     assert_nil(RedisPool.with { |r| r.get(user.id) })
     assert_not_nil(RedisPool.with { |r| r.get(SpotifyApi::UserSession.redis_key(user.id)) })
   end
@@ -76,7 +76,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     delete '/logout'
 
-    assert_redirected_to root_path
+    assert_redirected_to spotify_playlist_updates_path
     assert_nil(RedisPool.with { |r| r.get(user.id) })
   end
 end

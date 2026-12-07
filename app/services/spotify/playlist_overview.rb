@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Spotify
-  # トップに出す、原曲別プレイリストの状態。DB と Redis を読むだけで、Spotify には問い合わせない。
+  # プレイリスト更新の画面に出す、原曲別プレイリストの状態。DB と Redis を読むだけで、Spotify には問い合わせない。
   class PlaylistOverview
     LastUpdate = Data.define(:type, :state, :current, :total, :failed_count, :started_at, :completed_at) do
       def running? = state == :running

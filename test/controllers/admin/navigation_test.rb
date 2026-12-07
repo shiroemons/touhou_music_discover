@@ -4,6 +4,13 @@ require 'test_helper'
 
 module Admin
   class NavigationControllerTest < ActionDispatch::IntegrationTest
+    test 'opens from the top page without a permanent redirect' do
+      get root_url
+
+      assert_response :found
+      assert_redirected_to admin_root_url
+    end
+
     test 'renders seven sidebar items with the home item as the current page' do
       get admin_root_url
 
@@ -11,7 +18,7 @@ module Admin
       assert_select 'nav#admin-navigation a', count: 7
       assert_select 'nav#admin-navigation a[aria-current=?]', 'page', count: 1
       assert_select 'nav#admin-navigation a[aria-current=?][href=?]', 'page', admin_root_path
-      assert_select '.adm-side-foot a[href=?]', spotify_playlists_path
+      assert_select '.adm-side-foot a[href=?]', spotify_playlist_updates_path, text: 'プレイリスト更新'
     end
 
     test 'marks the album list as current without tabs' do
