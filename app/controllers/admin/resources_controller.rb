@@ -14,7 +14,8 @@ module Admin
       scope = @resource_config.filter(scope, @active_filters, filters: @filters)
       scope = @list.sort(scope, params[:sort], params[:direction])
       @pagy, records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
-      @rows = @list.rows(records)
+      @view = list_view
+      @rows = @list.rows(records, view: @view)
     end
 
     def show; end
@@ -62,6 +63,26 @@ module Admin
 
     def set_record
       @record = @resource_config.model_class.find(params.expect(:id))
+    end
+
+    # サイドバーやホームの件数など、見せ方を指定しないリンクからも、前に選んだ見せ方で開く。
+    def list_view
+      return @list.views.first if @list.views.one?
+
+      chosen = @list.view(params[:view])
+      remember_view(chosen) if chosen && !background_request?
+      chosen || @list.view(cookies[view_cookie_key]) || @list.views.first
+    end
+
+    def remember_view(view)
+      cookies.permanent[view_cookie_key] = { value: view.to_s, path: admin_root_path, httponly: true, same_site: :lax }
+    end
+
+    def view_cookie_key = "admin_#{@resource_config.key}_view"
+
+    # 続きの読み込みや、リンクに触れただけの Turbo の先読みは、見せ方を選んだことにならない。
+    def background_request?
+      request.xhr? || request.headers['X-Sec-Purpose'] == 'prefetch'
     end
 
     # 必須と重複の決まりは、DB の制約だけにあるものが多い。反した項目を、ほかの入力エラーと同じように見せる。

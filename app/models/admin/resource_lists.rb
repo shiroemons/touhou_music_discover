@@ -18,6 +18,7 @@ module Admin
       def albums
         {
           rows: Rows::Albums,
+          views: %i[list covers],
           default_order: -> { Album.arel_table[:jan_code].desc },
           columns: [
             column(:display_name, type: :title, size: :fill, image: true),

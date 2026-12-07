@@ -1,0 +1,10 @@
+<%# locals: (group:, work:, largest:) -%>
+<%= work.songs.any? ? admin_icon(:chevron_right) : tag.span %>
+<b class="adm-usage-name"><%= group.name(work) %></b>
+<%= usage_bar(work.tracks, largest) %>
+<span class="adm-usage-count adm-num"><%= usage_tracks(work.tracks) %></span>
+<% if work.duplicates_only? %>
+  <span class="adm-usage-cells adm-faint"><%= t('admin.usage.duplicates_only') %></span>
+<% else %>
+  <%= usage_cells(work.songs) %>
+<% end %>

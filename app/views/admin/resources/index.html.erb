@@ -5,6 +5,7 @@
   <h1><%= @resource_config.label %></h1>
   <span class="adm-muted adm-num" data-admin-total-count="<%= @pagy.count %>"><%= t('admin.lists.total', count: @pagy.count, formatted: number_with_delimiter(@pagy.count)) %></span>
   <div class="adm-page-actions">
+    <%= admin_view_switch(@list, @view) %>
     <%= render 'list_menu', resource_config: @resource_config %>
     <% if @resource_config.creatable_from_list? %>
       <%= link_to t('admin.actions.new_record'), admin_new_resource_path(@resource_config.key), class: 'adm-btn' %>
@@ -14,6 +15,7 @@
 
 <%= form_with url: admin_resources_path(@resource_config.key), method: :get, class: 'adm-toolbar', html: { role: 'search' } do |form| %>
   <%= form.hidden_field :scroll, value: 'pagination' unless admin_infinite_scroll? %>
+  <%= form.hidden_field :view, value: params[:view] if @list.view(params[:view]) %>
   <% if @list.sortable?(params[:sort]) %>
     <%= form.hidden_field :sort, value: params[:sort] %>
     <%= form.hidden_field :direction, value: params[:direction] %>
@@ -40,12 +42,15 @@
   <% end %>
 <% end %>
 
+<%# 続きの URL には今の見せ方を必ず入れる。別のタブで切り替えると、読み足した分だけ違う見せ方になるため %>
 <div class="adm-list"
      data-controller="<%= 'admin-infinite-scroll' if admin_infinite_scroll? %>"
      data-admin-infinite-scroll-enabled-value="<%= admin_infinite_scroll? %>"
-     data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy) %>">
+     data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy, view: (@view if @list.views.many?)) %>">
   <% if @rows.records.empty? %>
     <%= render 'empty_state', resource_config: @resource_config, filtered: %>
+  <% elsif @view == :covers %>
+    <%= render 'covers', resource_config: @resource_config, list: @list, rows: @rows %>
   <% else %>
     <table class="adm-table" data-resource="<%= @resource_config.key %>">
       <colgroup>

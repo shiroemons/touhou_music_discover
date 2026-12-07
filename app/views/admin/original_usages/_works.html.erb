@@ -1,0 +1,33 @@
+<%# locals: (usage:) -%>
+<% usage.groups.each do |group| %>
+  <section class="adm-usage-group">
+    <h2><%= usage_type_label(group.type) %></h2>
+    <ul class="adm-panel">
+      <% group.works.each do |work| %>
+        <li>
+          <% if work.songs.any? %>
+            <details>
+              <summary class="adm-usage-work"><%= render 'work', group:, work:, largest: usage.largest_work %></summary>
+              <div class="adm-usage-detail">
+                <p class="adm-usage-note">
+                  <% if work.tracks.any? %>
+                    <%= usage_count_link(work.tracks, class: 'adm-link') { t('admin.usage.open_work', number: number_with_delimiter(work.tracks.count)) } %>
+                  <% end %>
+                  <span><%= t('admin.usage.shared_scale') %></span>
+                  <% if work.omitted_count.positive? %>
+                    <span><%= t('admin.usage.omitted', number: work.omitted_count) %></span>
+                  <% end %>
+                </p>
+                <ol>
+                  <%= render partial: 'song', collection: usage.arrange(work.songs), locals: { largest: usage.largest_song, with_work: false } %>
+                </ol>
+              </div>
+            </details>
+          <% else %>
+            <div class="adm-usage-work"><%= render 'work', group:, work:, largest: usage.largest_work %></div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

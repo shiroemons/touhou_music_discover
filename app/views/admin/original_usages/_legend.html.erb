@@ -1,0 +1,6 @@
+<div class="adm-usage-legend" aria-hidden="true">
+  <span><%= t('admin.usage.legend.heading') %></span>
+  <% usage_level_labels.each_with_index do |label, level| %>
+    <span class="adm-num"><i data-level="<%= level %>"></i><%= label %></span>
+  <% end %>
+</div>

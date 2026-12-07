@@ -16,13 +16,7 @@
 
 /* 表示の切替と貼り付けの説明 */
 .adm-asg-tools { display: flex; align-items: center; gap: 8px 12px; padding-block: 8px; }
-.adm-asg-seg { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); }
-.adm-asg-seg a { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
-.adm-asg-seg a + a { border-inline-start: 1px solid var(--adm-line); }
-.adm-asg-seg a:hover { background: var(--adm-sunken); }
-.adm-asg-seg a[aria-current="page"] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
-.adm-asg-seg a:focus-visible { outline-offset: -3px; }
-.adm-asg-toolbar .adm-asg-seg a { block-size: 30px; }
+.adm-asg-toolbar .adm-seg a { block-size: 30px; }
 .adm-asg-check { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; color: var(--adm-ink-2); font-size: 13px; white-space: nowrap; cursor: pointer; }
 .admin-original-song-paste-hint { flex: 1; min-inline-size: 0; max-inline-size: none; color: var(--adm-ink-3); font-size: 12px; font-weight: 400; line-height: 1.4; }
 

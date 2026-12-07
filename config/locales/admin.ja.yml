@@ -140,6 +140,7 @@ ja:
       tabs:
         original_songs: "原曲"
         originals: "原作"
+        original_usage: "アレンジ数"
         spotify: "Spotify"
         apple_music: "Apple Music"
         ytmusic: "YouTube Music"
@@ -149,6 +150,34 @@ ja:
         tracks: "楽曲"
         audio_features: "音響特徴"
         playlists: "プレイリスト"
+    usage:
+      title: "アレンジ数"
+      tracks: "%{number}曲"
+      note: "曲数は重複なし。複数の原曲がある曲は、それぞれで数えます。"
+      empty: "原曲の付いた楽曲はまだありません。"
+      order:
+        heading: "並べ替え"
+        ranked: "多い順"
+        original: "原曲順"
+      by:
+        heading: "まとめ方"
+        works: "原作ごと"
+        songs: "原曲ごと"
+      totals:
+        arrangements: "東方アレンジ"
+        original_or_other: "オリジナル・その他"
+        unassigned: "原曲未設定"
+      legend:
+        heading: "1マス＝原曲1曲（曲番順）。色は曲数"
+        range: "%{from}〜%{to}"
+        over: "%{from}以上"
+      open_work: "この原作の%{number}曲を見る"
+      shared_scale: "棒の長さは全原曲で共通"
+      omitted: "重複%{number}曲は除く"
+      duplicates_only: "重複のみ"
+      top_songs: "上位%{number}曲"
+      all_songs: "すべての原曲を一覧で見る"
+      unspecified: "特定の原曲がない曲"
     titles:
       new: "%{resource} 新規作成"
       edit: "%{resource} 編集"
@@ -252,6 +281,17 @@ ja:
       more_songs: "ほか%{count}曲"
       tracks_shortage: "あと%{count}曲足りない"
       open_service: "サービスで開く"
+      views:
+        heading: "表示の切り替え"
+        list: "リスト"
+        covers: "ジャケット"
+      gaps:
+        absent: "なし"
+        short: "曲が足りない"
+      sort:
+        heading: "並べ替え"
+        asc: "%{column}（昇順）"
+        desc: "%{column}（降順）"
       apply_filters: "絞り込む"
       clear_filters: "条件をすべて外す"
       menu:

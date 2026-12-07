@@ -18,15 +18,15 @@ module Admin
       end
 
       def admin_clear_filters_path(resource_config)
-        query = admin_infinite_scroll? ? {} : { scroll: 'pagination' }
+        query = { scroll: ('pagination' unless admin_infinite_scroll?), view: resource_config.list.view(params[:view]) }
 
-        admin_resources_path(resource_config.key, query)
+        admin_resources_path(resource_config.key, query.compact)
       end
 
-      def admin_infinite_scroll_next_url(pagy)
+      def admin_infinite_scroll_next_url(pagy, **changes)
         return if pagy.next.blank?
 
-        admin_current_path(page: pagy.next, scroll: 'infinite')
+        admin_current_path(page: pagy.next, scroll: 'infinite', **changes)
       end
 
       def admin_resource_actions(resource_config, record: nil)

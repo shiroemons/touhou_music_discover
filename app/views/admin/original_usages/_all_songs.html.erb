@@ -1,0 +1,23 @@
+<%# locals: (usage:) -%>
+<% usage.groups.each do |group| %>
+  <section class="adm-usage-group">
+    <h2><%= usage_type_label(group.type) %></h2>
+    <div class="adm-panel">
+      <% group.works.each do |work| %>
+        <section class="adm-usage-songs">
+          <h3>
+            <%= group.name(work) %>
+            <% if work.omitted_count.positive? %>
+              <small><%= work.duplicates_only? ? t('admin.usage.duplicates_only') : t('admin.usage.omitted', number: work.omitted_count) %></small>
+            <% end %>
+          </h3>
+          <% if work.songs.any? %>
+            <ol>
+              <%= render partial: 'song', collection: usage.arrange(work.songs), locals: { largest: usage.largest_song, with_work: false } %>
+            </ol>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+  </section>
+<% end %>

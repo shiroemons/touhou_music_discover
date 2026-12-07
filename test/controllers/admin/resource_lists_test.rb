@@ -130,6 +130,22 @@ module Admin
       assert_select '.adm-chip', text: /原曲: Followed Song/
     end
 
+    test 'narrows tracks by the work their original songs come from' do
+      both, single, other = create_catalog_album('9792000000065', tracks: 3).tracks.order(:isrc).to_a
+      songs = %w[LIST-015 LIST-016].map { create_admin_original_song(it, original_code: 'LIST-WORK') }
+      both.original_songs << songs
+      single.original_songs << songs.first
+      other.original_songs << create_admin_original_song('LIST-017')
+
+      get admin_resources_url('tracks'), params: { filters: { original: 'LIST-WORK' } }
+
+      assert_response :success
+      assert_select '[data-admin-total-count=?]', '2'
+      assert_equal([both, single].map { admin_resource_path('tracks', it) }.sort, css_select('.adm-title-link').pluck('href').sort)
+      assert_select '.adm-chip', text: /原作: Original LIST-WORK/
+      assert_select '.adm-chip a[href=?]', admin_resources_path('tracks')
+    end
+
     test 'shows how many more original songs a track has' do
       track = create_catalog_album('9792000000070').tracks.first
       track.original_songs << %w[LIST-021 LIST-022 LIST-023].map { create_admin_original_song(it, title: "Song #{it}") }
