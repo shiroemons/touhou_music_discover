@@ -240,7 +240,8 @@ module Admin
               end
               scope.where.not(id: complete_albums.select(:id))
             when *Admin::StreamingService.all.map { |service| service.key.to_s }
-              scope.where.not(id: Admin::StreamingService.find!(value).current_albums.select(:album_id))
+              # Apple Music は album_id が空の行を許す。NOT IN に NULL が混ざると、1件も当たらなくなる。
+              scope.where.not(id: Admin::StreamingService.find!(value).current_albums.where.not(album_id: nil).select(:album_id))
             else
               scope
             end

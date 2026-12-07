@@ -71,6 +71,13 @@ module Admin
       assert_equal [album], filtered('albums', not_delivered: 'spotify')
     end
 
+    test 'finds missing albums even when an Apple Music album belongs to no album' do
+      album = create_catalog_album('9793000000065', services: %i[spotify])
+      create_catalog_album('9793000000066').apple_music_album.update!(album_id: nil)
+
+      assert_includes filtered('albums', not_delivered: 'apple_music'), album
+    end
+
     test 'filters LINE MUSIC albums by replacements that can be applied' do
       replaceable, taken = %w[9793000000070 9793000000071].map { create_catalog_album(it).line_music_album }
       create_replacement_candidate(replaceable, 'line-music-unused')
