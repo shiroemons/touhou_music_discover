@@ -502,6 +502,8 @@ Spotifyはセキュリティ強化のため、HTTPのリダイレクトURIおよ
   FULL_EXPORT=1 ALGOLIA_OUTPUT_DIR=tmp/algolia/full devbox run export:for_algolia
   ```
 
+  前回の出力より後に、全曲の原曲が付いた東方のアルバムがあると、管理画面のホームに、対象のJANコードを入れたコマンドが出ます（対象が200枚を超えるときは`FULL_EXPORT=1`）。コピーして手元で実行し、終わったら「出力済みにする」を押してください。押すまでは出力待ちとして残ります。記録はRedisに保存します。
+
   管理画面からLINE MUSICアルバムの置換を実行した場合は、DBトランザクションの完了後に対象アルバム1件分の `touhou_music_line_music_for_algolia.json` を自動出力します。出力先は `ALGOLIA_OUTPUT_DIR`（未指定時は `tmp/algolia`）です。出力に失敗してもアルバム置換自体は維持され、管理画面の結果に警告を表示します。
 
 - 東方同人音楽流通 東方サブスクランダム選曲アプリ用JSON出力
