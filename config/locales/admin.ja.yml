@@ -589,12 +589,65 @@ ja:
       change_touhou_flag:
         label: "東方フラグを変更"
         description: "原曲紐づけ済みの楽曲だけを対象に東方フラグを再判定します。未紐づけの楽曲は変更しません。"
+      export_missing_original_songs_tracks:
+        description: "原曲が未設定の楽曲の一覧を、TSVファイルに書き出します。"
+      fetch_spotify_album:
+        description: "Spotifyの2000年以降の東方アルバムをすべて検索し、足りないアルバムと楽曲を追加します。"
+      fetch_missing_spotify_album_by_apple_music_jan:
+        description: "Apple Musicに登録済みでSpotifyにないアルバムを、JANコードで検索して追加します。"
+      update_spotify_album:
+        description: "保存済みのすべてのSpotifyアルバムを再取得し、保存済みの内容を上書きします。"
+      update_spotify_track:
+        description: "保存済みのすべてのSpotify楽曲を再取得し、保存済みの内容を上書きします。"
+      fetch_spotify_audio_features:
+        description: "保存済みのすべてのSpotify楽曲のオーディオ特性を取得し、保存済みの内容を上書きします。"
+      fetch_apple_music_album:
+        description: "登録済みのApple Musicアーティストの全アルバムを取得し、保存済みの内容を上書きします。"
+      fetch_apple_music_various_artists_album:
+        description: "あらかじめ決めたApple Musicのオムニバスアルバムだけを取得し、未登録のものを追加します。"
+      update_apple_music_album:
+        description: "保存済みのすべてのApple Musicアルバムを再取得し、保存済みの内容を上書きします。"
+      fetch_apple_music_track:
+        description: "楽曲数が揃っていないApple Musicアルバムの楽曲を取得します。保存済みの楽曲は上書きします。"
+      fetch_apple_music_track_by_isrc:
+        description: "Apple Musicの楽曲がまだない楽曲だけをISRCで検索し、アルバムごと取得します。"
+      update_apple_music_track:
+        description: "保存済みのすべてのApple Music楽曲を再取得し、保存済みの内容を上書きします。"
+      fetch_line_music_album:
+        description: "LINE MUSICのアルバムがまだないアルバムを検索して追加します。保存済みのものは変えません。"
+      update_line_music_album:
+        description: "保存済みのすべてのLINE MUSICアルバムを再取得し、保存済みの内容を上書きします。"
+      process_line_music_jan_to_album_ids:
+        description: "JANとLINE MUSICのIDの対応表をもとに、アルバムを登録または更新します。"
+      fetch_line_music_track:
+        description: "曲数が揃っていないLINE MUSICアルバムの楽曲を取得します。先に件数を確かめるなら「LINE MUSIC未取得楽曲だけ取得」を使います。"
+      update_line_music_track:
+        description: "保存済みのすべてのLINE MUSIC楽曲を再取得し、保存済みの内容を上書きします。"
+      fetch_ytmusic_album:
+        description: "YouTube Musicのアルバムがまだないアルバムを検索して追加します。保存済みのものは変えません。"
+      process_ytmusic_jan_to_album_browse_ids:
+        description: "JANとYouTube Musicのbrowse IDの対応表から、まだ登録していないアルバムを追加します。"
+      update_ytmusic_album_track:
+        description: "保存済みのすべてのYouTube Musicアルバムと楽曲を再取得し、保存済みの内容を上書きします。"
+      update_ytmusic_album_payload:
+        description: "このYouTube Musicアルバムを再取得し、保存済みの内容を上書きします。"
+      update_all_ytmusic_album_payloads:
+        description: "保存済みのすべてのYouTube Musicアルバムを再取得し、保存済みの内容を上書きします。"
+      fetch_ytmusic_distribution_dates:
+        description: "配信日が未確定のYouTube Musicアルバムだけを対象に、動画情報から配信日を算出します。"
+      fetch_ytmusic_album_distribution_date:
+        description: "このYouTube Musicアルバムの配信日を、まだ取得していない動画情報から算出します。"
+      fetch_ytmusic_track:
+        description: "曲数が揃っていないYouTube Musicアルバムの楽曲を追加します。先に件数を確かめるなら「YouTube Music未取得楽曲だけ取得」を使います。"
       set_circles:
         label: "サークルを設定"
+        description: "サークルが未設定のアルバムだけを対象に、配信サービスのアーティスト名からサークルを設定します。"
       bulk_retrieval:
         label: "一括取得"
+        description: "Spotify・Apple Music・YouTube Music・LINE MUSICの未取得分を順に取得し、最後にサークルを設定します。"
       fetch_apple_music_album_by_id:
         label: "Apple MusicアルバムIDから取得"
+        description: "入力したApple MusicのアルバムIDのアルバム1枚を取得し、楽曲もあわせて保存します。"
       fetch_missing_spotify_tracks:
         label: "Spotify未取得楽曲だけ取得"
         description: "Spotifyアルバムが取得済みで、楽曲だけ不足しているアルバムを対象にSpotify楽曲を取得します。"
@@ -700,6 +753,7 @@ ja:
         no_targets: "取得対象はありません。"
       import_tracks_with_original_songs:
         label: "原曲紐づけTSVをインポート"
+        description: "TSVにある楽曲の原曲を、原曲の列の内容に置き換えます。列が空の楽曲は変えません。"
       auto_assign_original_songs:
         label: "一致するアルバムから原曲を自動紐づけ"
         description: "同じアルバム名・サークルで、全曲を曲名またはISRCと位置で確認できる既存アルバムから、確認後に未設定の原曲紐づけだけを移行します。既存の紐づけは変更しません。"

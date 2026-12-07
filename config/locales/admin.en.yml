@@ -530,12 +530,65 @@ en:
       change_touhou_flag:
         label: "Update Touhou flags"
         description: "Recalculates Touhou flags only for tracks with original-song links. Unlinked tracks are not changed."
+      export_missing_original_songs_tracks:
+        description: "Exports tracks that have no original songs assigned to a TSV file."
+      fetch_spotify_album:
+        description: "Searches every Touhou album on Spotify since 2000 and adds albums and tracks that are missing."
+      fetch_missing_spotify_album_by_apple_music_jan:
+        description: "Searches Spotify by JAN code for albums that are on Apple Music but not yet on Spotify, and adds them."
+      update_spotify_album:
+        description: "Re-fetches every saved Spotify album and overwrites the stored content."
+      update_spotify_track:
+        description: "Re-fetches every saved Spotify track and overwrites the stored content."
+      fetch_spotify_audio_features:
+        description: "Fetches audio features for every saved Spotify track and overwrites the stored content."
+      fetch_apple_music_album:
+        description: "Fetches all albums of every registered Apple Music artist and overwrites the stored content."
+      fetch_apple_music_various_artists_album:
+        description: "Fetches only a fixed list of Apple Music various-artists albums and adds those not yet saved."
+      update_apple_music_album:
+        description: "Re-fetches every saved Apple Music album and overwrites the stored content."
+      fetch_apple_music_track:
+        description: "Fetches tracks of Apple Music albums with incomplete track counts. Saved tracks are overwritten."
+      fetch_apple_music_track_by_isrc:
+        description: "Searches Apple Music by ISRC only for tracks with no Apple Music track yet, and fetches whole albums."
+      update_apple_music_track:
+        description: "Re-fetches every saved Apple Music track and overwrites the stored content."
+      fetch_line_music_album:
+        description: "Searches LINE MUSIC for albums that do not have one yet and adds them. Saved albums are left as is."
+      update_line_music_album:
+        description: "Re-fetches every saved LINE MUSIC album and overwrites the stored content."
+      process_line_music_jan_to_album_ids:
+        description: "Registers or updates albums from the JAN to LINE MUSIC album ID table."
+      fetch_line_music_track:
+        description: "Fetches tracks of LINE MUSIC albums with incomplete track counts. To check the count first, use the missing-tracks-only action."
+      update_line_music_track:
+        description: "Re-fetches every saved LINE MUSIC track and overwrites the stored content."
+      fetch_ytmusic_album:
+        description: "Searches YouTube Music for albums that do not have one yet and adds them. Saved albums are left as is."
+      process_ytmusic_jan_to_album_browse_ids:
+        description: "Adds albums not yet registered, using the JAN to YouTube Music browse ID table."
+      update_ytmusic_album_track:
+        description: "Re-fetches every saved YouTube Music album and track and overwrites the stored content."
+      update_ytmusic_album_payload:
+        description: "Re-fetches this YouTube Music album and overwrites the stored content."
+      update_all_ytmusic_album_payloads:
+        description: "Re-fetches every saved YouTube Music album and overwrites the stored content."
+      fetch_ytmusic_distribution_dates:
+        description: "Calculates distribution dates from video data, only for YouTube Music albums that have none yet."
+      fetch_ytmusic_album_distribution_date:
+        description: "Calculates the distribution date of this YouTube Music album from video data not yet fetched."
+      fetch_ytmusic_track:
+        description: "Adds tracks of YouTube Music albums with incomplete track counts. To check the count first, use the missing-tracks-only action."
       set_circles:
         label: "Assign circles"
+        description: "Sets circles from streaming artist names, only for albums that have no circle yet."
       bulk_retrieval:
         label: "Bulk retrieval"
+        description: "Fetches missing data from Spotify, Apple Music, YouTube Music and LINE MUSIC in order, then sets circles."
       fetch_apple_music_album_by_id:
         label: "Fetch by Apple Music album ID"
+        description: "Fetches the one Apple Music album for the entered ID and saves its tracks too."
       fetch_missing_spotify_tracks:
         label: "Fetch missing Spotify tracks"
         description: "Fetches Spotify tracks from albums that have a Spotify album but are missing tracks."
@@ -641,6 +694,7 @@ en:
         no_targets: "There are no tracks to fetch."
       import_tracks_with_original_songs:
         label: "Import original-song links TSV"
+        description: "Replaces the original songs of the tracks in the TSV file with its original songs column. Tracks with an empty column are left as is."
       auto_assign_original_songs:
         label: "Auto-link originals from matching albums"
         description: "After review, copies missing original-song links from an existing album only when album name and circle match and every track is verified by title or ISRC at the same position. Existing links are unchanged."

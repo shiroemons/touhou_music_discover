@@ -51,6 +51,16 @@ module Admin
       ], dangerous_actions.uniq.sort
     end
 
+    test 'explains every action in each language' do
+      I18n.available_locales.intersection(%i[ja en]).each do |locale|
+        I18n.with_locale(locale) do
+          undescribed = Resource.all.flat_map(&:actions).uniq(&:key).select { it.description == I18n.t('admin.actions.default_description') }
+
+          assert_empty undescribed.map(&:key), locale
+        end
+      end
+    end
+
     test 'runs touhou flag action through custom admin implementation' do
       album = Album.create!(jan_code: '4777777777777')
       track = Track.create!(album:, isrc: 'JPABC260601')
