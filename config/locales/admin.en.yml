@@ -76,8 +76,8 @@ en:
         around: "~%{date}"
         timing:
           ahead: "forecast · %{number} days"
-          due: "forecast · any day"
-          overdue: "later than expected"
+          due: "any day now"
+          overdue: "overdue"
         range: "%{from}–%{to}"
         reason: "The next release is expected around %{date} (%{from} at the earliest, %{to} at the latest), based on the last %{count} intervals."
       waves:

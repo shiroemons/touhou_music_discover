@@ -183,8 +183,8 @@ module Admin
 
       {
         10 => ['次の予測 3/27 ごろ', '予測 · あと80日'],
-        90 => ['次の新譜はそろそろの時期', '予測 · そろそろの時期'],
-        91 => %w[次の新譜は予測より遅れています 予測より遅れています]
+        90 => %w[次の新譜はそろそろの時期 そろそろの時期],
+        91 => %w[次の新譜は予測より遅れています 予測より遅れ]
       }.each do |days, (status, timing)|
         travel_to(release_dates.last.in_time_zone('Asia/Tokyo') + days.days + 12.hours) { get admin_root_url }
 

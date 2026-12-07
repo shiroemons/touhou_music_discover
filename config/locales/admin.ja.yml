@@ -76,8 +76,8 @@ ja:
         around: "%{date} ごろ"
         timing:
           ahead: "予測 · あと%{number}日"
-          due: "予測 · そろそろの時期"
-          overdue: "予測より遅れています"
+          due: "そろそろの時期"
+          overdue: "予測より遅れ"
         range: "%{from}〜%{to}"
         reason: "次の追加配信は %{date} ごろの予測です（早ければ %{from}、遅ければ %{to}）。直近%{count}回の間隔から計算しています。"
       waves:
