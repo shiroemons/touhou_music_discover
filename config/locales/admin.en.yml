@@ -246,6 +246,7 @@ en:
       create_success: "Relation added."
       destroy_success: "Relation removed."
       blank_query: "Enter a related record to add"
+      ambiguous_query: "Nothing was added because %{count} records match \"%{query}\". Enter a code or the exact name."
       record_not_found: "Related record was not found: %{message}"
       meta:
         original: "Original: %{title}"

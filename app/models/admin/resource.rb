@@ -28,7 +28,7 @@ module Admin
 
     attr_accessor :key, :model_class_name, :index_attributes, :detail_attributes, :form_attributes,
                   :search_attributes, :search_scope, :filter_definitions, :includes, :hidden_relations,
-                  :default_order, :action_class_names, :readonly_attributes
+                  :default_order, :action_class_names, :readonly_attributes, :identifier_attributes
     attr_writer :sortable_attributes
 
     delegate :count, :primary_key, to: :model_class
@@ -147,10 +147,14 @@ module Admin
       def associated_search(scope, query, associations:, columns:)
         return scope if query.blank?
 
-        pattern = "%#{scope.klass.sanitize_sql_like(query)}%"
-        searched_scope = associations.present? ? scope.left_joins(*associations) : scope
+        model_class = scope.klass
+        # 一覧のスコープに直接 JOIN すると、サークルや配信データが複数あるレコードが行数分だけ重複する。
+        matching_ids = model_class
+                       .unscoped
+                       .left_joins(*associations)
+                       .where(associated_search_clause(model_class.connection, columns), query: "%#{model_class.sanitize_sql_like(query)}%")
 
-        searched_scope.where(associated_search_clause(scope.klass.connection, columns), query: pattern)
+        scope.where(model_class.primary_key => matching_ids.select(model_class.primary_key))
       end
 
       private
@@ -512,6 +516,7 @@ module Admin
           new(
             key: 'albums',
             model_class_name: 'Album',
+            identifier_attributes: %i[jan_code],
             index_attributes: %i[ytmusic_album_distributed_on jan_code circle_name spotify_album_name apple_music_album_name ytmusic_album_name line_music_album_name is_touhou],
             detail_attributes: %i[id ytmusic_album_distributed_on jan_code is_touhou title_source_override display_title_source created_at updated_at],
             form_attributes: %i[jan_code is_touhou title_source_override],
@@ -564,6 +569,7 @@ module Admin
           new(
             key: 'tracks',
             model_class_name: 'Track',
+            identifier_attributes: %i[isrc],
             index_attributes: %i[ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count],
             detail_attributes: %i[id ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count created_at updated_at],
             form_attributes: %i[jan_code isrc is_touhou],
@@ -577,6 +583,7 @@ module Admin
           new(
             key: 'circles',
             model_class_name: 'Circle',
+            identifier_attributes: %i[name],
             index_attributes: %i[name albums_count created_at],
             form_attributes: %i[name],
             search_attributes: %i[name]
@@ -591,6 +598,7 @@ module Admin
           new(
             key: 'original_songs',
             model_class_name: 'OriginalSong',
+            identifier_attributes: %i[code title],
             index_attributes: %i[code original_code title composer track_number is_duplicate],
             form_attributes: %i[code original_code title composer track_number is_duplicate],
             search_attributes: %i[code original_code title composer],
@@ -978,6 +986,14 @@ module Admin
       pattern = "%#{model_class.sanitize_sql_like(query)}%"
       conditions = search_attributes.index_with { pattern }
       scope.where(search_where_clause, conditions)
+    end
+
+    # コードや正式名との完全一致。部分一致の検索では1件に決まらないときに使う。
+    def exact_match(scope, query)
+      value = query.to_s.strip
+      return scope.none if value.blank? || identifier_attributes.blank?
+
+      identifier_attributes.map { |attribute| scope.where(attribute => value) }.reduce(:or)
     end
 
     def filter(scope, params, filters: self.filters)

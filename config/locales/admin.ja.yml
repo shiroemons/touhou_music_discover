@@ -290,6 +290,7 @@ ja:
       create_success: "関連を追加しました。"
       destroy_success: "関連を解除しました。"
       blank_query: "追加する関連レコードを入力してください"
+      ambiguous_query: "「%{query}」に一致するものが%{count}件あるため、追加しませんでした。コードか正式名を入力してください。"
       record_not_found: "関連レコードが見つかりません: %{message}"
       meta:
         original: "原作: %{title}"

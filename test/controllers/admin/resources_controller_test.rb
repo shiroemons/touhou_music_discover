@@ -484,6 +484,41 @@ module Admin
       assert_redirected_to admin_resource_path('albums', album)
     end
 
+    test 'does not add a relation when the query matches several records' do
+      album = Album.create!(jan_code: '9777777777775')
+      Circle.create!(name: 'Ambiguous Circle East')
+      Circle.create!(name: 'Ambiguous Circle West')
+
+      assert_no_difference('CirclesAlbum.count') do
+        post admin_resource_relation_url('albums', album, 'circles'), params: { related_query: 'Ambiguous Circle' }
+      end
+      assert_redirected_to admin_resource_path('albums', album)
+      assert_match(/2件/, flash[:alert])
+    end
+
+    test 'adds the exact match when other records partially match' do
+      album = Album.create!(jan_code: '9777777777776')
+      circle = Circle.create!(name: 'Exact Circle')
+      Circle.create!(name: 'Exact Circle Extended')
+
+      assert_difference('album.circles.count', 1) do
+        post admin_resource_relation_url('albums', album, 'circles'), params: { related_query: circle.name }
+      end
+      assert_equal [circle], album.circles.reload.to_a
+    end
+
+    test 'lists a record once when it has several matching associations' do
+      album = Album.create!(jan_code: '9777777777773')
+      %w[East West].each { |name| album.circles << Circle.create!(name: "Duplicated Row Circle #{name}") }
+      SpotifyAlbum.create!(album:, spotify_id: 'spotify-duplicated-row', album_type: 'album', name: 'Duplicated Row Album', label: Album::TOUHOU_MUSIC_LABEL, total_tracks: 1)
+
+      %w[albums spotify_albums].each do |resource|
+        get admin_resources_url(resource), params: { q: '9777777777773' }
+
+        assert_select 'tbody tr.admin-clickable-row', count: 1
+      end
+    end
+
     test 'hides join relation and shows original title on original song relation' do
       album = Album.create!(jan_code: '9777777777778')
       track = Track.create!(album:, isrc: 'JPABC260005')
