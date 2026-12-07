@@ -52,7 +52,10 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 /* 無限スクロールの状態表示（文言は JS が入れる） */
 .adm-loadmore { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: var(--adm-ink-3); font-size: 12px; }
 
-@media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
+@media (max-width: 1279px) {
+  .adm-table [data-hide="md"] { display: none; }
+  .adm-col-lg { inline-size: 192px; }
+}
 @media (max-width: 759px) {
   .adm-table [data-hide="sm"] { display: none; }
   .adm-page-head:has(+ .adm-toolbar) .adm-page-actions { inline-size: auto; margin-inline-start: auto; }

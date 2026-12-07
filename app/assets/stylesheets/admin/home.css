@@ -85,7 +85,7 @@
 .adm-wave-link--rem:hover > .adm-hit { fill: var(--adm-accent-soft); }
 .adm-wave-link:focus-visible { outline: none; }
 .adm-wave-link:focus-visible > .adm-hit { stroke: var(--adm-accent); stroke-width: 2; }
-.adm-quiet { stroke: var(--adm-line-2); stroke-width: 1; stroke-dasharray: 2 4; }
+.adm-quiet { pointer-events: none; stroke: var(--adm-line-2); stroke-width: 1; stroke-dasharray: 2 4; }
 .adm-gap { stroke: var(--adm-ink-3); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
 .adm-forecast { fill: var(--adm-canvas); stroke: var(--adm-ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
 .adm-forecast-date { fill: var(--adm-ink); font: 800 17px var(--adm-font); text-anchor: middle; }
