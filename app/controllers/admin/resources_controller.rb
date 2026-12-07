@@ -51,7 +51,7 @@ module Admin
       redirect_to admin_resources_path(@resource_config.key), notice: "#{@resource_config.label}を削除しました。"
     rescue ActiveRecord::InvalidForeignKey, ActiveRecord::DeleteRestrictionError => e
       logger.warn("#{@resource_config.key} #{@record.id}: #{e.message}")
-      redirect_to admin_resource_path(@resource_config.key, @record), alert: t('admin.record.deletion_refused')
+      redirect_to admin_resource_path(@resource_config.key, @record), alert: t("admin.record.deletion_refused.#{e.class.name.demodulize.underscore}")
     end
 
     private

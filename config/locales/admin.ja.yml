@@ -363,12 +363,17 @@ ja:
       destroy: "削除しますか？"
       destroy_with_target: "%{resource}「%{record}」を削除します。%{impact}削除後は元に戻せません。続行しますか？"
       deletion_impact:
-        album: "中の%{tracks}曲と、その配信データや原曲の設定も消えます。"
-        track: "各サービスの配信データ%{deliveries}件と、付けた原曲の設定%{assignments}件も消えます。"
-        streaming_album: "このサービスの曲のデータ%{tracks}件も消えます。"
-        circle: "%{albums}枚のアルバムからこのサークルが外れます。"
-        original: "中の原曲%{songs}曲と、曲に付けた原曲の設定%{assignments}件も消えます。"
-        original_song: "%{assignments}曲からこの原曲が外れます。"
+        circle: "%{number}枚のアルバムからこのサークルが外れます。"
+        original_song: "%{number}曲からこの原曲が外れます。"
+        deleted: "%{items}も消えます。"
+        separator: "と、"
+        items:
+          tracks: "中の%{number}曲と、その配信データや原曲の設定"
+          deliveries: "各サービスの配信データ%{number}件"
+          original_songs: "付けた原曲の設定%{number}件"
+          songs: "中の原曲%{number}曲"
+          assignments: "曲に付けた原曲の設定%{number}件"
+          streaming_tracks: "このサービスの曲のデータ%{number}件"
     original_song_assignments:
       title: "原曲付け"
       album_mode: "1枚ずつ"
@@ -501,7 +506,9 @@ ja:
       danger_heading: "削除"
       danger_description: "この操作は元に戻せません。"
       danger_impact: "削除すると、%{impact}"
-      deletion_refused: "差し替えの履歴など、残しておくデータがあるため削除できません。"
+      deletion_refused:
+        delete_restriction_error: "差し替えの履歴など、残しておくデータがあるため削除できません。"
+        invalid_foreign_key: "ほかのデータから使われているため削除できません。同じアルバムに配信アルバムが2枚以上ないか、各サービスの一覧を JAN で検索して確かめてください。"
       assign_one_by_one: "使わずに1枚ずつ付ける"
     attributes:
       common:

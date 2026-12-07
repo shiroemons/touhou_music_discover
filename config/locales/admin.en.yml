@@ -359,12 +359,17 @@ en:
       destroy: "Delete this record?"
       destroy_with_target: "Delete %{resource} \"%{record}\"? %{impact}This cannot be undone."
       deletion_impact:
-        album: "Its tracks (%{tracks}), their streaming data and original songs are also deleted. "
-        track: "Its streaming data (%{deliveries}) and original song assignments (%{assignments}) are also deleted. "
-        streaming_album: "Its tracks on this service (%{tracks}) are also deleted. "
-        circle: "It is removed from its albums (%{albums}). "
-        original: "Its songs (%{songs}) and their track assignments (%{assignments}) are also deleted. "
-        original_song: "It is removed from its tracks (%{assignments}). "
+        circle: "It is removed from its albums (%{number}). "
+        original_song: "It is removed from its tracks (%{number}). "
+        deleted: "This also deletes %{items}. "
+        separator: " and "
+        items:
+          tracks: "its tracks (%{number}) with their streaming data and original songs"
+          deliveries: "its streaming data (%{number})"
+          original_songs: "its original song assignments (%{number})"
+          songs: "its songs (%{number})"
+          assignments: "their track assignments (%{number})"
+          streaming_tracks: "its tracks on this service (%{number})"
     original_song_assignments:
       title: "Assign original songs"
       album_mode: "One album at a time"
@@ -497,7 +502,9 @@ en:
       danger_heading: "Delete"
       danger_description: "This cannot be undone."
       danger_impact: "%{impact}"
-      deletion_refused: "Could not delete it because other data, such as a replacement history, must be kept."
+      deletion_refused:
+        delete_restriction_error: "Could not delete it because other data, such as a replacement history, must be kept."
+        invalid_foreign_key: "Could not delete it because other data still uses it. Search each service by JAN code for more than one album."
       assign_one_by_one: "Assign one album at a time instead"
     attributes:
       common:

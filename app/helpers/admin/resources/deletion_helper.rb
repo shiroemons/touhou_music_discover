@@ -5,23 +5,34 @@ module Admin
     module DeletionHelper
       # 一緒に消えるもののうち、付け直すのに手間がかかるものを伝える。
       def admin_deletion_impact(record)
-        key, counts = admin_deletion_counts(record)
-        return if key.nil? || counts.values.sum.zero?
-
-        t("admin.confirm.deletion_impact.#{key}", **counts.transform_values { number_with_delimiter(it) })
+        case record
+        when Circle then admin_detached_text(:circle, record.circles_albums.count)
+        when OriginalSong then admin_detached_text(:original_song, record.tracks_original_songs.count)
+        else admin_deleted_text(admin_deleted_counts(record))
+        end
       end
 
       private
 
-      def admin_deletion_counts(record)
+      def admin_detached_text(key, number)
+        t("admin.confirm.deletion_impact.#{key}", number: number_with_delimiter(number)) if number.positive?
+      end
+
+      def admin_deleted_text(counts)
+        items = counts.select { |_, number| number.positive? }.map do |name, number|
+          t("admin.confirm.deletion_impact.items.#{name}", number: number_with_delimiter(number))
+        end
+        t('admin.confirm.deletion_impact.deleted', items: items.join(t('admin.confirm.deletion_impact.separator'))) if items.any?
+      end
+
+      def admin_deleted_counts(record)
         case record
-        when Album then [:album, { tracks: record.tracks.count }]
-        when Track then [:track, { deliveries: admin_track_deliveries_count(record), assignments: record.tracks_original_songs.count }]
-        when Circle then [:circle, { albums: record.circles_albums.count }]
-        when Original then [:original, { songs: record.original_songs.count, assignments: record.song_assignments.count }]
-        when OriginalSong then [:original_song, { assignments: record.tracks_original_songs.count }]
+        when Album then { tracks: record.tracks.count }
+        when Track then { deliveries: admin_track_deliveries_count(record), original_songs: record.tracks_original_songs.count }
+        when Original then { songs: record.original_songs.count, assignments: record.song_assignments.count }
         when *StreamingService.all.map(&:album_class)
-          [:streaming_album, { tracks: record.public_send(StreamingService.for_model(record.class).track_association).count }]
+          { streaming_tracks: record.public_send(StreamingService.for_model(record.class).track_association).count }
+        else {}
         end
       end
 

@@ -73,15 +73,17 @@ module Admin
     test 'tells what else disappears before a record is deleted' do
       album = create_catalog_album('9794000000020', tracks: 2, circle: 'Deleted Circle', name: 'Deleted Album')
       song = create_admin_original_song('FORM-021', original_code: 'DELETED')
-      album.tracks.each { it.original_songs << song }
+      assigned, unassigned = album.tracks.to_a
+      assigned.original_songs << song
 
       {
         album => '中の2曲と、その配信データや原曲の設定も消えます。',
-        album.tracks.first => '各サービスの配信データ4件と、付けた原曲の設定1件も消えます。',
+        assigned => '各サービスの配信データ4件と、付けた原曲の設定1件も消えます。',
+        unassigned => '各サービスの配信データ4件も消えます。',
         album.spotify_album => 'このサービスの曲のデータ2件も消えます。',
         album.circles.sole => '1枚のアルバムからこのサークルが外れます。',
-        song => '2曲からこの原曲が外れます。',
-        song.original => '中の原曲1曲と、曲に付けた原曲の設定2件も消えます。',
+        song => '1曲からこの原曲が外れます。',
+        song.original => '中の原曲1曲と、曲に付けた原曲の設定1件も消えます。',
         Circle.create!(name: 'Unused Circle') => ''
       }.each do |record, impact|
         get admin_edit_resource_url(record.model_name.plural, record)
@@ -104,6 +106,16 @@ module Admin
 
       assert_redirected_to admin_resource_url('albums', album)
       assert_equal '差し替えの履歴など、残しておくデータがあるため削除できません。', flash[:alert]
+    end
+
+    test 'tells where to look when an album has two albums on one service' do
+      album = create_catalog_album('9794000000040')
+      create_catalog_album('9794000000041').apple_music_album.update!(album:)
+
+      assert_no_difference(['Album.count', 'Track.count', 'AppleMusicAlbum.count']) { delete admin_resource_url('albums', album) }
+
+      assert_redirected_to admin_resource_url('albums', album)
+      assert_match(/各サービスの一覧を JAN で検索/, flash[:alert])
     end
 
     test 'offers only the values that can be saved' do
