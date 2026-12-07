@@ -7,7 +7,7 @@
 .adm-page--narrow { max-inline-size: 768px; margin-inline: auto; word-break: auto-phrase; }
 .adm-page--narrow .adm-home > * { margin: 0; }
 .adm-page--narrow .adm-page-actions { min-inline-size: 0; font-size: 13px; }
-.adm-page--narrow .adm-alert > .adm-progress-bar { margin-block: 4px; background: var(--adm-surface); }
+.adm-page--narrow .adm-alert > .adm-progress-bar { max-inline-size: 960px; margin-block: 4px; background: var(--adm-surface); }
 .adm-account { min-inline-size: 0; overflow: hidden; color: var(--adm-ink-2); text-overflow: ellipsis; white-space: nowrap; }
 /* 青は次に押す 1 つだけに使うので、いつでもある移動とログアウトは文字の色で置く */
 .adm-btn--quiet { padding-inline: 8px; border-color: transparent; background: none; color: var(--adm-ink-2); }
@@ -32,6 +32,25 @@
 .adm-upd--tool { grid-template-columns: minmax(0, 1fr) 88px; }
 .adm-upd--tool:first-child { border-block-start: 0; }
 
+/* 広い画面では、5 つの種別を 1 段のカードにする。行のまま伸ばすと、名前と右端のボタンが離れる。
+   下の 2 つも同じ 5 列に置いて、カードの幅をそろえる。ログイン前は、ボタン 1 つの案内なので中央の 1 列のままにする。
+   4 段目の高さを決めておくのは、更新中にボタンが消えても、カードの高さが変わらないようにするため。 */
+@media (min-width: 1648px) {
+  .adm-page--narrow:has(.adm-upds) { max-inline-size: none; }
+  .adm-upds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 4px 16px 16px; }
+  /* 2 つしかない段を枠で囲むと、空いた 3 列のほうが目立つ。枠の太さと余白は残して、上のカードと縦の線をそろえる */
+  .adm-upds.adm-panel { padding-block: 0; border-color: transparent; background: none; }
+  .adm-upds > .adm-upd {
+    grid-template: auto auto minmax(20px, auto) 40px / minmax(0, 1fr); align-items: start; gap: 4px;
+    padding: 12px 16px 16px; border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-canvas);
+  }
+  .adm-upds .adm-upd-meta { text-align: start; }
+  .adm-upds .adm-upd-count { grid-area: 2 / 1; }
+  .adm-upds .adm-upd-record { grid-area: 3 / 1; }
+  .adm-upds > .adm-upd--tool { background: var(--adm-surface); }
+  .adm-upds .adm-upd--tool > .adm-upd-name { grid-row: 1 / span 3; }
+  .adm-upds .adm-upd > .adm-btn, .adm-upds .adm-upd > form > .adm-btn { grid-area: 4 / 1; place-self: end start; }
+}
 @media (min-width: 992px) { .adm-top--single { padding-inline-end: 24px; } }
 @media (max-width: 759px) {
   .adm-upd { grid-template-columns: minmax(0, 1fr) 88px; gap: 2px 12px; }
