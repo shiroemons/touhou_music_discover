@@ -768,6 +768,7 @@ module Admin
             filter_definitions: [track_status_filter.call(:apple_music_tracks), touhou_filter.call],
             includes: [:apple_music_tracks, { album: album_preview_includes }],
             action_class_names: %w[
+              FetchMissingAppleMusicAlbumsByIsrc
               FetchAppleMusicAlbumById
               FetchAppleMusicVariousArtistsAlbum
               FetchAppleMusicAlbum
@@ -802,7 +803,7 @@ module Admin
               :apple_music_album,
               { track: track_preview_includes }
             ],
-            action_class_names: %w[FetchMissingAppleMusicTracks FetchAppleMusicTrack UpdateAppleMusicTrack]
+            action_class_names: %w[FetchAppleMusicTrack UpdateAppleMusicTrack]
           ),
           new(
             key: 'line_music_albums',

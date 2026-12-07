@@ -134,7 +134,7 @@ module Admin
       end
 
       with_singleton_method(AppleMusicClient::Track, :fetch_tracks_by_isrc, fetch_by_isrc) do
-        result = Admin::Resource.find!('apple_music_tracks').action_for!('fetch_missing_apple_music_tracks').run
+        result = Admin::Resource.find!('apple_music_albums').action_for!('fetch_missing_apple_music_albums_by_isrc').run
 
         assert_predicate result, :success?
       end

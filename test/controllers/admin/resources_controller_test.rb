@@ -1533,7 +1533,7 @@ module Admin
 
         assert_response :success
         assert_select '.admin-action-target-summary strong', count_text
-        assert_select '.admin-action-target-summary p', /だけを対象/
+        assert_select '.admin-action-target-summary p', /だけを/
         assert_select 'button[type=submit]', text: run_label
         assert_select '.admin-action-notice', /#{Regexp.escape(count_text)}/
       end
@@ -1595,7 +1595,7 @@ module Admin
     def missing_action_preview_specs
       [
         ['spotify_tracks', 'fetch_missing_spotify_tracks', '1アルバム', '1アルバムの楽曲を取得'],
-        ['apple_music_tracks', 'fetch_missing_apple_music_tracks', '1曲', '1曲のApple Music楽曲を取得'],
+        ['apple_music_albums', 'fetch_missing_apple_music_albums_by_isrc', '1曲', '1曲の ISRC で探す'],
         ['line_music_tracks', 'fetch_missing_line_music_tracks', '1アルバム', '1アルバムの楽曲を取得'],
         ['ytmusic_tracks', 'fetch_missing_ytmusic_tracks', '1アルバム', '1アルバムの楽曲を取得']
       ]

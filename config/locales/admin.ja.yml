@@ -698,8 +698,8 @@ ja:
         hint: "保存済みの全アルバムを、今の配信内容で上書きします"
         description: "保存済みのすべてのApple Musicアルバムを再取得し、保存済みの内容を上書きします。"
       fetch_apple_music_track:
-        name: "曲数が合わないアルバムの曲を取得"
-        hint: "全アルバムの曲数を確かめ、そろっていない分を取得します"
+        name: "足りない曲を取得"
+        hint: "曲数がそろっていないアルバムだけ、曲を取り直して足します"
         description: "楽曲数が揃っていないApple Musicアルバムの楽曲を取得します。保存済みの楽曲は上書きします。"
       update_apple_music_track:
         name: "全曲を取り直す"
@@ -779,16 +779,16 @@ ja:
         target_count: "%{count}アルバム"
         target_description: "Spotifyアルバムが取得済みで、楽曲が未取得のアルバムだけを対象にします。"
         no_targets: "取得対象のアルバムはありません。"
-      fetch_missing_apple_music_tracks:
-        name: "足りない曲を取得"
-        hint: "まだない曲だけ。対象の曲数を見てから実行できます"
-        description: "Apple Music楽曲が未取得の既存楽曲を対象に、ISRCからApple Music楽曲を取得します。"
-        run_label: "%{count}曲のApple Music楽曲を取得"
-        confirmation: "Apple Music楽曲が未取得の%{count}曲を取得します。"
-        target_label: "取得対象楽曲"
+      fetch_missing_apple_music_albums_by_isrc:
+        name: "足りないアルバムを探す"
+        hint: "Apple Music にない曲のISRCで探し、アルバムごと足します"
+        description: "Apple Music にまだない曲の ISRC でアルバムを探し、見つかったアルバムと曲を登録します。"
+        run_label: "%{count}曲の ISRC で探す"
+        confirmation: "Apple Music にない%{count}曲の ISRC でアルバムを探します。"
+        target_label: "検索に使う曲"
         target_count: "%{count}曲"
-        target_description: "Apple Music楽曲が未取得の既存楽曲だけを対象にします。"
-        no_targets: "取得対象の楽曲はありません。"
+        target_description: "Apple Music にまだない曲だけを使います。登録済みのアルバムに足りない曲は、楽曲一覧の「足りない曲を取得」を使います。"
+        no_targets: "Apple Music にない曲はありません。"
       fetch_missing_line_music_tracks:
         name: "足りない曲を取得"
         hint: "まだない曲だけ。対象の枚数を見てから実行できます"

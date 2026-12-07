@@ -679,8 +679,8 @@ en:
         hint: "Overwrites every saved album with the current content"
         description: "Re-fetches every saved Apple Music album and overwrites the stored content."
       fetch_apple_music_track:
-        name: "Fetch tracks of incomplete albums"
-        hint: "Checks the track count of every album and fetches the incomplete ones"
+        name: "Fetch missing tracks"
+        hint: "Fetches the tracks again only for albums with missing tracks"
         description: "Fetches tracks of Apple Music albums with incomplete track counts. Saved tracks are overwritten."
       update_apple_music_track:
         name: "Re-fetch all tracks"
@@ -760,16 +760,16 @@ en:
         target_count: "%{count} albums"
         target_description: "Only albums with a Spotify album and missing tracks are included."
         no_targets: "There are no Spotify album targets to fetch."
-      fetch_missing_apple_music_tracks:
-        name: "Fetch missing tracks"
-        hint: "Searches by ISRC; shows the number of tracks before running"
-        description: "Fetches Apple Music tracks by ISRC for existing tracks that do not have an Apple Music track yet."
-        run_label: "Fetch Apple Music tracks for %{count} tracks"
-        confirmation: "Fetch missing Apple Music tracks for %{count} tracks."
-        target_label: "Target tracks"
+      fetch_missing_apple_music_albums_by_isrc:
+        name: "Search missing albums"
+        hint: "Searches by the ISRC of missing tracks and adds whole albums"
+        description: "Searches Apple Music by the ISRC of tracks it does not have yet, and registers the albums found with their tracks."
+        run_label: "Search with %{count} ISRCs"
+        confirmation: "Search Apple Music albums with the ISRCs of %{count} missing tracks."
+        target_label: "Tracks to search with"
         target_count: "%{count} tracks"
-        target_description: "Only existing tracks without an Apple Music track are included."
-        no_targets: "There are no Apple Music track targets to fetch."
+        target_description: "Only tracks that are not on Apple Music yet. Use \"Fetch missing tracks\" on the track list for albums already registered."
+        no_targets: "Every track is on Apple Music."
       fetch_missing_line_music_tracks:
         name: "Fetch missing tracks"
         hint: "Shows the number of albums before running"

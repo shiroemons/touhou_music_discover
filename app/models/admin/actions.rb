@@ -540,10 +540,10 @@ module Admin
       end
     end
 
-    class FetchMissingAppleMusicTracks < BaseAction
+    class FetchMissingAppleMusicAlbumsByIsrc < BaseAction
       extend TargetCountPreview
 
-      self.action_name = 'Apple Music未取得楽曲だけ取得'
+      self.action_name = 'Apple Musicにないアルバムを探す'
 
       class << self
         def target_scope
