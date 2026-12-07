@@ -115,7 +115,7 @@ module Admin
       assert_no_difference(['Album.count', 'Track.count', 'AppleMusicAlbum.count']) { delete admin_resource_url('albums', album) }
 
       assert_redirected_to admin_resource_url('albums', album)
-      assert_match(/各サービスの一覧を JAN で検索/, flash[:alert])
+      assert_match(/Spotify 以外の各サービスの一覧を JAN で検索/, flash[:alert])
     end
 
     test 'offers only the values that can be saved' do

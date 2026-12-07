@@ -504,7 +504,7 @@ en:
       danger_impact: "%{impact}"
       deletion_refused:
         delete_restriction_error: "Could not delete it because other data, such as a replacement history, must be kept."
-        invalid_foreign_key: "Could not delete it because other data still uses it. Search each service by JAN code for more than one album."
+        invalid_foreign_key: "Could not delete it because other data still uses it. Search each service other than Spotify by JAN code for more than one album."
       assign_one_by_one: "Assign one album at a time instead"
     attributes:
       common:

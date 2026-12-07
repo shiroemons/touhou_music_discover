@@ -508,7 +508,7 @@ ja:
       danger_impact: "削除すると、%{impact}"
       deletion_refused:
         delete_restriction_error: "差し替えの履歴など、残しておくデータがあるため削除できません。"
-        invalid_foreign_key: "ほかのデータから使われているため削除できません。同じアルバムに配信アルバムが2枚以上ないか、各サービスの一覧を JAN で検索して確かめてください。"
+        invalid_foreign_key: "ほかのデータから使われているため削除できません。Spotify 以外の各サービスの一覧を JAN で検索し、同じアルバムに配信アルバムが2枚以上ないか確かめてください。"
       assign_one_by_one: "使わずに1枚ずつ付ける"
     attributes:
       common:
