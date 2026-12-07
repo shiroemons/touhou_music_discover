@@ -17,6 +17,19 @@ module Development
       assert_equal 3001, PortSelector.select(preferred_port: 3000, port_available: available_ports)
     end
 
+    test 'treats a port as occupied whichever address the other app listens on' do
+      %w[0.0.0.0 127.0.0.1].each do |address|
+        listener = TCPServer.new(address, 0)
+        port = listener.addr[1]
+
+        assert_raises(PortSelector::NoAvailablePort, address) do
+          PortSelector.select(preferred_port: port, max_port: port)
+        end
+      ensure
+        listener&.close
+      end
+    end
+
     test 'raises a clear error when the preferred port is invalid' do
       error = assert_raises(PortSelector::InvalidPort) do
         PortSelector.select(preferred_port: 'not-a-port')
