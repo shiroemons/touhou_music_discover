@@ -40,11 +40,13 @@ module Admin
       after(jan_code).pick(:jan_code)
     end
 
-    private
-
-    def scope
-      albums = Album.unscoped.tracks_missing_original_songs
+    # 取り込みの途中で登録されたアルバムを外す。
+    def registered(albums)
       @registered_before ? albums.where(created_at: ...@registered_before) : albums
     end
+
+    private
+
+    def scope = registered(Album.unscoped.tracks_missing_original_songs)
   end
 end

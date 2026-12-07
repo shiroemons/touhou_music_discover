@@ -71,6 +71,32 @@
 .adm-next-more:hover { border-color: var(--adm-accent); }
 .adm-next-more b { font-size: 18px; color: var(--adm-ink); }
 
+/* 余った高さに入る段だけを見せるジャケットの壁。置く側で高さを決めて使う。
+   入りきらない段は高さ 0 の行に落ち、中身を display: none にするので、キーボードでも止まらず、画像も読み込まない。
+   段の間は、高さ 0 の行にも付く gap でなく、カードの余白で空ける。 */
+.adm-wall {
+  --row: 244px; --col: 176px;
+  display: grid; grid-template: repeat(auto-fit, var(--row)) / repeat(auto-fill, minmax(var(--col), 1fr)); grid-auto-rows: 0; column-gap: 8px;
+  margin-block-end: -8px; overflow: hidden;
+}
+.adm-wall > li { display: grid; container: wall-cell / size; }
+.adm-wall .adm-next-item { margin-block-end: 8px; }
+@container wall-cell (height < 1px) { .adm-next-item { display: none; } }
+
+.adm-remaining { display: none; }
+.adm-remaining h2 { color: var(--adm-ink); font-size: 14px; font-weight: 700; }
+.adm-remaining-fit { container: wall-fit / size; flex: 1 0 244px; }
+.adm-remaining .adm-wall { block-size: calc(100% + 8px); }
+/* 最後の段まで埋まる枚数があるときは、下端まで均等に伸ばす */
+.adm-remaining .adm-wall:has(> :nth-child(80)) { grid-template-rows: repeat(auto-fit, minmax(var(--row), 1fr)); }
+/* もう 1 段は入らないが、伸ばすだけではカードの下が空く高さ。ジャケットを大きくして使う */
+@container wall-fit (284px <= height < 480px) or (576px <= height < 724px) or (868px <= height < 968px) or (1160px <= height < 1212px) {
+  .adm-wall { --row: 292px; --col: 216px; }
+}
+@container wall-fit (334px <= height < 480px) or (676px <= height < 724px) { .adm-wall { --row: 342px; --col: 256px; } }
+/* 並べる枚数の上限で、最後の段が途中で切れる大きさ */
+@container wall-fit (width >= 3200px) and (height >= 1212px) { .adm-wall { --row: 292px; --col: 216px; } }
+
 .adm-wave { display: flex; flex-direction: column; }
 .adm-wave .adm-chart { padding: 4px 16px 0; }
 .adm-chart svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
@@ -127,9 +153,20 @@
   /* 図を幅いっぱいに伸ばすと、中の文字だけが周りより大きくなる */
   .adm-chart svg { max-inline-size: 864px; margin-inline: auto; }
 }
+/* 下に残る高さを、残っているアルバムで使い切る。3 列に並ぶ幅か、縦に積んでも下が空く高さのときに出す。
+   引いているのは、上のバー・本文の余白・見出しの高さ */
+@media (min-width: 2536px), (min-height: 1200px) {
+  @container page (min-width: 1600px) {
+    .adm-home:has(> .adm-remaining) { grid-template-rows: auto auto auto minmax(0, 1fr); min-block-size: calc(100dvh - var(--adm-top-h) - 84px); margin-block-end: -16px; }
+    .adm-home > .adm-panel.adm-remaining { display: flex; flex-direction: column; gap: 10px; grid-column: 1 / -1; margin: 0; padding: 10px 16px 16px; }
+    /* 同じアルバムと件数を、壁の側に出している */
+    .adm-home:has(> .adm-remaining) :is(.adm-next, .adm-base-row + .adm-base-row) { display: none; }
+  }
+}
 /* 図の中の文字が縮まない幅（720px）を、3 列に並べても波の列に残せる境目 */
 @container page (min-width: 2280px) {
   .adm-home { grid-template-columns: minmax(0, 11fr) minmax(0, 8fr) minmax(0, 5fr); }
+  .adm-home:has(> .adm-remaining) { grid-template-rows: auto auto minmax(0, 1fr); }
   .adm-home-pair { display: contents; }
   .adm-base { grid-column: 1 / -1; }
 }

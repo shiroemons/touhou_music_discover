@@ -112,6 +112,14 @@ en:
         missing_circles: "%{number} albums without circles"
         ytmusic_tracks: "%{number} YouTube Music albums missing tracks"
         line_music_replacements: "%{number} replaceable LINE MUSIC albums"
+      remaining:
+        heading: "Albums left to finish"
+        originals: "%{number} without original songs"
+        notes:
+          missing_circles: "No circle"
+          ytmusic_tracks: "YouTube Music tracks missing"
+          line_music_replacements: "LINE MUSIC replaceable"
+          undelivered: "Not on %{services}"
     active_runs:
       count: "Running: %{count}"
       states:

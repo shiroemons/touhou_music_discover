@@ -112,6 +112,14 @@ ja:
         missing_circles: "サークル未設定 %{number}枚"
         ytmusic_tracks: "YouTube Music の曲が足りない %{number}枚"
         line_music_replacements: "LINE MUSIC を差し替えられる %{number}枚"
+      remaining:
+        heading: "残っているアルバム"
+        originals: "原曲を付ける %{number}枚"
+        notes:
+          missing_circles: "サークル未設定"
+          ytmusic_tracks: "YouTube Music の曲不足"
+          line_music_replacements: "LINE MUSIC を差し替え"
+          undelivered: "%{services} にない"
     active_runs:
       count: "実行中 %{count}件"
       states:

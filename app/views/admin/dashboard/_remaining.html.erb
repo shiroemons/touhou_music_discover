@@ -1,0 +1,17 @@
+<%# locals: (workflow:, overview:) -%>
+<%# 並んだジャケットの上を通るだけで、1 枚ごとに先読みが始まるのを止める %>
+<section class="adm-panel adm-remaining" aria-labelledby="remaining-heading" data-turbo-prefetch="false">
+  <header class="adm-base-row">
+    <h2 id="remaining-heading"><%= t('admin.home.remaining.heading') %></h2>
+    <% home_remaining_counts(workflow, overview).each do |list_count, text| %>
+      <%= home_count_link(list_count, text, class: 'adm-link') %>
+    <% end %>
+  </header>
+  <div class="adm-remaining-fit"><ul class="adm-wall">
+    <% workflow.remaining_albums.each_with_index do |item, index| %>
+      <li>
+        <%= render 'admin/dashboard/album_card', item:, href: item.href, sub: home_remaining_sub(item), note: home_remaining_note(item), first: index.zero? %>
+      </li>
+    <% end %>
+  </ul></div>
+</section>

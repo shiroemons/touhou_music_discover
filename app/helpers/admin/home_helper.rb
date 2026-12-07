@@ -66,6 +66,29 @@ module Admin
       named.join('、')
     end
 
+    # 壁に並ぶ順の、一覧へのリンクと文。
+    def home_remaining_counts(workflow, overview)
+      originals = workflow.steps.find { |step| step.key == :originals }.counts[:albums]
+      missing = overview.gaps.missing
+
+      [
+        ([originals, t('admin.home.remaining.originals', number: home_number(originals.count))] if originals),
+        *workflow.checks.map { |list_count| [list_count, t("admin.home.checks.#{list_count.key}", number: home_number(list_count.count))] },
+        ([missing, t('admin.home.delivery.missing', number: home_number(missing.count))] if missing.any?)
+      ].compact
+    end
+
+    # 差し替え候補を取り合うアルバムは、名前もサークルも同じで見分けられない。
+    def home_remaining_sub(item)
+      item.key == :line_music_replacements ? item.jan_code : item.circle_name
+    end
+
+    def home_remaining_note(item)
+      return t('admin.home.originals.missing_tracks', number: home_number(item.missing_tracks_count)) if item.key == :originals
+
+      t("admin.home.remaining.notes.#{item.key}", services: item.absent_services.map(&:label).join('・'))
+    end
+
     private
 
     def home_step_counts(step)
