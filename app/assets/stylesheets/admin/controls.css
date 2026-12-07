@@ -108,6 +108,8 @@
 /* 関連の追加欄などの検索候補（JS が admin-association-* を作る） */
 .admin-association-combobox { position: relative; }
 .admin-association-combobox-frame { position: relative; }
+.admin-association-combobox-frame > svg { position: absolute; inset-block-start: calc(50% - 7px); inset-inline-start: 10px; color: var(--adm-ink-3); pointer-events: none; }
+.admin-association-combobox-frame > .adm-input { padding-inline-start: 30px; }
 .admin-association-listbox {
   position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 40; max-block-size: 280px; overflow: auto;
   padding: 4px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg); background: var(--adm-surface); box-shadow: var(--adm-shadow-pop);
