@@ -16,12 +16,16 @@
   .adm-toggle .adm-check { inline-size: 28px; block-size: 28px; }
   label:has(> .adm-check) { min-block-size: 40px; }
 
-  /* 大きくすると周りが詰まるものは、見た目を変えずに押せる範囲だけを広げる */
-  .adm-link, .adm-title-link, .adm-crumbs a, .adm-step-hero small a, .admin-copyable-value, .admin-reference-card, .adm-service-links a { padding-block: 12px; margin-block: -12px; }
+  /* 周りに押すものがない所は、見た目を変えずに押せる範囲だけを広げる */
+  .adm-link, .adm-matrix .adm-title-link, .adm-crumbs a, .adm-step-hero small a, .admin-reference-card, .adm-service-links a { padding-block: 12px; margin-block: -12px; }
   .adm-matrix .adm-tick { padding: 10px 14px; margin: -10px -14px; }
   a.adm-badge, .adm-chip a { position: relative; }
   a.adm-badge::after, .adm-chip a::after { content: ""; position: absolute; inset: -10px; }
-  /* 行が続くところは、広げた範囲が隣の行に重なるので、行の高さごと広げる */
-  .adm-base-row a { margin-block: 0; padding-block: 10px; }
+  .admin-copyable-value { padding-block: 3px; margin-block: -3px; }
+  /* 押すものが続く所で範囲だけを広げると、隣の文字に重なって違うものが押される。行の高さごと広げる */
+  .adm-base-row a { display: inline-block; margin-block: 0; padding-block: 8px; }
+  .adm-asg-heading .admin-copyable-value, .adm-asg-meta > :is(a, button) { display: inline-flex; align-items: center; min-block-size: 32px; margin-block: 0; padding-block: 0; }
+  .adm-asg-meta { row-gap: 0; }
+  .adm-asg-open { inset-block-start: 0; block-size: 38px; }
   .adm-table td a[title]:has(> .adm-vh) { display: inline-flex; align-items: center; block-size: 36px; padding-inline: 12px; margin-inline-start: -12px; }
 }
