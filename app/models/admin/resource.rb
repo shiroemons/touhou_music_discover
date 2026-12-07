@@ -577,6 +577,7 @@ module Admin
               touhou_filter.call,
               album_circle_reference_filter
             ],
+            hidden_relations: %i[circles_albums],
             includes: album_index_includes,
             action_class_names: %w[BulkRetrieval ChangeTouhouFlag SetCircles]
           ),
@@ -604,6 +605,7 @@ module Admin
             key: 'circles',
             model_class_name: 'Circle',
             identifier_attributes: %i[name],
+            hidden_relations: %i[circles_albums],
             index_attributes: %i[name albums_count created_at],
             form_attributes: %i[name],
             search_attributes: %i[name]
@@ -632,7 +634,7 @@ module Admin
             },
             filter_definitions: [original_type_filter, original_filter],
             includes: :original,
-            hidden_relations: %i[tracks_original_songs],
+            hidden_relations: %i[tracks_original_songs apple_music_tracks spotify_tracks],
             default_order: ->(scope) { scope.order(code: :asc) }
           ),
           new(

@@ -1,32 +1,9 @@
 <% links = Array(external_links) %>
 <% if links.any? %>
-  <% if local_assigns[:compact] %>
-    <details class="admin-external-link-menu" data-controller="admin-menu">
-      <summary class="btn btn-sm admin-btn"
-                role="button"
-                aria-expanded="false"
-                aria-controls="admin-external-link-menu-list">
-        <%= admin_icon(:box_arrow_up_right) %>
-        <span>外部リンク</span>
-      </summary>
-      <div id="admin-external-link-menu-list" class="admin-external-link-menu-list">
-        <% links.each do |link| %>
-          <%= link_to link[:url], class: 'btn btn-sm admin-btn', target: '_blank', rel: 'noopener noreferrer' do %>
-            <%= admin_icon(:box_arrow_up_right) %>
-            <span><%= link[:label] %></span>
-          <% end %>
-        <% end %>
-      </div>
-    </details>
-  <% else %>
-    <div class="admin-external-link-bar" aria-label="外部リンク">
-      <span>外部リンク</span>
-      <% links.each do |link| %>
-        <%= link_to link[:url], class: 'btn btn-sm admin-btn', target: '_blank', rel: 'noopener noreferrer' do %>
-          <%= admin_icon(:box_arrow_up_right) %>
-          <span><%= "#{link[:label]}で開く" %></span>
-        <% end %>
-      <% end %>
-    </div>
-  <% end %>
+  <div class="adm-links admin-external-link-bar" role="group" aria-label="外部リンク">
+    <span class="adm-faint">外部リンク</span>
+    <% links.each do |link| %>
+      <%= link_to "#{link[:label]}で開く", link[:url], class: 'adm-btn adm-btn--sm', target: '_blank', rel: 'noopener noreferrer' %>
+    <% end %>
+  </div>
 <% end %>

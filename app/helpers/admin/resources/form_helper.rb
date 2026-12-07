@@ -18,10 +18,10 @@ module Admin
           )
         end
 
-        content_tag(:div, class: ['admin-field', ('has-error' if field_errors.any?)].compact.join(' ')) do
+        content_tag(:div, class: ['adm-field', ('has-error' if field_errors.any?)].compact.join(' ')) do
           safe_join(
             [
-              form.label(attribute, resource_config.attribute_label(attribute), class: 'admin-label', for: field_id),
+              form.label(attribute, resource_config.attribute_label(attribute), class: 'adm-label', for: field_id),
               admin_input_for(
                 form,
                 resource_config,
@@ -29,7 +29,7 @@ module Admin
                 attribute,
                 field_options:
               ),
-              (tag.p(admin_field_help_text(record, attribute), id: help_id, class: 'admin-field-help') if admin_field_help_text(record, attribute).present?),
+              (tag.p(admin_field_help_text(record, attribute), id: help_id, class: 'adm-hint') if admin_field_help_text(record, attribute).present?),
               admin_field_errors(field_errors, field_error_id)
             ]
           )

@@ -1,0 +1,23 @@
+<%# locals: rows (Admin::AlbumMatrix::ServiceRow の配列) 。サービスごとの配信状況を 4 行で見せる %>
+<section class="adm-panel adm-services">
+  <header class="adm-panel-head"><h2><%= t('admin.record.services_heading') %></h2></header>
+  <ul class="adm-service-list">
+    <% rows.each do |row| %>
+      <li class="adm-service-row" data-state="<%= row.state %>">
+        <%= admin_service_chip(row.service, row.state, large: true) %>
+        <strong><%= row.service.label %></strong>
+        <% if row.album_record.nil? %>
+          <span class="adm-faint adm-service-none"><%= t('admin.record.none') %></span>
+        <% else %>
+          <span class="adm-service-name"><%= row.album_record.name %></span>
+          <span class="adm-num adm-service-count"><%= t('admin.record.fetched', fetched: row.fetched, total: row.total) %></span>
+          <span class="adm-num adm-faint adm-service-date"><%= row.date %></span>
+          <span class="adm-service-links">
+            <%= admin_record_external_link(row.url) %>
+            <%= admin_service_record_detail_link(row.service, row.album_record) %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

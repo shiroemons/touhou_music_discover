@@ -12,157 +12,119 @@
                    else
                      @action.not_runnable_message
                    end %>
-<% action_button_class = @action.dangerous? ? 'admin-btn-danger' : 'admin-btn-primary' %>
+<% action_button_class = @action.dangerous? ? 'adm-btn--danger' : 'adm-btn--primary' %>
 <% action_path = @record.present? ? admin_member_resource_action_path(@resource_config.key, @record, @action.key) : admin_resource_action_path(@resource_config.key, @action.key) %>
 <% preview_path = @record.present? ? admin_member_resource_action_preview_path(@resource_config.key, @record, @action.key) : action_path %>
+<% back_path = @record.present? ? admin_resource_path(@resource_config.key, @record) : admin_resources_path(@resource_config.key) %>
 
-<div class="admin-action-page <%= 'admin-action-page-with-preview' if @action.preview_partial.present? %>">
-  <div class="admin-page-header admin-action-header">
-    <div class="admin-page-title">
-      <span class="admin-kicker"><%= @resource_config.label %></span>
-      <h1><%= @action.label %></h1>
-      <p><%= @action.description %></p>
-    </div>
-    <div class="admin-page-actions">
-      <%= link_to @record.present? ? admin_resource_path(@resource_config.key, @record) : admin_resources_path(@resource_config.key), class: 'btn admin-btn' do %>
-        <%= admin_icon(:x) %>
-        <span><%= t('admin.actions.cancel') %></span>
+<% content_for :admin_breadcrumb do %>
+  <%= link_to @resource_config.label, admin_resources_path(@resource_config.key) %>
+  <% if @record.present? %>
+    <%= link_to admin_record_title(@record), back_path %>
+  <% end %>
+  <span><%= @action.label %></span>
+<% end %>
+
+<header class="adm-page-head">
+  <h1><%= @action.label %></h1>
+</header>
+
+<div class="adm-action-layout admin-action-layout">
+  <section class="adm-panel adm-action admin-action-execution-panel">
+    <header class="adm-panel-head admin-panel-header">
+      <h2><%= t('admin.actions.summary.heading') %></h2>
+      <span class="adm-badge <%= 'adm-badge--warn' unless action_runnable %> admin-action-status-pill"><%= t(action_runnable ? 'admin.actions.summary.ready' : 'admin.actions.summary.not_ready') %></span>
+    </header>
+    <div class="adm-panel-body">
+      <% if @action.preview_partial.blank? %>
+        <p class="admin-action-summary"><%= @action.description %></p>
       <% end %>
-    </div>
-  </div>
 
-  <div class="admin-action-layout">
-    <div class="admin-panel admin-form-panel admin-action-execution-panel">
-      <div class="admin-panel-header">
-        <h2><%= t('admin.actions.summary.heading') %></h2>
-        <span class="admin-action-status-pill"><%= t(action_runnable ? 'admin.actions.summary.ready' : 'admin.actions.summary.not_ready') %></span>
+      <% if @record.present? %>
+        <p class="adm-action-target admin-action-target">
+          <span class="adm-faint"><%= t('admin.actions.summary.target') %></span>
+          <strong><%= admin_record_title(@record) %></strong>
+        </p>
+      <% end %>
+
+      <% if @action.preview_partial.present? %>
+        <%= render @action.preview_partial, preview: @action_preview %>
+      <% end %>
+
+      <div class="adm-alert <%= @action.dangerous? ? 'adm-alert--warn admin-action-warning' : 'adm-alert--info admin-action-notice' %>" role="status">
+        <%= action_notice %>
       </div>
-      <div class="admin-form-body">
-        <div class="admin-action-summary">
-          <div>
-            <span><%= @resource_config.label %></span>
-            <strong><%= @action.label %></strong>
-          </div>
-          <p><%= @action.description %></p>
-        </div>
 
-        <% if @action.preview_partial.present? %>
-          <%= render @action.preview_partial, preview: @action_preview %>
-        <% end %>
-
-        <%= form_with scope: :fields,
-                      url: field_preview_form ? preview_path : action_path,
-                      method: :post,
-                      multipart: true,
-                      html: { data: (field_preview_form ? { turbo: 'false' } : {
-                        controller: 'admin-action-confirm',
-                        action: 'submit->admin-action-confirm#submit'
-                      }) } do |form| %>
-          <% if @action.fields.any? %>
-            <div class="admin-action-fields">
-              <% @action.fields.each do |field| %>
-                <% field_value = field_values[field.name] || (@record&.line_music_id if field.name == :expected_old_line_music_id) || (@record&.pending_replacement_line_music_id if field.name == :new_line_music_id) %>
-                <% if field.type == :hidden %>
-                  <%= form.hidden_field field.name, value: field_value %>
-                <% else %>
-                  <div class="admin-field">
-                    <%= form.label field.name, @action.field_label(field), class: 'admin-label' %>
-                    <% if field.type == :file %>
-                      <%= form.file_field field.name, class: 'file-input admin-input', required: field.required %>
-                    <% else %>
-                      <%= form.text_field field.name, value: field_value, class: 'input admin-input', required: field.required %>
-                    <% end %>
-                    <% if (field_help = @action.field_help(field)).present? %>
-                      <div class="admin-field-help"><%= field_help %></div>
-                    <% end %>
-                  </div>
-                <% end %>
+      <%= form_with scope: :fields,
+                    url: field_preview_form ? preview_path : action_path,
+                    method: :post,
+                    multipart: true,
+                    html: { data: (field_preview_form ? { turbo: 'false' } : {
+                      controller: 'admin-action-confirm',
+                      action: 'submit->admin-action-confirm#submit'
+                    }) } do |form| %>
+        <% if @action.fields.any? %>
+          <div class="admin-action-fields">
+            <% @action.fields.each do |field| %>
+              <% field_value = field_values[field.name] || (@record&.line_music_id if field.name == :expected_old_line_music_id) || (@record&.pending_replacement_line_music_id if field.name == :new_line_music_id) %>
+              <% if field.type == :hidden %>
+                <%= form.hidden_field field.name, value: field_value %>
+              <% else %>
+                <div class="adm-field">
+                  <%= form.label field.name, @action.field_label(field), class: 'adm-label' %>
+                  <% if field.type == :file %>
+                    <%= form.file_field field.name, class: 'adm-input', required: field.required %>
+                  <% else %>
+                    <%= form.text_field field.name, value: field_value, class: 'adm-input', required: field.required %>
+                  <% end %>
+                  <% if (field_help = @action.field_help(field)).present? %>
+                    <p class="adm-hint"><%= field_help %></p>
+                  <% end %>
+                </div>
               <% end %>
-            </div>
-          <% end %>
-
-          <div class="admin-form-actions">
-            <%= form.button type: :submit, class: "btn #{action_button_class}", disabled: (!field_preview_form && !action_runnable) do %>
-              <%= admin_icon(field_preview_form ? :eye : :play) %>
-              <span><%= field_preview_form ? t('admin.actions.preview_button') : action_run_label %></span>
-            <% end %>
-            <%= link_to @record.present? ? admin_resource_path(@resource_config.key, @record) : admin_resources_path(@resource_config.key), class: 'btn admin-btn' do %>
-              <%= admin_icon(:x) %>
-              <span><%= t('admin.actions.cancel') %></span>
             <% end %>
           </div>
-
-          <% unless field_preview_form %>
-            <dialog class="modal" aria-labelledby="admin-action-confirm-title" data-admin-action-confirm-target="modal">
-              <div class="modal-box admin-confirm-modal">
-                <div class="admin-confirm-modal-header">
-                  <h2 id="admin-action-confirm-title"><%= t('admin.actions.confirm_modal.title') %></h2>
-                  <button type="button" class="btn btn-ghost btn-sm admin-icon-button" data-action="admin-action-confirm#cancel" aria-label="<%= t('admin.actions.confirm_modal.close') %>">
-                    <%= admin_icon(:x) %>
-                  </button>
-                </div>
-                <div class="admin-confirm-modal-body">
-                  <p><%= action_confirmation %></p>
-                  <strong><%= @action.label %></strong>
-                  <p class="admin-action-confirm-description"><%= @action.description %></p>
-                </div>
-                <div class="modal-action admin-confirm-modal-actions">
-                  <button type="button" class="btn admin-btn" data-action="admin-action-confirm#cancel">
-                    <%= admin_icon(:x) %>
-                    <span><%= t('admin.actions.cancel') %></span>
-                  </button>
-                  <button type="button" class="btn <%= action_button_class %>" data-action="admin-action-confirm#confirm" <%= 'disabled' unless action_runnable %>>
-                    <%= admin_icon(:play) %>
-                    <span><%= action_run_label %></span>
-                  </button>
-                </div>
-              </div>
-              <form method="dialog" class="modal-backdrop">
-                <button><%= t('admin.actions.confirm_modal.close') %></button>
-              </form>
-            </dialog>
-          <% end %>
         <% end %>
-      </div>
-    </div>
 
-    <aside class="admin-action-side-panel">
-      <div class="alert <%= @action.dangerous? ? 'alert-warning admin-action-warning' : 'alert-info admin-action-notice' %>" role="status">
-        <%= admin_icon(@action.dangerous? ? :warning : :check_circle) %>
-        <span><%= action_notice %></span>
-      </div>
-      <div class="admin-panel admin-action-check-card">
-        <div class="admin-panel-header">
-          <h2><%= t('admin.actions.summary.checkpoints') %></h2>
+        <div class="adm-action-foot">
+          <%= form.button (field_preview_form ? t('admin.actions.preview_button') : action_run_label),
+                          type: :submit, class: "adm-btn #{action_button_class}", disabled: (!field_preview_form && !action_runnable) %>
+          <%= link_to t('admin.actions.cancel'), back_path, class: 'adm-btn' %>
         </div>
-        <ul class="admin-action-checklist">
-          <li>
-            <%= admin_icon(:check_circle) %>
-            <span><%= t('admin.actions.summary.background_job') %></span>
-          </li>
-          <li>
-            <%= admin_icon(:check_circle) %>
-            <span><%= t('admin.actions.summary.progress') %></span>
-          </li>
+
+        <% unless field_preview_form %>
+          <dialog class="adm-modal" aria-labelledby="admin-action-confirm-title" data-admin-action-confirm-target="modal">
+            <div class="adm-modal-box admin-confirm-modal">
+              <header class="adm-modal-head">
+                <h2 id="admin-action-confirm-title"><%= t('admin.actions.confirm_modal.title') %></h2>
+                <button type="button" class="adm-icon-btn" data-action="admin-action-confirm#cancel" aria-label="<%= t('admin.actions.confirm_modal.close') %>">
+                  <%= admin_icon(:x) %>
+                </button>
+              </header>
+              <div class="adm-modal-body">
+                <p><%= action_confirmation %></p>
+                <strong><%= @action.label %></strong>
+                <p class="adm-faint admin-action-confirm-description"><%= @action.description %></p>
+              </div>
+              <footer class="adm-modal-foot">
+                <button type="button" class="adm-btn" data-action="admin-action-confirm#cancel"><%= t('admin.actions.cancel') %></button>
+                <button type="button" class="adm-btn <%= action_button_class %>" data-action="admin-action-confirm#confirm" <%= 'disabled' unless action_runnable %>><%= action_run_label %></button>
+              </footer>
+            </div>
+          </dialog>
+        <% end %>
+      <% end %>
+
+      <details class="adm-fold admin-action-side-panel">
+        <summary><%= t('admin.actions.summary.checkpoints') %></summary>
+        <ul class="adm-checklist admin-action-checklist">
+          <li><%= t('admin.actions.summary.background_job') %></li>
+          <li><%= t('admin.actions.summary.progress') %></li>
           <% if @action.uses_external_api? %>
-            <li class="is-warning">
-              <%= admin_icon(:warning) %>
-              <span><%= t('admin.actions.summary.external_api') %></span>
-            </li>
+            <li class="is-warning"><%= t('admin.actions.summary.external_api') %></li>
           <% end %>
         </ul>
-      </div>
-      <% if @record.present? %>
-        <div class="admin-panel admin-action-check-card">
-          <div class="admin-panel-header">
-            <h2><%= t('admin.actions.summary.target') %></h2>
-          </div>
-          <div class="admin-action-target">
-            <span><%= @resource_config.label %></span>
-            <strong><%= admin_index_display_value(@resource_config, @record, @resource_config.index_attributes.first) %></strong>
-          </div>
-        </div>
-      <% end %>
-    </aside>
-  </div>
+      </details>
+    </div>
+  </section>
 </div>

@@ -22,7 +22,7 @@ module Admin
                    value.present? ? 'override' : 'automatic'
                  end
 
-        tag.span(label, class: ['badge', "admin-title-source-#{status}"])
+        tag.span(label, class: ['adm-badge', "admin-title-source-#{status}"])
       end
     end
   end

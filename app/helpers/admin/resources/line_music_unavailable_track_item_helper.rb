@@ -37,7 +37,7 @@ module Admin
               link_to(
                 t('admin.line_music_availability.show_track'),
                 admin_resource_path('tracks', track),
-                class: 'btn btn-sm admin-btn admin-unavailable-track-action'
+                class: 'adm-btn adm-btn--sm admin-unavailable-track-action'
               )
             ].compact
           )

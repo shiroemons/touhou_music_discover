@@ -15,7 +15,7 @@ module Admin
         tag.span(class: 'admin-relation-record-copy') do
           safe_join(
             [
-              tag.span(admin_record_label(record), class: 'admin-relation-record-label'),
+              tag.span(admin_record_title(record), class: 'admin-relation-record-label'),
               tag.span(admin_relation_record_meta(record), class: 'admin-relation-record-meta')
             ].compact
           )
@@ -34,10 +34,18 @@ module Admin
 
       def admin_relation_record_meta(record)
         values = []
+        values << admin_catalog_identity(record)
         values << admin_original_song_original_title(record)
         values << admin_track_position(record)
         values << t('admin.relations.meta.total_tracks', count: record.total_tracks) if record.respond_to?(:total_tracks) && record.total_tracks.present?
         values.compact.join(' / ').presence
+      end
+
+      def admin_catalog_identity(record)
+        case record
+        when Album then record.jan_code
+        when Track then [record.display_album_name, record.isrc].compact_blank.join(' / ')
+        end
       end
 
       def admin_original_song_original_title(record)

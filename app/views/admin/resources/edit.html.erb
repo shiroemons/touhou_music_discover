@@ -1,15 +1,22 @@
-<div class="admin-page-header">
-  <div class="admin-page-title">
-    <span class="admin-kicker"><%= @resource_config.label %></span>
-    <h1><%= t('admin.titles.edit', resource: @resource_config.label) %></h1>
-    <p><%= @record.to_param %></p>
-  </div>
-  <div class="admin-page-actions">
-    <%= link_to admin_resource_path(@resource_config.key, @record), class: 'btn admin-btn' do %>
-      <%= admin_icon(:arrow_left) %>
-      <span><%= t('admin.actions.back_to_show') %></span>
-    <% end %>
-  </div>
-</div>
+<% record_title = admin_record_title(@record) %>
+<% content_for :admin_breadcrumb do %>
+  <%= link_to @resource_config.label, admin_resources_path(@resource_config.key) %>
+  <%= link_to record_title, admin_resource_path(@resource_config.key, @record) %>
+  <span><%= t('admin.actions.edit') %></span>
+<% end %>
+
+<header class="adm-page-head">
+  <h1><%= t('admin.titles.edit', resource: @resource_config.label) %></h1>
+  <span class="adm-faint"><%= record_title %></span>
+</header>
 
 <%= render 'form', record: @record, resource_config: @resource_config, url: admin_resource_path(@resource_config.key, @record), method: :patch %>
+
+<div class="adm-danger-zone">
+  <h2><%= t('admin.record.danger_heading') %></h2>
+  <p class="adm-faint"><%= t('admin.record.danger_description') %></p>
+  <%= button_to t('admin.actions.destroy'), admin_resource_path(@resource_config.key, @record),
+                method: :delete,
+                class: 'adm-btn adm-btn--danger',
+                form: { data: { turbo_confirm: t('admin.confirm.destroy_with_target', resource: @resource_config.label, record: admin_record_label(@record)) } } %>
+</div>

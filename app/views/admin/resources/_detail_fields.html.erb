@@ -1,0 +1,21 @@
+<%# locals: attributes, title (任意) 。JSON の値は折りたたみに回す %>
+<% json_attributes, scalar_attributes = attributes.partition { |attribute| admin_record_json_attribute?(@resource_config, @record, attribute) } %>
+<% if local_assigns[:title].present? %>
+  <h3 class="adm-subhead"><%= title %></h3>
+<% end %>
+<table class="adm-detail admin-detail-table">
+  <tbody>
+    <% scalar_attributes.each do |attribute| %>
+      <tr>
+        <th scope="row"><%= @resource_config.detail_attribute_label(attribute) %></th>
+        <td><%= admin_record_value(@resource_config, @record, attribute) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% json_attributes.each do |attribute| %>
+  <details class="adm-fold">
+    <summary><%= @resource_config.detail_attribute_label(attribute) %> <span class="adm-faint">(<%= t('admin.record.json_fold') %>)</span></summary>
+    <div class="adm-fold-body"><%= admin_display_value(@resource_config, @record, attribute) %></div>
+  </details>
+<% end %>

@@ -1,17 +1,17 @@
-<section class="admin-transfer-preview" aria-labelledby="line-music-replacement-preview-heading">
-  <div class="admin-transfer-preview-header">
+<section class="adm-preview admin-transfer-preview" aria-labelledby="line-music-replacement-preview-heading">
+  <div class="adm-preview-head admin-transfer-preview-header">
     <div>
-      <span class="admin-kicker"><%= t('admin.actions.replace_line_music_album.preview.kicker') %></span>
+      <span class="adm-kicker"><%= t('admin.actions.replace_line_music_album.preview.kicker') %></span>
       <h3 id="line-music-replacement-preview-heading"><%= t('admin.actions.replace_line_music_album.preview.heading') %></h3>
       <p><%= t('admin.actions.replace_line_music_album.preview.description') %></p>
     </div>
-    <span class="admin-action-status-pill"><%= t(preview&.ready? ? 'admin.actions.replace_line_music_album.preview.read_only' : 'admin.actions.replace_line_music_album.preview.blocked') %></span>
+    <span class="adm-badge admin-action-status-pill"><%= t(preview&.ready? ? 'admin.actions.replace_line_music_album.preview.read_only' : 'admin.actions.replace_line_music_album.preview.blocked') %></span>
   </div>
 
   <% if preview.blank? %>
-    <p class="admin-empty"><%= t('admin.actions.replace_line_music_album.preview.enter_id') %></p>
+    <p class="adm-faint"><%= t('admin.actions.replace_line_music_album.preview.enter_id') %></p>
   <% elsif preview.errors.any? %>
-    <div class="alert alert-error" role="alert">
+    <div class="adm-alert adm-alert--crit" role="alert">
       <ul>
         <% preview.errors.each do |message| %>
           <li><%= message %></li>
@@ -19,7 +19,7 @@
       </ul>
     </div>
   <% else %>
-    <dl class="admin-action-summary-grid">
+    <dl class="adm-kv admin-action-summary-grid">
       <div>
         <dt><%= t('admin.actions.replace_line_music_album.preview.old_id') %></dt>
         <dd><%= preview.old_line_music_id %></dd>
@@ -42,8 +42,8 @@
       </div>
     </dl>
 
-    <div class="admin-table-scroll">
-      <table class="table admin-detail-table">
+    <div class="adm-scroll">
+      <table class="adm-table adm-table--flow admin-detail-table">
         <caption><%= t('admin.actions.replace_line_music_album.preview.mapping_caption') %></caption>
         <thead>
           <tr>

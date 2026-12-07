@@ -20,7 +20,7 @@ module Admin
       def admin_field_errors(field_errors, field_error_id)
         return if field_errors.empty?
 
-        tag.ul(id: field_error_id, class: 'admin-field-error-list') do
+        tag.ul(id: field_error_id, class: 'adm-error admin-field-error-list') do
           safe_join(field_errors.map { |message| tag.li(message) })
         end
       end

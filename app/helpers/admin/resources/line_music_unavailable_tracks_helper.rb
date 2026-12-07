@@ -21,7 +21,7 @@ module Admin
         end
 
         unavailable_tracks = record.unavailable_catalog_tracks
-        return tag.span(t('admin.line_music_availability.ambiguous'), class: 'badge badge-warning') unless unavailable_tracks.size == record.unavailable_track_count
+        return tag.span(t('admin.line_music_availability.ambiguous'), class: 'adm-badge adm-badge--warn') unless unavailable_tracks.size == record.unavailable_track_count
 
         heading_id = dom_id(record, :unavailable_tracks_heading)
         tag.section(class: 'admin-unavailable-track-panel', aria: { labelledby: heading_id }) do
@@ -58,7 +58,7 @@ module Admin
                   [
                     tag.span(
                       t('admin.line_music_availability.shortage', count: record.unavailable_track_count),
-                      class: 'badge badge-warning'
+                      class: 'adm-badge adm-badge--warn'
                     ),
                     tag.h3(
                       t('admin.line_music_availability.heading'),

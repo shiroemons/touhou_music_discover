@@ -120,7 +120,7 @@ module Admin
         end
       end
       assert_select 'button[type=submit]:not([disabled])', text: '1曲を自動紐づけ'
-      assert_select '.admin-action-side-panel .alert-info', /既存リンクの上書きや削除は行いません/
+      assert_select '.admin-action-notice', /既存リンクの上書きや削除は行いません/
       assert_select '.admin-action-checklist li', text: /外部API/, count: 0
       assert_select '.admin-transfer-exclusions', count: 0
       assert_select '*', text: 'Rejected Preview Album', count: 0
@@ -179,7 +179,7 @@ module Admin
       }
 
       assert_response :success
-      assert_select '.alert-error', text: /新しいLINE MUSICアルバムIDを入力してください/
+      assert_select '.adm-alert--crit', text: /新しいLINE MUSICアルバムIDを入力してください/
       assert_select 'button[type=submit]', text: '照合結果を表示', count: 1
       assert_no_enqueued_jobs
     end

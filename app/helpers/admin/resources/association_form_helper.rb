@@ -54,7 +54,7 @@ module Admin
         tag.input(
           type: 'search',
           id: field_id,
-          class: 'input admin-input admin-association-combobox-input',
+          class: 'adm-input admin-association-combobox-input',
           placeholder:,
           value: selected_option&.first,
           autocomplete: 'off',

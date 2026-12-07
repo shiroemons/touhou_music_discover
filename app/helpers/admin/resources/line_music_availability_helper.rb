@@ -60,17 +60,17 @@ module Admin
                              when :shortage
                                [
                                  t('admin.line_music_availability.shortage', count: record.unavailable_track_count),
-                                 'badge-warning'
+                                 'adm-badge--warn'
                                ]
                              when :excess
-                               [t('admin.line_music_availability.excess'), 'badge-warning']
+                               [t('admin.line_music_availability.excess'), 'adm-badge--warn']
                              when :complete
-                               [t('admin.line_music_availability.complete'), 'badge-success']
+                               [t('admin.line_music_availability.complete'), 'adm-badge--ok']
                              else
-                               [t('admin.line_music_availability.unknown'), 'badge-neutral']
+                               [t('admin.line_music_availability.unknown'), '']
                              end
 
-        tag.span(label, class: "badge #{badge_class}")
+        tag.span(label, class: ['adm-badge', badge_class])
       end
     end
   end

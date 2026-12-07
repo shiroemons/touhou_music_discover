@@ -333,6 +333,7 @@ en:
       no_matching_results: "No albums match the current search."
       no_matching_results_description: "Change the search or clear the applied condition."
     relations:
+      show_list: "Show all %{count} in the list"
       heading: "Relations"
       empty: "No related records."
       preview_limit: "Showing the first %{count} records only."
@@ -376,6 +377,27 @@ en:
         ytmusic_album: "YouTube Music album"
         ytmusic_albums: "YouTube Music albums"
         ytmusic_tracks: "YouTube Music tracks"
+    record:
+      services_heading: "Streaming"
+      tracks_heading: "Tracks and delivery"
+      records_fold: "Record"
+      audio_fold: "Audio features and record"
+      json_fold: "JSON"
+      other_relations: "Other relations"
+      none: "None"
+      fetched: "Fetched %{fetched} / %{total}"
+      open_external: "Open"
+      detail: "Admin detail"
+      missing_originals: "%{count} tracks unassigned"
+      assign: "Assign original songs"
+      track_number: "#"
+      track_name: "Track"
+      track_originals: "Original songs"
+      track_isrc: "ISRC"
+      service_track_name: "%{service} title: %{name}"
+      danger_heading: "Delete"
+      danger_description: "This cannot be undone."
+      assign_one_by_one: "Assign one album at a time instead"
     attributes:
       common:
         id: "ID"
@@ -468,6 +490,8 @@ en:
       circle:
         created_at: "Added at"
     values:
+      original_song:
+        duplicate: "Duplicate"
       album_title_source:
         automatic: "Automatic"
         spotify: "Spotify"
@@ -492,8 +516,6 @@ en:
         title: "Run this action?"
         close: "Close"
       index: "Index"
-      original_song:
-        duplicate: "Duplicate"
       show: "Show"
       edit: "Edit"
       save: "Save"

@@ -4,26 +4,26 @@ module Admin
   module Resources
     # 一覧のセル。値の読み方は Admin::Rows、見せ方は Column#type で決まる。
     module ListHelper
-      DELIVERY_INITIALS = { spotify: 's', apple_music: 'a', ytmusic: 'y', line_music: 'l' }.freeze
-
       def admin_list_cell(resource_config, rows, record, column)
         content = column.type == :title ? admin_title_cell(resource_config, rows, record, column) : admin_value_cell(rows, record, column)
 
         tag.td(content, data: { type: column.type, hide: column.hide, label: admin_column_label(column) })
       end
 
-      # states は { spotify: :delivered, ... }。形と読み上げの文言で状態を伝え、色には頼らない。
+      # states は { spotify: :delivered, ... }
       def admin_delivery_chips(states, plain: false)
-        chips = Admin::StreamingService.all.map do |service|
-          state = states.fetch(service.key)
-          description = t("admin.delivery.#{state}", service: service.label)
-
-          tag.span(class: 'adm-svc', title: description, data: { svc: DELIVERY_INITIALS.fetch(service.key), state: }) do
-            safe_join([tag.span(description, class: 'adm-vh'), tag.span(service.initial, aria: { hidden: true })])
-          end
-        end
+        chips = Admin::StreamingService.all.map { |service| admin_service_chip(service, states.fetch(service.key)) }
 
         tag.span(safe_join(chips), class: ['adm-svcs', ('adm-svcs--plain' if plain)])
+      end
+
+      # 形と読み上げの文言で状態を伝え、色には頼らない。
+      def admin_service_chip(service, state, large: false)
+        description = t("admin.delivery.#{state}", service: service.label)
+
+        tag.span(class: ['adm-svc', ('adm-svc--lg' if large)], title: description, data: { svc: service.initial.downcase, state: }) do
+          safe_join([tag.span(description, class: 'adm-vh'), tag.span(service.initial, aria: { hidden: true })])
+        end
       end
 
       def admin_jacket(url, size: nil)

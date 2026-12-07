@@ -377,6 +377,7 @@ ja:
       no_matching_results: "条件に一致するアルバムがありません。"
       no_matching_results_description: "検索語を変更するか、検索条件を解除してください。"
     relations:
+      show_list: "%{count}件を一覧で見る"
       heading: "関連"
       empty: "関連レコードはありません。"
       preview_limit: "先頭%{count}件のみ表示しています。"
@@ -420,6 +421,27 @@ ja:
         ytmusic_album: "YouTube Musicアルバム"
         ytmusic_albums: "YouTube Musicアルバム"
         ytmusic_tracks: "YouTube Music楽曲"
+    record:
+      services_heading: "配信"
+      tracks_heading: "曲と配信"
+      records_fold: "記録"
+      audio_fold: "音響特徴・記録"
+      json_fold: "JSON"
+      other_relations: "ほかの関連"
+      none: "なし"
+      fetched: "取得 %{fetched} / %{total}"
+      open_external: "開く"
+      detail: "管理画面の詳細"
+      missing_originals: "未設定 %{count}曲"
+      assign: "原曲を付ける"
+      track_number: "#"
+      track_name: "曲名"
+      track_originals: "原曲"
+      track_isrc: "ISRC"
+      service_track_name: "%{service}の曲名: %{name}"
+      danger_heading: "削除"
+      danger_description: "この操作は元に戻せません。"
+      assign_one_by_one: "使わずに1枚ずつ付ける"
     attributes:
       common:
         id: "ID"
@@ -531,6 +553,8 @@ ja:
         automatic: "自動"
         override: "手動指定"
         fallback: "候補不足"
+      original_song:
+        duplicate: "重複"
       ytmusic_album:
         distribution_source:
           art_track_mode: "Art Trackの最頻公開日"
@@ -555,8 +579,6 @@ ja:
       edit: "編集"
       save: "保存"
       cancel: "キャンセル"
-      original_song:
-        duplicate: "重複"
       destroy: "削除"
       run: "実行"
       new_record: "新規作成"

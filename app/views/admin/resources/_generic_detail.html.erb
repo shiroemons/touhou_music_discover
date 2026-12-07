@@ -1,0 +1,20 @@
+<%= render 'record_head',
+           title: admin_record_title(@record),
+           sub: safe_join([tag.span(@resource_config.label), tag.span(@record.to_param, class: 'adm-mono')]) %>
+
+<section class="adm-panel adm-detail-panel">
+  <header class="adm-panel-head"><h2><%= t('admin.details.all_fields') %></h2></header>
+  <div class="adm-panel-body">
+    <%= render 'detail_fields', attributes: @resource_config.attributes_for_detail %>
+  </div>
+</section>
+
+<% sections = admin_relation_sections(@resource_config, @record) %>
+<% if sections.any? %>
+  <h2 class="adm-section-title"><%= t('admin.relations.heading') %></h2>
+  <div class="adm-relations">
+    <% sections.each do |section| %>
+      <%= render 'relation_section', section: %>
+    <% end %>
+  </div>
+<% end %>

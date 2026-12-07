@@ -135,7 +135,7 @@ module Admin
       assert_response :success
       assert_select 'th', text: 'LINE MUSIC配信差分'
       assert_select '.admin-catalog-availability-counts', text: 'LINE MUSIC 2曲 / カタログ 3曲'
-      assert_select '.admin-catalog-availability .badge-warning', text: '1曲未配信'
+      assert_select '.admin-catalog-availability .adm-badge--warn', text: '1曲未配信'
       assert_select 'th', text: 'LINE MUSIC未配信楽曲'
       assert_select '.admin-unavailable-track-panel[aria-labelledby]'
       assert_select '.admin-unavailable-track-heading', text: 'LINE MUSICで確認できない楽曲'
@@ -305,14 +305,70 @@ module Admin
       get admin_resource_url('albums', album)
 
       assert_response :success
-      assert_select 'h2', '概要'
-      assert_select 'h2', 'すべての項目'
-      assert_select '.admin-record-overview'
-      assert_select '.admin-danger-zone form[data-turbo-confirm]', count: 1
-      assert_includes css_select('.admin-danger-zone form[data-turbo-confirm]').first['data-turbo-confirm'], 'アルバム「9777777777777」'
-      assert_select 'h2', '関連'
-      assert_select '.admin-relation-header', /楽曲/
-      assert_select 'a[href=?]', admin_resource_path('tracks', album.tracks.first), text: '詳細'
+      assert_select 'h1', '9777777777777'
+      assert_select 'h2', '配信'
+      assert_select '.adm-service-row', count: 4
+      assert_select '.adm-matrix tbody tr', count: 1
+      assert_select 'a.adm-title-link[href=?]', admin_resource_path('tracks', album.tracks.first)
+      assert_select '.admin-danger-zone', count: 0
+      assert_select 'details.adm-record-fold summary', '記録'
+    end
+
+    test 'moves the delete button to the bottom of the edit screen with a confirmation' do
+      album = Album.create!(jan_code: '9777777777778')
+
+      get admin_edit_resource_url('albums', album)
+
+      assert_response :success
+      assert_select '.adm-danger-zone form[data-turbo-confirm]', count: 1
+      assert_includes css_select('.adm-danger-zone form[data-turbo-confirm]').first['data-turbo-confirm'], 'アルバム「9777777777778」'
+    end
+
+    test 'shows the album assign button only while tracks lack original songs' do
+      album = create_catalog_album('9777777777779', tracks: 2, services: %i[spotify])
+
+      get admin_resource_url('albums', album)
+
+      assert_select 'a.adm-btn--primary[href=?]', admin_track_original_song_assignments_path(album: album.jan_code), text: '原曲を付ける'
+      assert_select '.adm-badge--warn', text: /未設定 2曲/
+
+      original_song = create_admin_original_song('DETAIL-001')
+      album.tracks.each { |track| track.original_songs << original_song }
+
+      get admin_resource_url('albums', album)
+
+      assert_select 'a.adm-btn--primary', count: 0
+      assert_select '.adm-matrix .adm-tag', count: 2
+    end
+
+    test 'does not query per track on the album detail screen' do
+      small = create_catalog_album('9777777777761', tracks: 2)
+      get admin_resource_url('albums', small)
+      large = create_catalog_album('9777777777762', tracks: 6)
+
+      counts = [small, large].map do |album|
+        count = 0
+        counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
+        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get admin_resource_url('albums', album) }
+        count
+      end
+
+      assert_operator counts.last, :<=, counts.first
+    end
+
+    test 'shows a track detail with its album link, originals and four service rows' do
+      album = create_catalog_album('9777777777770', tracks: 1, services: %i[apple_music], circle: 'Detail Circle')
+      track = album.tracks.first
+
+      get admin_resource_url('tracks', track)
+
+      assert_response :success
+      assert_select 'h1', track.display_name
+      assert_select '.adm-record-sub a[href=?]', admin_resource_path('albums', album)
+      assert_select '.adm-service-row', count: 4
+      assert_select '.adm-service-row[data-state=delivered]', count: 1
+      assert_select 'form[action=?]', admin_resource_relation_path('tracks', track, 'original_songs')
+      assert_select 'details.adm-record-fold summary', '音響特徴・記録'
     end
 
     test 'adds and removes editable through relations' do
@@ -324,7 +380,7 @@ module Admin
       assert_response :success
       assert_select 'form[action=?]', admin_resource_relation_path('albums', album, 'circles')
       assert_select 'input[name=?][placeholder=?]', 'related_query', 'ID・コード・名前で検索'
-      assert_select '.admin-relation-search .admin-icon', count: 1
+      assert_select '.adm-relation-form .adm-search .admin-icon', count: 1
 
       assert_difference('album.circles.count', 1) do
         post admin_resource_relation_url('albums', album, 'circles'), params: { related_query: circle.name }
@@ -725,12 +781,12 @@ module Admin
         'YouTube公開日（UTC）',
         '原盤リリース日',
         '配信日判定方法',
-        '配信日判定の集計情報',
-        '配信日取得日時',
-        '配信日判定用の楽曲情報'
+        '配信日取得日時'
       ]
+      json_labels = %w[配信日判定の集計情報 配信日判定用の楽曲情報]
 
       expected_labels.each { |label| assert_select '.admin-detail-table th', text: label }
+      json_labels.each { |label| assert_select 'details.adm-fold summary', text: /#{Regexp.escape(label)}/ }
       assert_select '.admin-detail-table td', text: '単一楽曲の公開日'
     end
 
@@ -1303,7 +1359,7 @@ module Admin
       patch admin_resource_url('spotify_albums', spotify_album), params: { record: { payload: '{invalid' } }
 
       assert_response :unprocessable_content
-      assert_select '.alert-error', /JSON/
+      assert_select '.adm-alert--crit', /JSON/
     end
 
     test 'associates validation errors with invalid form fields' do
@@ -1316,7 +1372,7 @@ module Admin
       }
 
       assert_response :unprocessable_content
-      assert_select '.alert-error', count: 1
+      assert_select '.adm-alert--crit', count: 1
       assert_select '#admin-form-error-summary[role=?][aria-labelledby=?][tabindex=?]', 'alert', 'admin-form-error-title', '-1'
       assert_select 'input#spotify_playlists_spotify_id[aria-invalid=?][aria-describedby=?]',
                     'true', 'spotify_playlists_spotify_id_error'
@@ -1364,16 +1420,16 @@ module Admin
 
       assert_response :success
       assert_select 'h1', '東方フラグを変更'
-      assert_select '.alert-info', /外部API通信/
+      assert_select '.admin-action-notice', /外部API通信/
       assert_select '.admin-action-execution-panel .admin-panel-header h2', text: '実行内容'
-      assert_select '.admin-action-summary strong', '東方フラグを変更'
-      assert_select '.admin-action-summary p', /原曲紐づけ済み/
+      assert_select 'h1', '東方フラグを変更'
+      assert_select '.admin-action-summary', /原曲紐づけ済み/
       assert_select '.admin-action-checklist li', /進捗を確認できます/
       assert_select '.admin-action-checklist li', /未検出/
       assert_select '.admin-action-layout'
       assert_select '.admin-action-side-panel'
       assert_select 'form[data-controller=?][data-action=?]', 'admin-action-confirm', 'submit->admin-action-confirm#submit'
-      assert_select '.modal[data-admin-action-confirm-target=?]', 'modal'
+      assert_select '.adm-modal[data-admin-action-confirm-target=?]', 'modal'
       assert_select '#admin-action-confirm-title', text: 'アクションを実行しますか？'
       assert_select '.admin-action-confirm-description', /原曲紐づけ済み/
       assert_select 'button[type=submit]', text: '実行'
@@ -1407,7 +1463,7 @@ module Admin
       assert_select '.admin-action-target-summary strong', '1曲'
       assert_select '.admin-action-target-summary p', /未取得の楽曲だけ/
       assert_select 'button[type=submit]', text: '1曲のオーディオ特性を取得'
-      assert_select '.admin-action-side-panel .alert-info', /未取得の1曲を取得/
+      assert_select '.admin-action-notice', /未取得の1曲を取得/
     end
 
     test 'does not enqueue the missing Spotify audio feature action when there are no targets' do
@@ -1416,7 +1472,7 @@ module Admin
       assert_response :success
       assert_select '.admin-action-target-summary strong', '0曲'
       assert_select 'button[type=submit][disabled]', text: '0曲のオーディオ特性を取得'
-      assert_select '.admin-action-side-panel .alert-info', text: I18n.t('admin.actions.fetch_missing_spotify_audio_features.no_targets')
+      assert_select '.admin-action-notice', text: I18n.t('admin.actions.fetch_missing_spotify_audio_features.no_targets')
 
       assert_no_enqueued_jobs do
         post admin_resource_action_url('spotify_track_audio_features', 'fetch_missing_spotify_audio_features')
@@ -1465,7 +1521,7 @@ module Admin
         assert_select '.admin-action-target-summary strong', count_text
         assert_select '.admin-action-target-summary p', /だけを対象/
         assert_select 'button[type=submit]', text: run_label
-        assert_select '.admin-action-side-panel .alert-info', /#{Regexp.escape(count_text)}/
+        assert_select '.admin-action-notice', /#{Regexp.escape(count_text)}/
       end
     end
 
@@ -1476,7 +1532,7 @@ module Admin
         assert_response :success
         assert_select '.admin-action-target-summary strong', count_text.sub('1', '0')
         assert_select 'button[type=submit][disabled]', text: run_label.sub('1', '0')
-        assert_select '.admin-action-side-panel .alert-info', text: I18n.t("admin.actions.#{action_key}.no_targets")
+        assert_select '.admin-action-notice', text: I18n.t("admin.actions.#{action_key}.no_targets")
 
         assert_no_enqueued_jobs do
           post admin_resource_action_url(resource_key, action_key)
@@ -1494,8 +1550,8 @@ module Admin
       assert_select 'h1', 'JAN_TO_ALBUM_BROWSE_IDS を処理'
       assert_select 'form[action=?][method=post]', admin_resource_action_path('ytmusic_albums', 'process_ytmusic_jan_to_album_browse_ids')
       assert_select 'form[data-controller=?][data-action=?]', 'admin-action-confirm', 'submit->admin-action-confirm#submit'
-      assert_select '.alert-info', /外部API通信/
-      assert_select '.modal[data-admin-action-confirm-target=?]', 'modal'
+      assert_select '.admin-action-notice', /外部API通信/
+      assert_select '.adm-modal[data-admin-action-confirm-target=?]', 'modal'
       assert_select 'button[type=submit]', text: '実行'
       assert_select 'button[type=submit][data-turbo-confirm]', count: 0
     end
