@@ -208,14 +208,6 @@ module Admin
       Admin::ActionRun.find!(run_id)
     end
 
-    def with_unreachable_redis
-      original = RedisPool.method(:get)
-      RedisPool.define_singleton_method(:get) { Redis.new(host: '127.0.0.1', port: 1, reconnect_attempts: 0) }
-      yield
-    ensure
-      RedisPool.define_singleton_method(:get, original)
-    end
-
     def capture_log
       output = StringIO.new
       logger = ActiveSupport::Logger.new(output)

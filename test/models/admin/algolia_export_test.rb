@@ -26,6 +26,39 @@ module Admin
       assert_equal %w[9795000000020], export.pending_jans
     end
 
+    test 'waits again when an exported album is found on another service' do
+      album = register_finished_album('9795000000010', assigned_at: 2.days.ago, services: %i[spotify apple_music ytmusic])
+      AlgoliaExport.new.record!(at: 1.day.ago)
+
+      assert_empty AlgoliaExport.new.pending_jans
+
+      create_service_album(:line_music, album, album.tracks, name: 'Found Later')
+
+      assert_equal [album.jan_code], AlgoliaExport.new.pending_jans
+    end
+
+    test 'waits again when the LINE MUSIC album is replaced' do
+      album = register_finished_album('9795000000010', assigned_at: 2.days.ago)
+      AlgoliaExport.new.record!(at: 1.day.ago)
+      LineMusicAlbumReplacementHistory.create!(
+        line_music_album: album.line_music_album, old_line_music_id: 'old', new_line_music_id: 'new', new_url: 'https://example.com', new_total_tracks: 1
+      )
+
+      assert_equal [album.jan_code], AlgoliaExport.new.pending_jans
+    end
+
+    test 'waits again when one of the original songs is removed from either side' do
+      removals = [->(track, song) { track.original_songs.delete(song) }, ->(track, song) { song.tracks.delete(track) }]
+      removals.each.with_index(1) do |remove, index|
+        album = register_finished_album("979500000001#{index}", assigned_at: 2.days.ago)
+        assign_original_songs(album, assigned_at: 2.days.ago, title: 'Wrong Song')
+        AlgoliaExport.new.record!(at: Time.current)
+        remove.call(album.tracks.first, OriginalSong.find_by!(title: 'Wrong Song', code: album.tracks.first.original_songs.pluck(:code)))
+
+        assert_equal [album.jan_code], AlgoliaExport.new.pending_jans
+      end
+    end
+
     test 'keeps albums assigned after the command was shown' do
       register_finished_album('9795000000010', assigned_at: 10.minutes.ago)
       shown = travel_to(5.minutes.ago) { AlgoliaExport.new }

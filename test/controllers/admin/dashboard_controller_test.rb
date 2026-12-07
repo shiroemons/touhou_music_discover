@@ -155,6 +155,13 @@ module Admin
       end
     end
 
+    test 'tells that the export could not be recorded while Redis is unreachable' do
+      with_unreachable_redis { post admin_algolia_export_url, params: { checked_at: 1.minute.ago.iso8601(6) } }
+
+      assert_redirected_to admin_root_path
+      assert_match(/Redis につながらず/, flash[:alert])
+    end
+
     test 'returns to the next import when everything is done' do
       register_finished_album('9799000000010', registered_at: Time.current.beginning_of_day - 68.days)
       travel_to(Time.utc(2100, 12, 10, 3)) { AlgoliaExport.new.record!(at: Time.current) }

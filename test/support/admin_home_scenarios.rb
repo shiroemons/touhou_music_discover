@@ -10,14 +10,13 @@ module AdminHomeScenarios
 
   # 既定では、サークル・配信・配信日がそろい、原曲だけが付いていないアルバムになる。
   def register_album(jan_code, registered_at: 10.days.ago, circle: "Circle #{jan_code}", dated: true, **)
-    album = create_catalog_album(jan_code, circle:, **)
-    album.update!(created_at: registered_at)
+    album = travel_to(registered_at) { create_catalog_album(jan_code, circle:, **) }
     YtmusicAlbum.unscoped.where(album:).find_each { |record| record.update!(distribution_fetched_at: Time.current) } if dated
     album
   end
 
-  def register_finished_album(jan_code, assigned_at: Time.current, title: "Original Song #{jan_code}", **)
-    register_album(jan_code, **).tap { |album| assign_original_songs(album, assigned_at:, title:) }
+  def register_finished_album(jan_code, assigned_at: Time.current, registered_at: [10.days.ago, assigned_at].min, title: "Original Song #{jan_code}", **)
+    register_album(jan_code, registered_at:, **).tap { |album| assign_original_songs(album, assigned_at:, title:) }
   end
 
   def assign_original_songs(album, assigned_at: Time.current, title: 'Original Song')

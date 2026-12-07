@@ -29,9 +29,11 @@ module Admin
       @checked_at = Time.current
     end
 
-    # 配信側の更新日時では、後から原曲を付けたアルバムが漏れる。原曲を付けた日時で決める。
     def pending_jans
-      @pending_jans ||= Album.unscoped.is_touhou.where(jan_code: newly_assigned_jan_codes).order(jan_code: :desc).pluck(:jan_code)
+      @pending_jans ||= albums_changed_since(recorded_at || DEFAULT_PERIOD.ago)
+                        .where(is_touhou: true, jan_code: finished_jan_codes)
+                        .order(jan_code: :desc)
+                        .pluck(:jan_code)
     end
 
     def command
@@ -58,12 +60,28 @@ module Admin
 
     private
 
-    def newly_assigned_jan_codes
+    # 公開データの中身が変わる出来事: 原曲を付けた・外した、東方フラグが変わった、配信が増えた・差し替わった。
+    # 配信側の更新日時は、中身が同じでも一括の取り直しで全件が動くため使わない。
+    def albums_changed_since(time)
+      recent = { created_at: time.. }
+      assigned_tracks = TracksOriginalSong.where(recent).select(:track_id)
+      replaced_albums = LineMusicAlbumReplacementHistory.where(recent).select(:line_music_album_id)
+      albums = Album.unscoped
+
+      [
+        # 原曲を外したことは、曲の更新日時にだけ残る
+        { jan_code: Track.where(updated_at: time..).select(:jan_code) },
+        { jan_code: Track.where(id: assigned_tracks).select(:jan_code) },
+        { id: LineMusicAlbum.unscoped.where(id: replaced_albums).select(:album_id) },
+        *StreamingService.all.map { |service| { id: service.track_class.unscoped.where(recent).select(:album_id) } }
+      ].map { |condition| albums.where(condition) }.reduce(:or)
+    end
+
+    def finished_jan_codes
       Track
         .left_joins(:tracks_original_songs)
         .group(:jan_code)
         .having('BOOL_AND(tracks_original_songs.id IS NOT NULL)')
-        .having('MAX(tracks_original_songs.created_at) > ?', recorded_at || DEFAULT_PERIOD.ago)
         .select(:jan_code)
     end
 

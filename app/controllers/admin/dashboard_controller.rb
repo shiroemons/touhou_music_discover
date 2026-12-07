@@ -16,6 +16,9 @@ module Admin
       redirect_to admin_root_path, notice: t('admin.home.publish.record_success')
     rescue ArgumentError
       redirect_to admin_root_path, alert: t('admin.home.publish.record_failure')
+    rescue *ActionRunMonitor::REDIS_ERRORS => e
+      Rails.logger.error("[Admin::DashboardController] Redis に出力の記録を保存できません: #{e.class} - #{e.message}")
+      redirect_to admin_root_path, alert: t('admin.home.publish.record_unavailable')
     end
   end
 end
