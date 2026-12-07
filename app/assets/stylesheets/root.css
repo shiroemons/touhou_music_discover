@@ -1,4 +1,41 @@
-/*
-  Place all the styles related to the matching controller here.
-  They will automatically be included in application.css.
-*/
+/* トップ。管理画面の部品を使い、サイドバーなしの 1 列に組む。
+   上部バーは本文の幅に揃えず、管理画面の屋号と同じ位置（左 16px）に置いて、行き来しても動かないようにする。 */
+.adm-body--root { min-block-size: 100dvh; }
+.adm-top--root { padding-inline: 16px; }
+.adm-top--root .adm-brand { color: var(--adm-ink); font-size: 14px; white-space: nowrap; }
+/* auto-phrase は、狭い幅で語の途中や最後の 1 文字で折り返さないため。未対応のブラウザーでは、ふつうの折り返しになる */
+.adm-page--narrow { max-inline-size: 768px; margin-inline: auto; word-break: auto-phrase; }
+.adm-page--narrow .adm-home > * { margin: 0; }
+.adm-page--narrow .adm-page-actions { min-inline-size: 0; font-size: 13px; }
+.adm-page--narrow .adm-alert > .adm-progress-bar { margin-block: 4px; background: var(--adm-surface); }
+.adm-account { min-inline-size: 0; overflow: hidden; color: var(--adm-ink-2); text-overflow: ellipsis; white-space: nowrap; }
+/* 青は次に押す 1 つだけに使うので、いつでもある移動とログアウトは文字の色で置く */
+.adm-btn--quiet { padding-inline: 8px; border-color: transparent; background: none; color: var(--adm-ink-2); }
+/* 枠が見えないので、文字の端を下のパネルの端にそろえる */
+.adm-page--narrow .adm-page-actions > form { margin-inline: auto -9px; }
+
+.adm-note { padding: 4px 16px 12px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-connect { display: grid; justify-items: start; gap: 16px; }
+
+/* 更新の対象と操作の 1 行。色で区別せず、同じ形を並べて数字の桁で差を見せる。
+   確認の <dialog> もこの中にあり、文字の指定を受け継ぐため、行とフォームには文字の指定を付けない。 */
+.adm-upd {
+  display: grid; grid-template-columns: minmax(0, 1fr) 232px 72px 88px; align-items: center; gap: 4px 16px;
+  min-block-size: 52px; padding: 10px 16px; border-block-start: 1px solid var(--adm-line);
+}
+.adm-upd > form { display: contents; }
+.adm-upd > .adm-btn, .adm-upd > form > .adm-btn { grid-column: -2; min-inline-size: 88px; justify-self: end; }
+.adm-upd-name { min-inline-size: 0; overflow-wrap: anywhere; }
+.adm-upd-name b { font-weight: 600; }
+.adm-upd-name small { display: block; color: var(--adm-ink-2); font-size: 12px; }
+.adm-upd-meta { display: contents; color: var(--adm-ink-2); font-size: 13px; text-align: end; }
+.adm-upd--tool { grid-template-columns: minmax(0, 1fr) 88px; }
+.adm-upd--tool:first-child { border-block-start: 0; }
+
+@media (min-width: 992px) { .adm-top--root { padding-inline-end: 24px; } }
+@media (max-width: 759px) {
+  .adm-upd { grid-template-columns: minmax(0, 1fr) 88px; gap: 2px 12px; }
+  .adm-upd > form > .adm-btn { grid-row: 1 / span 2; }
+  .adm-upd-meta { display: flex; flex-wrap: wrap; gap: 0 12px; grid-column: 1; text-align: start; }
+  .adm-upd-count { order: -1; }
+}

@@ -29,3 +29,90 @@ ja:
         sync_failed: "同期に失敗しました。一部だけ反映された可能性があるため、もう一度お試しください。"
         ambiguous_tracks: "同じ内部楽曲に複数のSpotifyトラック候補があるため、自動同期を中止しました。候補を確認してください。"
         update_in_progress: "別のプレイリスト更新が実行中です。完了後に再度お試しください。"
+      # JSON は Spotify から読むだけなので、同期をやり直すようには案内しない。
+      json_alerts:
+        quota_exceeded: "Spotify の利用枠を使い切ったため、JSONを保存できませんでした。復旧まで数時間かかることがあります。"
+        rate_limited: "Spotify の制限中のため、JSONを保存できませんでした。しばらく待って、もう一度保存してください。"
+        failed: "JSONを保存できませんでした。もう一度保存してください。繰り返すときは、ログアウトしてログインし直してください。"
+      update_types:
+        windows: "Windowsシリーズ"
+        pc98: "PC-98シリーズ"
+        zuns_music_collection: "ZUN's Music Collection"
+        akyus_untouched_score: "幺樂団の歴史"
+        commercial_books: "商業書籍"
+  root:
+    brand: "東方音楽発掘"
+    admin: "管理画面"
+    index:
+      heading: "プレイリスト更新"
+      account: "%{name} でログイン中"
+      account_fallback: "Spotifyユーザー"
+      logout: "ログアウト"
+      signed_out:
+        heading: "Spotify へのログインが必要です"
+        body: "原曲ごとのプレイリストの更新と、一覧の表示に使います。"
+        login: "Spotifyでログイン"
+      expired:
+        heading: "Spotify との接続が切れています"
+        body: "ログインし直すと、更新と一覧を使えます。"
+        login: "Spotifyでログインし直す"
+      unavailable:
+        heading: "更新の状態を読み込めません"
+        body: "サービスの状態を確かめて、画面を開き直してください。"
+        reload: "開き直す"
+      progress: "原曲 %{total} のうち %{current} まで"
+      started: "%{time} に開始"
+      retry_hint: "「やり直す」を押すと、最初から更新します。"
+      retry_hint_limited: "制限が終わってから「やり直す」を押すと、最初から更新します。"
+      running:
+        heading: "%{target}を更新中"
+        preparing: "準備中"
+        as_of: "%{time} 時点"
+        note: "画面を閉じても更新は続きます。"
+        show: "進み具合を見る"
+      failed:
+        heading: "%{target}の更新が途中で止まりました"
+        relogin_hint: "繰り返し止まるときは、ログアウトしてログインし直してください。"
+        show: "エラーの内容を見る"
+      interrupted:
+        heading: "%{target}の更新が終わったか確認できません"
+      partial:
+        heading: "最後の更新で %{number}件 失敗しました"
+        body: "%{target} · %{time} に終了。失敗したプレイリストは、1件ずつ更新し直せます。"
+        show: "失敗した%{number}件を見る"
+      targets:
+        heading: "更新する種別"
+        body: "原曲ごとのプレイリストの中身を、登録済みの曲に入れ替えます。"
+        body_recorded: "原曲ごとのプレイリストの中身を、登録済みの曲に入れ替えます。日時が出るのは、最後に更新した種別だけです。"
+        body_running: "原曲ごとのプレイリストの中身を、登録済みの曲に入れ替えます。終わるまで、ほかの種別は更新できません。"
+        songs: "原曲 %{number}"
+        update: "更新する"
+        update_label: "%{target}を更新する"
+        retry: "やり直す"
+        retry_label: "%{target}をやり直す"
+      record:
+        completed: "%{time} に完了"
+        partial: "%{time} に終了 · 失敗 %{number}件"
+        running: "更新中"
+        failed: "途中で停止"
+        interrupted: "終了を確認できません"
+      confirm:
+        heading: "%{target}を更新しますか？"
+        body: "%{name} の Spotify にある原曲ごとのプレイリスト（最大%{number}件）の中身を、登録済みの曲に入れ替えます。ないものは新しく作ります。"
+        manual_tracks: "手で足した曲は消えます。"
+        no_stop: "途中で止められません。終わるまで、ほかの種別は更新できません。"
+        replaces_record: "始めると、前回（%{target}）の結果は見られなくなります。"
+        rate_limited: "Spotify の制限中です。いま始めると、失敗することがあります。"
+        cancel: "キャンセル"
+        submit: "更新を始める"
+      playlists:
+        title: "プレイリスト一覧"
+        count: "取得済み %{number}件"
+        empty: "まだ取得していません。開くと Spotify から取得します。"
+        open: "開く"
+        open_label: "プレイリスト一覧を開く"
+      json:
+        title: "原曲構造のJSON"
+        body: "Spotify から取得してファイルにします。数十秒かかることがあります。"
+        save: "保存する"
+        save_label: "原曲構造のJSONを保存する"

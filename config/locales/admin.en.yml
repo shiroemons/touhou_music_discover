@@ -232,6 +232,8 @@ en:
       loading: "Loading..."
       complete: "All records loaded."
       error: "Could not load more records."
+    accessibility:
+      skip_to_main: "Skip to main content"
     columns:
       display_name: "Name"
       name: "Name"
