@@ -64,6 +64,16 @@ a.adm-usage-song:hover { background: var(--adm-sunken); }
 a.adm-usage-song:hover .adm-usage-name { color: var(--adm-accent-text); text-decoration: underline; }
 a.adm-usage-song:focus-visible { outline-offset: -2px; }
 
+/* 広い画面では、行の半分以上を占める Windows 作品を左に、ほかの種別を右に並べる。棒の長さを比べられるよう、左右は同じ幅にする。
+   余った高さは最後の 1fr が引き受ける。auto の段だけだと、左の高さが右の種別の間に割り振られて、すき間が空く。 */
+@container page (min-width: 2000px) {
+  .adm-usage-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto) 1fr; gap: 0 16px; align-items: start; }
+  .adm-usage-group:first-child { grid-row: 1 / -1; }
+  .adm-usage-group:only-child { grid-column: 1 / -1; }
+  ol.adm-usage-songs { columns: 2; column-gap: 16px; }
+  ol.adm-usage-songs > li { break-inside: avoid; }
+}
+
 /* 原曲のマス目が何段にも折り返す幅では、次の段に回して横幅を全部使う */
 @container (max-width: 879px) {
   .adm-usage-work { grid-template-columns: 14px 200px minmax(0, 1fr) 60px; padding-block: 6px; }
