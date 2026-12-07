@@ -39,3 +39,5 @@
   .adm-upd-meta { display: flex; flex-wrap: wrap; gap: 0 12px; grid-column: 1; text-align: start; }
   .adm-upd-count { order: -1; }
 }
+/* サイト名を省略せずに 1 行で収める */
+@media (max-width: 359px) { .adm-top--root { gap: 4px; padding-inline-end: 4px; } }

@@ -40,8 +40,9 @@ ja:
         zuns_music_collection: "ZUN's Music Collection"
         akyus_untouched_score: "幺樂団の歴史"
         commercial_books: "商業書籍"
+  # 画面に出すサイト名。配信レーベルの「東方同人音楽流通」（Album::TOUHOU_MUSIC_LABEL）とは別のもの。
+  site_name: "東方同人音楽流通管理"
   root:
-    brand: "東方音楽発掘"
     admin: "管理画面"
     index:
       heading: "プレイリスト更新"
