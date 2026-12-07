@@ -37,6 +37,22 @@ module Admin
       assert_equal 'Edited Circle', circle.reload.name
     end
 
+    test 'keeps the code that other records refer to when an original or a song is edited' do
+      edited, other = %w[FORM-011 FORM-012].map { create_admin_original_song(it, title: "Song #{it}", original_code: "O-#{it}") }
+
+      { 'original_songs' => [edited, other], 'originals' => [edited.original, other.original] }.each do |key, (record, another)|
+        get admin_edit_resource_url(key, record)
+
+        assert_select "input##{key}_code[readonly]"
+
+        patch admin_resource_url(key, record), params: { record: { code: another.code, title: 'Edited Title' } }
+
+        assert_redirected_to admin_resource_url(key, record)
+        assert_equal 'Edited Title', record.reload.title
+        assert_not_equal 'Edited Title', another.reload.title
+      end
+    end
+
     test 'offers only the values that can be saved' do
       get admin_new_resource_url('originals')
 

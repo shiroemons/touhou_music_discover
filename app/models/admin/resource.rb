@@ -1047,7 +1047,8 @@ module Admin
     end
 
     def readonly_attributes_for_update
-      readonly = Array(readonly_attributes).map(&:to_s)
+      # 主キーを変えると、保存し直す画面の送り先が別のレコードを指し、紐づけも元のキーのまま残る。
+      readonly = [primary_key, *readonly_attributes].map(&:to_s)
       readonly += attributes_for_form & READONLY_EXTERNAL_ID_ATTRIBUTES
       readonly.uniq
     end
