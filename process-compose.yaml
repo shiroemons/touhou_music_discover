@@ -36,6 +36,7 @@ processes:
     availability:
       restart: on_failure
   css:
-    command: yarn build:css --watch
+    # --watch だけだと、バックグラウンドで起動したときに標準入力が閉じていて、何も作らずに終わる
+    command: yarn build:css --watch=always
     availability:
       restart: on_failure
