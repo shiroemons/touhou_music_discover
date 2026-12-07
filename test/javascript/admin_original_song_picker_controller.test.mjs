@@ -191,9 +191,49 @@ test("does not select a candidate for the previous text with Enter", () => {
   const controller = buildKeyboardController({ options: ["song-1"], activeIndex: 0 })
 
   editText(controller)
+  controller.keydown(keyEvent({ key: "ArrowDown" }))
   controller.keydown(keyEvent())
 
   assert.deepEqual(controller.selected, [])
+})
+
+test("gives up the search with Escape without opening the candidates again", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const controller = buildKeyboardController({ options: ["song-1"], activeIndex: 0 })
+  controller.unresolvedTerms = []
+  controller.inputTarget.setAttribute = () => {}
+  controller.listboxTarget.replaceChildren = () => {}
+  controller.open = () => {}
+  controller.loadOptions = () => { controller.searched = true }
+  const event = keyEvent({ key: "Escape" })
+
+  controller.filter()
+  controller.keydown(event)
+  context.mock.timers.tick(1000)
+  controller.keydown(keyEvent())
+
+  assert.equal(event.defaultPrevented, true)
+  assert.equal(controller.inputTarget.value, "")
+  assert.equal(controller.listboxTarget.hidden, true)
+  assert.equal(controller.searched, undefined)
+  assert.deepEqual(controller.selected, [])
+})
+
+test("does not make an unrelated song ready for Enter when the text is cleared", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const ready = (value) => {
+    const controller = buildKeyboardController()
+    controller.unresolvedTerms = []
+    controller.inputTarget.value = value
+    controller.open = () => {}
+    controller.loadOptions = (_query, { activateFirst }) => { controller.ready = activateFirst }
+    controller.filter()
+    context.mock.timers.tick(150)
+    return controller.ready
+  }
+
+  assert.equal(ready("恋色"), true)
+  assert.equal(ready(""), false)
 })
 
 test("keeps the candidate when the text is confirmed without being changed", () => {
@@ -255,4 +295,16 @@ test("ignores Enter that confirms an input method conversion", () => {
 
   assert.deepEqual(controller.selected, [])
   assert.equal(retried, false)
+})
+
+test("keeps the text being corrected when leaving it with Escape", () => {
+  const controller = buildKeyboardController()
+  let focused = false
+  controller.focusInputQuietly = () => { focused = true }
+  const event = keyEvent({ key: "Escape" })
+
+  controller.keydownMissingQuery(event)
+
+  assert.equal(event.defaultPrevented, true)
+  assert.equal(focused, true)
 })

@@ -20,6 +20,7 @@ export default class extends Controller {
       .filter((value, index, values) => values.indexOf(value) === index)
     this.selectedValue = this.selectedValues[0] || ""
     this.selectedLabel = this.inputTarget.value
+    this.query = null
     this.loadedQuery = null
     this.requestSequence = 0
     this.retryAction = null
@@ -36,10 +37,10 @@ export default class extends Controller {
   filter() {
     this.open()
     this.forgetCandidates(this.inputTarget.value)
-    clearTimeout(this.searchTimer)
     clearTimeout(this.blurTimer)
     this.searchTimer = setTimeout(() => {
-      this.loadOptions(this.inputTarget.value, { activateFirst: true })
+      const query = this.inputTarget.value
+      this.loadOptions(query, { activateFirst: this.activatesFirst(query) })
     }, 150)
   }
 
@@ -56,13 +57,25 @@ export default class extends Controller {
 
   // 次の候補が届くまでは、打ち直す前の候補が見えている。そのまま Enter を受けると、違うものを選ぶ。
   forgetCandidates(query) {
-    this.requestSequence += 1
-    this.listboxTarget.removeAttribute("aria-busy")
+    this.cancelSearch()
+    this.query = query
     // 変換の確定だけでは文字が変わらず、見えている候補は正しい。
     if (query === this.loadedQuery) return
 
     this.activeIndex = -1
     this.updateActiveOption()
+  }
+
+  cancelSearch() {
+    clearTimeout(this.searchTimer)
+    this.requestSequence += 1
+    this.listboxTarget.removeAttribute("aria-busy")
+  }
+
+  // 空の欄で先頭を選んだ状態にすると、消してから押した Enter で無関係なものを選ぶ。
+  // 先頭が「すべて」なら、欄を空にしたことと同じ意味になる。
+  activatesFirst(query) {
+    return query.trim() !== "" || (!this.multipleValue && this.optionTargets[0]?.dataset.value === "")
   }
 
   open() {
@@ -72,6 +85,7 @@ export default class extends Controller {
   }
 
   close() {
+    this.cancelSearch()
     this.activeIndex = -1
     this.listboxTarget.hidden = true
     this.inputTarget.setAttribute("aria-expanded", "false")
@@ -93,6 +107,11 @@ export default class extends Controller {
     return action()
   }
 
+  // 欄からフォーカスが外れると、再試行の結果が届く前に候補が閉じる。
+  keepFocus(event) {
+    event.preventDefault()
+  }
+
   remove(event) {
     event.preventDefault()
     if (!this.multipleValue) return
@@ -104,46 +123,59 @@ export default class extends Controller {
     this.syncSelectedState()
     this.inputTarget.focus()
     this.open()
-    this.filterStaticOptions(this.inputTarget.value, { activateFirst: false })
+    this.loadOptions(this.inputTarget.value, { activateFirst: false })
   }
 
   keydown(event) {
     // Safari は変換を確定する Enter で isComposing が false になり、keyCode だけが 229 になる。
     if (event.isComposing || event.keyCode === 229) return
 
-    const visibleOptions = this.visibleOptions()
-
     if (event.key === "ArrowDown") {
       event.preventDefault()
-      this.open()
-      this.activeIndex = Math.min(this.activeIndex + 1, visibleOptions.length - 1)
-      this.updateActiveOption()
+      this.moveActiveOption(1)
     } else if (event.key === "ArrowUp") {
       event.preventDefault()
-      this.open()
-      this.activeIndex = Math.max(this.activeIndex - 1, 0)
-      this.updateActiveOption()
+      this.moveActiveOption(-1)
     } else if (event.key === "Enter") {
       // 打った文字で選び終える前に既定の動作へ流すと、前の値のままフォームが送られる。
       if (this.activeIndex >= 0 || this.inputUnsettled()) event.preventDefault()
-      if (this.activeIndex >= 0) this.selectOption(visibleOptions[this.activeIndex])
+      if (this.activeIndex >= 0) this.selectOption(this.visibleOptions()[this.activeIndex])
     } else if (event.key === "Escape") {
+      // 検索欄の既定の動作は文字を消すことで、その input で候補が開き直る。
+      event.preventDefault()
+      this.settleInput()
       this.close()
     }
   }
 
+  moveActiveOption(step) {
+    if (this.listboxTarget.hidden) {
+      this.open()
+      this.loadOptions(this.inputUnsettled() ? this.inputTarget.value : "", { activateFirst: true })
+      return
+    }
+    if (this.query !== this.loadedQuery) return
+
+    this.activeIndex = Math.min(Math.max(this.activeIndex + step, 0), this.visibleOptions().length - 1)
+    this.updateActiveOption()
+  }
+
   inputUnsettled() {
-    return this.inputTarget.value !== (this.multipleValue ? "" : this.selectedLabel)
+    return this.inputTarget.value !== this.settledText()
+  }
+
+  settleInput() {
+    this.inputTarget.value = this.settledText()
+  }
+
+  settledText() {
+    return this.multipleValue ? "" : this.selectedLabel
   }
 
   blur() {
     clearTimeout(this.blurTimer)
     this.blurTimer = setTimeout(() => {
-      if (this.multipleValue) {
-        this.inputTarget.value = ""
-      } else {
-        this.restoreSelectedLabel()
-      }
+      this.settleInput()
       this.close()
       this.blurTimer = null
     }, 120)
@@ -193,10 +225,6 @@ export default class extends Controller {
     return this.selectedValue !== "" && this.inputTarget.value === this.selectedLabel
   }
 
-  restoreSelectedLabel() {
-    this.inputTarget.value = this.selectedLabel
-  }
-
   visibleOptions() {
     return this.optionTargets.filter((option) => (
       !option.hidden && !option.closest("[data-admin-association-select-option-group]")?.hidden
@@ -204,6 +232,7 @@ export default class extends Controller {
   }
 
   async loadOptions(query, { activateFirst, force = false }) {
+    this.query = query
     if (!this.hasUrlValue) {
       this.filterStaticOptions(query, { activateFirst })
       return
@@ -236,14 +265,16 @@ export default class extends Controller {
       })
 
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      if (requestId !== this.requestSequence) return
 
       const data = await response.json()
+      if (requestId !== this.requestSequence) return
+
       this.loadedQuery = query
       this.retryAction = null
       this.renderOptions(data.options || [], { activateFirst })
     } catch (_error) {
       if (requestId === this.requestSequence) {
+        this.loadedQuery = null
         this.renderError(() => this.loadOptions(query, { activateFirst, force: true }))
       }
     } finally {
@@ -289,7 +320,7 @@ export default class extends Controller {
     const button = document.createElement("button")
     button.type = "button"
     button.className = "adm-btn adm-btn--sm admin-association-retry"
-    button.dataset.action = "click->admin-association-select#retry"
+    button.dataset.action = "mousedown->admin-association-select#keepFocus click->admin-association-select#retry"
     button.textContent = this.retryTextValue || "再試行"
 
     container.append(message, button)

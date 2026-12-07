@@ -99,7 +99,9 @@ export default class extends Controller {
     this.forgetCandidates()
     clearTimeout(this.searchTimer)
     this.searchTimer = setTimeout(() => {
-      this.loadOptions(this.inputTarget.value, { activateFirst: true })
+      const query = this.inputTarget.value
+      // 空の欄で先頭を選んだ状態にすると、消してから押した Enter で無関係な原曲が付く。
+      this.loadOptions(query, { activateFirst: query.trim() !== "" })
     }, 150)
   }
 
@@ -143,7 +145,10 @@ export default class extends Controller {
       event.preventDefault()
       if (this.activeIndex >= 0) this.selectOption(this.visibleOptions()[this.activeIndex])
     } else if (event.key === "Escape") {
-      this.close()
+      // 検索欄の既定の動作に任せると、文字が消えたときの input で候補が開き直る。
+      event.preventDefault()
+      this.inputTarget.value = ""
+      this.closeSearch()
     }
   }
 
@@ -192,6 +197,8 @@ export default class extends Controller {
     if (event.key === "Enter") {
       this.retryMissingQuery(event)
     } else if (event.key === "Escape") {
+      // 検索欄の既定の動作は文字を消すことで、直している途中の語が空になる。
+      event.preventDefault()
       this.focusInputQuietly()
     }
   }
@@ -345,6 +352,7 @@ export default class extends Controller {
       this.renderOptions(this.currentOptions, { activateFirst })
     } catch (_error) {
       if (requestId === this.requestSequence) {
+        this.loadedQuery = null
         this.renderError(() => this.loadOptions(query, { activateFirst, force: true }))
       }
     } finally {
@@ -727,6 +735,8 @@ export default class extends Controller {
       this.loadOptions(this.inputTarget.value, { activateFirst: true })
       return
     }
+    // 打ち直す前の候補が見えている間は動かさない。
+    if (!this.listboxTarget.hidden && this.inputTarget.value !== this.loadedQuery) return
 
     this.activeIndex = step > 0
       ? Math.min(this.activeIndex + 1, this.visibleOptions().length - 1)

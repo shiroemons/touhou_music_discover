@@ -115,16 +115,23 @@ function buildTypingController({ value, loadedQuery, multiple = false }) {
   controller.selectedLabel = "Album 0"
   controller.activeIndex = 0
   controller.visibleOptions = () => options
-  controller.open = () => {}
+  controller.optionTargets = options
   controller.selectOption = (option) => { controller.chosen = option.dataset.value }
   controller.inputTarget.value = value
+  controller.inputTarget.setAttribute = () => {}
+  controller.listboxTarget.hidden = false
+  Object.defineProperty(controller, "element", { value: { classList: { add() {}, remove() {} } } })
   return controller
 }
 
-function pressEnter(controller, event = {}) {
+function press(controller, key, event = {}) {
   let prevented = false
-  controller.keydown({ key: "Enter", preventDefault: () => { prevented = true }, ...event })
+  controller.keydown({ key, preventDefault: () => { prevented = true }, ...event })
   return prevented
+}
+
+function pressEnter(controller, event) {
+  return press(controller, "Enter", event)
 }
 
 test("neither chooses an old candidate nor submits the form before new candidates arrive", (context) => {
@@ -132,6 +139,7 @@ test("neither chooses an old candidate nor submits the form before new candidate
   const controller = buildTypingController({ value: "new", loadedQuery: "old" })
 
   controller.filter()
+  press(controller, "ArrowDown")
 
   assert.equal(pressEnter(controller), true)
   assert.equal(controller.chosen, undefined)
@@ -176,4 +184,56 @@ test("submits the form with Enter only when nothing is left to choose", () => {
   assert.equal(submits({ value: "no match" }), false)
   assert.equal(submits({ value: "", multiple: true }), true)
   assert.equal(submits({ value: "no match", multiple: true }), false)
+})
+
+test("gives up the search with Escape and goes back to what is selected", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  for (const [multiple, settled] of [[false, "Album 0"], [true, ""]]) {
+    const controller = buildTypingController({ value: "new", loadedQuery: "old", multiple })
+    controller.loadOptions = () => { controller.searched = true }
+    controller.filter()
+
+    assert.equal(press(controller, "Escape"), true)
+    context.mock.timers.tick(1000)
+
+    assert.equal(controller.inputTarget.value, settled)
+    assert.equal(controller.listboxTarget.hidden, true)
+    assert.equal(controller.searched, undefined)
+    assert.equal(pressEnter(controller), false)
+    assert.equal(controller.chosen, undefined)
+  }
+})
+
+test("makes the first candidate ready for Enter only when it fits what was typed", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const ready = ({ value, firstValue, multiple }) => {
+    const controller = buildTypingController({ value, loadedQuery: "old", multiple })
+    controller.optionTargets = [{ dataset: { value: firstValue } }]
+    controller.loadOptions = (_query, { activateFirst }) => { controller.ready = activateFirst }
+    controller.filter()
+    context.mock.timers.tick(150)
+    return controller.ready
+  }
+
+  assert.equal(ready({ value: "new", firstValue: "album-1" }), true)
+  assert.equal(ready({ value: "", firstValue: "album-1" }), false)
+  assert.equal(ready({ value: "", firstValue: "" }), true)
+  assert.equal(ready({ value: "", firstValue: "", multiple: true }), false)
+})
+
+test("searches again after a failure even when the text goes back to the last loaded one", async (context) => {
+  let failing = false
+  context.mock.method(globalThis, "fetch", async () => ({ ok: !failing, json: async () => ({ options: [{ value: "album-1" }] }) }))
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { delete globalThis.window })
+  const controller = buildController()
+
+  await controller.loadOptions("old", { activateFirst: true })
+  failing = true
+  await controller.loadOptions("new", { activateFirst: true })
+  assert.equal(controller.errorShown, true)
+  failing = false
+  await controller.loadOptions("old", { activateFirst: true })
+
+  assert.equal(controller.errorShown, false)
 })
