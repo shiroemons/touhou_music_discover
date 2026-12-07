@@ -130,6 +130,16 @@ module Admin
       assert_select '.adm-chip', text: /原曲: Followed Song/
     end
 
+    test 'shows how many more original songs a track has' do
+      track = create_catalog_album('9792000000070').tracks.first
+      track.original_songs << %w[LIST-021 LIST-022 LIST-023].map { create_admin_original_song(it, title: "Song #{it}") }
+
+      get admin_resources_url('tracks')
+
+      assert_select '.adm-songs > span:first-child', text: 'Song LIST-021'
+      assert_select '.adm-songs > .adm-faint', text: 'ほか2曲'
+    end
+
     test 'explains every action and puts those that overwrite saved data last' do
       groups = %w[add overwrite]
       Resource.all.each do |resource|

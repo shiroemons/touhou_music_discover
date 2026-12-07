@@ -84,8 +84,8 @@ module Admin
         return tag.span(t('admin.lists.no_original_songs'), class: 'adm-badge adm-badge--warn') if titles.empty?
 
         rest = titles.size - 1
-        tag.span(title: titles.join("\n")) do
-          safe_join([titles.first, (tag.span(t('admin.lists.more_songs', count: rest), class: 'adm-faint') if rest.positive?)].compact, ' ')
+        tag.span(class: 'adm-songs', title: titles.join("\n")) do
+          safe_join([tag.span(titles.first), (tag.span(t('admin.lists.more_songs', count: rest), class: 'adm-faint') if rest.positive?)].compact, ' ')
         end
       end
 

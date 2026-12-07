@@ -40,6 +40,10 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-title-link { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .adm-title-link:hover { color: var(--adm-accent-text); text-decoration: underline; }
 .adm-title-sub { overflow: hidden; text-overflow: ellipsis; color: var(--adm-ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+/* 曲名が長くても、残りの曲数は省略しない */
+.adm-songs { display: flex; gap: 6px; }
+.adm-songs > :first-child { overflow: hidden; text-overflow: ellipsis; }
+.adm-songs > .adm-faint { flex: none; }
 
 .adm-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-block: 12px; font-size: 13px; color: var(--adm-ink-2); }
 .adm-pagination a, .adm-pagination span[aria-current], .adm-pagination .gap {
@@ -52,10 +56,8 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 /* 無限スクロールの状態表示（文言は JS が入れる） */
 .adm-loadmore { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: var(--adm-ink-3); font-size: 12px; }
 
-@media (max-width: 1279px) {
-  .adm-table [data-hide="md"] { display: none; }
-  .adm-col-lg { inline-size: 192px; }
-}
+@media (max-width: 1439px) { .adm-col-lg { inline-size: 192px; } }
+@media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {
   .adm-table [data-hide="sm"] { display: none; }
   .adm-page-head:has(+ .adm-toolbar) .adm-page-actions { inline-size: auto; margin-inline-start: auto; }
