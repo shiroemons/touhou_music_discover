@@ -172,11 +172,12 @@ module Admin
     def update_assignments
       errors = []
       assignments = assignment_params
-      return [t('admin.original_song_assignments.no_assignments')] if assignments.empty?
-
-      tracks = Track.where(id: assignments.keys).index_by { |track| track.id.to_s }
+      return [t('admin.original_song_assignments.no_assignments')] if assignments.empty? || !assignments.values.all? { complete_assignment?(it) }
 
       Track.transaction do
+        # 同時に保存されたときに互いの変更を読み落とさないよう、行を押さえてから今の原曲を読む。
+        tracks = Track.where(id: assignments.keys).order(:id).lock.preload(:original_songs).index_by { |track| track.id.to_s }
+
         assignments.each do |track_id, assignment|
           track = tracks[track_id.to_s]
           if track.blank?
@@ -184,17 +185,17 @@ module Admin
             next
           end
 
-          codes = normalize_original_song_codes(assignment['original_song_codes'])
-          next if unchanged_since_loaded?(assignment, codes)
+          added_codes, removed_codes = original_song_code_changes(track, assignment)
+          next if added_codes.empty? && removed_codes.empty?
 
-          original_songs = OriginalSong.non_duplicated.where(code: codes).index_by(&:code)
-          missing_codes = codes - original_songs.keys
+          added_songs = OriginalSong.non_duplicated.where(code: added_codes).index_by(&:code)
+          missing_codes = added_codes - added_songs.keys
           if missing_codes.any?
             errors << t('admin.original_song_assignments.original_songs_not_found', isrc: track.isrc, codes: missing_codes.join(', '))
             next
           end
 
-          track.original_songs = codes.map { |code| original_songs.fetch(code) }
+          track.original_songs = track.original_songs.reject { |song| song.code.in?(removed_codes) } | added_songs.values_at(*added_codes)
         end
 
         raise ActiveRecord::Rollback if errors.any?
@@ -203,10 +204,19 @@ module Admin
       errors
     end
 
-    # 保存では表示中の全曲が送られる。触っていない曲まで書き込むと、画面を開いた後に
-    # 別の画面や自動紐づけで付いた原曲を、開いた時点の内容に戻してしまう。
-    def unchanged_since_loaded?(assignment, codes)
-      assignment.key?('loaded_codes') && normalize_original_song_codes(assignment['loaded_codes']).sort == codes.sort
+    # 保存では表示中の全曲が送られる。送られた内容で丸ごと置き換えると、画面を開いた後に
+    # 別の画面や自動紐づけで付いた原曲が消えるため、この画面で足した分と外した分だけを当てる。
+    def original_song_code_changes(track, assignment)
+      current_codes = track.original_songs.map(&:code)
+      loaded_codes = assignment.key?('loaded_codes') ? normalize_original_song_codes(assignment['loaded_codes']) : current_codes
+      codes = normalize_original_song_codes(assignment['original_song_codes'])
+
+      [codes - loaded_codes - current_codes, (loaded_codes - codes) & current_codes]
+    end
+
+    # 空文字は「全部外す」だが、キーごと欠けた送信まで同じに扱うと、壊れた送信で原曲が消える。
+    def complete_assignment?(assignment)
+      assignment.is_a?(Hash) && assignment.key?('original_song_codes')
     end
 
     def assignment_params

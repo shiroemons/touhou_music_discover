@@ -287,6 +287,44 @@ module Admin
       assert_empty invalid_track.reload.original_songs
     end
 
+    test 'applies only what was changed on the screen to songs assigned elsewhere meanwhile' do
+      kept, removed, added, elsewhere = %w[KEPT REMOVED ADDED ELSEWHERE].map { create_original_song(code: "ASSIGN-#{it}", title: it) }
+      changed_track = create_track(jan_code: '9777777779141', isrc: 'JPABC269141')
+      untouched_track = create_track(jan_code: '9777777779142', isrc: 'JPABC269142')
+      changed_track.original_songs << [kept, removed, elsewhere]
+      untouched_track.original_songs << elsewhere
+
+      patch admin_track_original_song_assignments_url,
+            params: {
+              assignments: {
+                changed_track.id => { loaded_codes: [kept, removed].map(&:code).join(','), original_song_codes: [kept, added].map(&:code).join(',') },
+                untouched_track.id => { loaded_codes: '', original_song_codes: '' }
+              }
+            }
+
+      assert_equal [kept, added, elsewhere].map(&:code).sort, changed_track.reload.original_songs.map(&:code).sort
+      assert_equal [elsewhere], untouched_track.reload.original_songs
+    end
+
+    test 'removes every original song only when the field is sent empty' do
+      track = create_track(jan_code: '9777777779151', isrc: 'JPABC269151')
+      song = create_original_song(code: 'ASSIGN-EMPTY-001', title: 'Assigned Empty Song')
+      track.original_songs << song
+
+      [{ loaded_codes: song.code }, 'broken'].each do |assignment|
+        patch admin_track_original_song_assignments_url, params: { assignments: { track.id => assignment } }
+
+        assert_redirected_to admin_track_original_song_assignments_path
+        assert_predicate flash[:alert], :present?
+        assert_equal [song], track.reload.original_songs
+      end
+
+      patch admin_track_original_song_assignments_url,
+            params: { assignments: { track.id => { loaded_codes: song.code, original_song_codes: '' } } }
+
+      assert_empty track.reload.original_songs
+    end
+
     test 'searches original song options' do
       create_original_song(code: 'ASSIGN-OPTION-001', title: 'Needle Mountain')
       create_original_song(code: 'ASSIGN-OPTION-002', title: 'Unrelated Song')
