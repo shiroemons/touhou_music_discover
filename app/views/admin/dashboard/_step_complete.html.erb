@@ -1,0 +1,30 @@
+<% if step.run %>
+  <%= render 'admin/dashboard/run', run: step.run %>
+<% end %>
+<% if step.counts.any? %>
+  <ul class="adm-step-list">
+    <% step.counts.each_value do |list_count| %>
+      <% text = home_count_text(step, list_count) %>
+      <li><%= list_count.href ? home_count_link(list_count, text) : text %></li>
+    <% end %>
+  </ul>
+<% elsif step.waiting.empty? && !step.running? %>
+  <p><%= overview.latest_wave ? t('admin.home.complete.finished', date: home_date(overview.latest_wave.starts_on), number: home_number(overview.latest_wave.albums_count)) : t('admin.home.take_in.none') %></p>
+<% end %>
+<% if step.waiting.any? %>
+  <p><%= t('admin.home.complete.waiting_description') %></p>
+  <ul class="adm-step-list">
+    <% step.waiting.each do |waiting| %>
+      <li>
+        <%= home_count_link(waiting.missing, t('admin.home.complete.not_delivered', service: waiting.service.label, number: home_number(waiting.missing.count))) %>
+        <%= link_to t("admin.home.actions.#{waiting.action.key}"),
+                    waiting.action.href,
+                    class: 'adm-btn adm-btn--sm',
+                    aria: { label: "#{waiting.service.label}: #{t("admin.home.actions.#{waiting.action.key}")}" } %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+<% actions.each do |action| %>
+  <%= render 'admin/dashboard/action', action:, primary: false, export: %>
+<% end %>

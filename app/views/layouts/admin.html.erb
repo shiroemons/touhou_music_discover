@@ -143,7 +143,10 @@
         <%# 横断検索の欄と実行中の表示の置き場所 %>
         <div class="adm-top-search-slot"><%= yield :admin_top_search if content_for?(:admin_top_search) %></div>
         <span class="adm-grow"></span>
-        <div class="adm-top-status-slot"><%= yield :admin_top_status if content_for?(:admin_top_status) %></div>
+        <% active_runs = Admin::ActionRunMonitor.new.active %>
+        <% if active_runs.any? %>
+          <div class="adm-top-status-slot"><%= render 'admin/shared/active_runs', runs: active_runs %></div>
+        <% end %>
 
         <details class="adm-menu admin-theme-switcher" data-controller="admin-theme">
           <summary class="adm-icon-btn admin-theme-trigger"

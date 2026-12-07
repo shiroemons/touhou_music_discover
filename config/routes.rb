@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     get 'track_original_song_assignments/album/:jan_code', to: 'original_song_assignments#album', as: :track_original_song_assignment_album
     get 'track_original_song_assignments/options', to: 'original_song_assignments#options', as: :track_original_song_assignment_options
     get 'track_original_song_assignments/resolve', to: 'original_song_assignments#resolve', as: :resolve_track_original_song_assignments
+    post 'algolia_export', to: 'dashboard#record_algolia_export', as: :algolia_export
 
     constraints resource: Admin::Resource.route_constraint do
       get ':resource', to: 'resources#index', as: :resources

@@ -1,0 +1,17 @@
+<% button_class = class_names('adm-btn', 'adm-btn--primary': primary) %>
+<% if action.key == :export %>
+  <button type="button"
+          class="<%= button_class %>"
+          data-controller="admin-clipboard"
+          data-action="admin-clipboard#copy"
+          data-admin-clipboard-text-value="<%= export.command %>"
+          data-admin-clipboard-success-message-value="<%= t('admin.home.publish.copied') %>"
+          data-admin-clipboard-failure-message-value="<%= t('admin.toast.copy_failure') %>"><%= t('admin.home.actions.export') %></button>
+  <%= button_to t('admin.home.actions.record_export'),
+                admin_algolia_export_path,
+                params: { checked_at: export.checked_at.iso8601(6) },
+                class: 'adm-btn',
+                form: { data: { turbo_confirm: t('admin.home.publish.record_confirm', number: home_number(export.pending_jans.size)) } } %>
+<% else %>
+  <%= link_to t("admin.home.actions.#{action.key}"), action.href, class: button_class %>
+<% end %>

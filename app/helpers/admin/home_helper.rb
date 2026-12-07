@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+module Admin
+  module HomeHelper
+    STEP_MARKS = { 'done' => '✓', 'fail' => '!' }.freeze
+    NAMED_WAVES_LIMIT = 2
+
+    def home_date(date) = l(date.to_date, format: '%-m/%-d')
+
+    def home_number(value) = number_with_delimiter(value)
+
+    # 行き先の一覧の件数と必ず一致する数字。一致をテストで確かめられるように、数を属性にも持たせる。
+    def home_count_link(list_count, text = nil, **, &)
+      link_to(list_count.href, data: { home_count: list_count.count }, **) { text || capture(&) }
+    end
+
+    def home_step_marker(step, primary:)
+      case step.state
+      when :failed then 'fail'
+      when :running then 'running'
+      else
+        return 'now' if step == primary
+
+        step.needs_attention? || step.state == :idle ? 'later' : 'done'
+      end
+    end
+
+    def home_step_mark(marker, number) = STEP_MARKS.fetch(marker, number)
+
+    # 見出しの右に出す状態。丸の色と形だけに頼らず、文でも伝える。
+    def home_step_status(step, overview:, export:)
+      case step.state
+      when :failed then t('admin.home.status.failed')
+      when :running then home_run_status(step.run)
+      when :todo then [t('admin.home.status.todo'), *home_step_counts(step)].join(' · ')
+      else home_finished_status(step, overview:, export:)
+      end
+    end
+
+    def home_count_text(step, list_count)
+      t("admin.home.#{step.key}.counts.#{list_count.key}", number: home_number(list_count.count))
+    end
+
+    def home_run_status(run)
+      progress = t('admin.actions.progress.count', current: run['current'], total: run['total']) if run['total'].to_i.positive?
+      [t("admin.active_runs.states.#{run['job_state']}"), progress].compact.join(' · ')
+    end
+
+    def home_unfinished_waves(waves)
+      named = waves.first(NAMED_WAVES_LIMIT).map do |wave|
+        t('admin.home.waves.wave', date: home_date(wave.starts_on), number: home_number(wave.missing_albums_count))
+      end
+      rest = waves.drop(NAMED_WAVES_LIMIT).sum(&:missing_albums_count)
+      named << t('admin.home.waves.others', number: home_number(rest)) if rest.positive?
+      named.join('、')
+    end
+
+    private
+
+    def home_step_counts(step)
+      return step.counts.values.map { |list_count| home_count_text(step, list_count) } unless step.key == :originals
+
+      [t('admin.home.originals.remaining', tracks: home_number(step.counts[:tracks].count), albums: home_number(step.counts[:albums].count))]
+    end
+
+    def home_finished_status(step, overview:, export:)
+      case [step.key, step.state]
+      in [:take_in, :done] then home_last_import(overview)
+      in [:take_in, _] then t('admin.home.take_in.none')
+      in [:complete, _] then home_complete_status(step)
+      in [:originals, :idle] then t('admin.home.originals.after_import', number: home_number(step.counts[:albums].count))
+      in [:publish, :done] then t('admin.home.publish.recorded', date: home_date(export.recorded_at.in_time_zone))
+      in [:publish, _] then t('admin.home.publish.none')
+      else t('admin.home.status.done')
+      end
+    end
+
+    def home_last_import(overview)
+      imported_on = overview.latest_wave.ends_at.in_time_zone.to_date
+      t('admin.home.take_in.last_import', date: home_date(imported_on), ago: t('admin.home.days_ago', count: (Time.zone.today - imported_on).to_i))
+    end
+
+    def home_complete_status(step)
+      return t('admin.home.status.done') if step.waiting.empty?
+
+      services = step.waiting.map do |waiting|
+        t('admin.home.complete.waiting_service', service: waiting.service.label, number: home_number(waiting.missing.count))
+      end
+      [t('admin.home.status.done'), t('admin.home.complete.waiting', services: services.join('・'))].join(' · ')
+    end
+  end
+end

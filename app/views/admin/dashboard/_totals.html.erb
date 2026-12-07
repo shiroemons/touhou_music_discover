@@ -1,0 +1,16 @@
+<div class="adm-panel adm-base">
+  <ul class="adm-base-row" aria-label="<%= t('admin.home.totals.heading') %>">
+    <li><strong><%= t('admin.home.totals.heading') %></strong></li>
+    <% totals.to_h.each_value do |list_count| %>
+      <li><%= home_count_link(list_count, safe_join([t("admin.home.totals.#{list_count.key}"), ' ', tag.b(home_number(list_count.count), class: 'adm-num')])) %></li>
+    <% end %>
+  </ul>
+  <% if checks.any? %>
+    <ul class="adm-base-row" aria-label="<%= t('admin.home.checks.heading') %>">
+      <li><strong><%= t('admin.home.checks.heading') %></strong></li>
+      <% checks.each do |list_count| %>
+        <li><%= home_count_link(list_count, t("admin.home.checks.#{list_count.key}", number: home_number(list_count.count)), class: 'adm-link') %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

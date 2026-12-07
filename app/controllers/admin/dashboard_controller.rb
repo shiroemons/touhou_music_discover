@@ -5,20 +5,17 @@ module Admin
     before_action :authenticate_admin_if_configured
 
     def show
-      @resources = admin_resources
-      @resource_summaries = @resources.map { |resource| dashboard_summary(resource) }
-      @dashboard_metrics = Admin::DashboardMetrics.call
-      @summary_by_key = @resource_summaries.index_by { |summary| summary[:resource].key }
-      @resource_groups = admin_resource_groups
+      @overview = CatalogOverview.new
+      @export = AlgoliaExport.new
+      @workflow = Workflow.new(overview: @overview, queue: OriginalSongQueue.new, export: @export, monitor: ActionRunMonitor.new)
     end
 
-    private
+    def record_algolia_export
+      AlgoliaExport.new.record!(at: Time.iso8601(params.expect(:checked_at)))
 
-    def dashboard_summary(resource)
-      {
-        resource:,
-        count: resource.count
-      }
+      redirect_to admin_root_path, notice: t('admin.home.publish.record_success')
+    rescue ArgumentError
+      redirect_to admin_root_path, alert: t('admin.home.publish.record_failure')
     end
   end
 end

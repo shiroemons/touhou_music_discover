@@ -1,0 +1,17 @@
+<% if runs.one? %>
+  <%= link_to runs.first['run_path'], class: 'adm-pill', title: runs.first['action_label'] do %>
+    <%= t('admin.active_runs.count', count: runs.size) %>
+  <% end %>
+<% else %>
+  <details class="adm-menu" data-controller="admin-menu">
+    <summary class="adm-pill"><%= t('admin.active_runs.count', count: runs.size) %></summary>
+    <div class="adm-menu-list">
+      <% runs.each do |run| %>
+        <%= link_to run['run_path'] do %>
+          <span><%= run['action_label'] %></span>
+          <small class="adm-faint"><%= t("admin.active_runs.states.#{run['job_state']}") %></small>
+        <% end %>
+      <% end %>
+    </div>
+  </details>
+<% end %>

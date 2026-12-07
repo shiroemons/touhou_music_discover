@@ -1,0 +1,12 @@
+<% if step.running? %>
+  <%= render 'admin/dashboard/run', run: step.run %>
+<% elsif step.state == :failed %>
+  <p><%= t('admin.home.take_in.failed', time: l(Time.zone.parse(step.run['completed_at']), format: :short)) %></p>
+  <p class="adm-step-error"><%= truncate(step.run['result_message'], length: 160) %></p>
+  <%= link_to t('admin.home.take_in.failed_run'), step.run['run_path'], class: 'adm-btn' if step.run['run_path'] %>
+<% else %>
+  <p><%= t('admin.home.take_in.description') %></p>
+<% end %>
+<% actions.each do |action| %>
+  <%= render 'admin/dashboard/action', action:, primary: false, export: %>
+<% end %>
