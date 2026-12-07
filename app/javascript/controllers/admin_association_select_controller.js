@@ -35,6 +35,7 @@ export default class extends Controller {
 
   filter() {
     this.open()
+    this.forgetCandidates(this.inputTarget.value)
     clearTimeout(this.searchTimer)
     clearTimeout(this.blurTimer)
     this.searchTimer = setTimeout(() => {
@@ -45,11 +46,23 @@ export default class extends Controller {
   focus() {
     clearTimeout(this.blurTimer)
     this.open()
+    this.forgetCandidates("")
     this.loadOptions("", { activateFirst: false })
 
     if (this.inputMatchesSelectedOption()) {
       this.inputTarget.select()
     }
+  }
+
+  // 次の候補が届くまでは、打ち直す前の候補が見えている。そのまま Enter を受けると、違うものを選ぶ。
+  forgetCandidates(query) {
+    this.requestSequence += 1
+    this.listboxTarget.removeAttribute("aria-busy")
+    // 変換の確定だけでは文字が変わらず、見えている候補は正しい。
+    if (query === this.loadedQuery) return
+
+    this.activeIndex = -1
+    this.updateActiveOption()
   }
 
   open() {
@@ -59,6 +72,7 @@ export default class extends Controller {
   }
 
   close() {
+    this.activeIndex = -1
     this.listboxTarget.hidden = true
     this.inputTarget.setAttribute("aria-expanded", "false")
     this.inputTarget.removeAttribute("aria-activedescendant")
@@ -94,6 +108,9 @@ export default class extends Controller {
   }
 
   keydown(event) {
+    // Safari は変換を確定する Enter で isComposing が false になり、keyCode だけが 229 になる。
+    if (event.isComposing || event.keyCode === 229) return
+
     const visibleOptions = this.visibleOptions()
 
     if (event.key === "ArrowDown") {
@@ -106,12 +123,17 @@ export default class extends Controller {
       this.open()
       this.activeIndex = Math.max(this.activeIndex - 1, 0)
       this.updateActiveOption()
-    } else if (event.key === "Enter" && this.activeIndex >= 0) {
-      event.preventDefault()
-      this.selectOption(visibleOptions[this.activeIndex])
+    } else if (event.key === "Enter") {
+      // 打った文字で選び終える前に既定の動作へ流すと、前の値のままフォームが送られる。
+      if (this.activeIndex >= 0 || this.inputUnsettled()) event.preventDefault()
+      if (this.activeIndex >= 0) this.selectOption(visibleOptions[this.activeIndex])
     } else if (event.key === "Escape") {
       this.close()
     }
+  }
+
+  inputUnsettled() {
+    return this.inputTarget.value !== (this.multipleValue ? "" : this.selectedLabel)
   }
 
   blur() {
@@ -234,6 +256,7 @@ export default class extends Controller {
   filterStaticOptions(query, { activateFirst }) {
     const normalizedQuery = query.trim().toLowerCase()
 
+    this.loadedQuery = query
     this.optionTargets.forEach((option) => {
       const searchText = (option.dataset.searchText || option.dataset.label || option.textContent).toLowerCase()
       option.hidden = normalizedQuery !== "" && !searchText.includes(normalizedQuery)

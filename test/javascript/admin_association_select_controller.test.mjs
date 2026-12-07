@@ -106,3 +106,74 @@ test("ignores a stale association failure after a newer query has started", asyn
     globalThis.window = previousWindow
   }
 })
+
+function buildTypingController({ value, loadedQuery, multiple = false }) {
+  const controller = buildController()
+  const options = [{ dataset: { value: "album-1", label: "Album 1" } }]
+  controller.multipleValue = multiple
+  controller.loadedQuery = loadedQuery
+  controller.selectedLabel = "Album 0"
+  controller.activeIndex = 0
+  controller.visibleOptions = () => options
+  controller.open = () => {}
+  controller.selectOption = (option) => { controller.chosen = option.dataset.value }
+  controller.inputTarget.value = value
+  return controller
+}
+
+function pressEnter(controller, event = {}) {
+  let prevented = false
+  controller.keydown({ key: "Enter", preventDefault: () => { prevented = true }, ...event })
+  return prevented
+}
+
+test("neither chooses an old candidate nor submits the form before new candidates arrive", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const controller = buildTypingController({ value: "new", loadedQuery: "old" })
+
+  controller.filter()
+
+  assert.equal(pressEnter(controller), true)
+  assert.equal(controller.chosen, undefined)
+})
+
+test("ignores candidates requested before the text was changed", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  context.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => ({ options: [{ value: "old-album" }] }) }))
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { delete globalThis.window })
+  const controller = buildTypingController({ value: "new", loadedQuery: null })
+
+  const oldRequest = controller.loadOptions("old", { activateFirst: true })
+  controller.filter()
+  await oldRequest
+
+  assert.equal(controller.renderedOptions, undefined)
+})
+
+test("keeps the candidate when only the conversion was confirmed", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  const controller = buildTypingController({ value: "same", loadedQuery: "same" })
+
+  assert.equal(pressEnter(controller, { isComposing: true }), false)
+  assert.equal(pressEnter(controller, { keyCode: 229 }), false)
+  assert.equal(controller.chosen, undefined)
+
+  controller.filter()
+
+  assert.equal(pressEnter(controller), true)
+  assert.equal(controller.chosen, "album-1")
+})
+
+test("submits the form with Enter only when nothing is left to choose", () => {
+  const submits = ({ value, multiple }) => {
+    const controller = buildTypingController({ value, multiple, loadedQuery: "" })
+    controller.activeIndex = -1
+    return !pressEnter(controller)
+  }
+
+  assert.equal(submits({ value: "Album 0" }), true)
+  assert.equal(submits({ value: "no match" }), false)
+  assert.equal(submits({ value: "", multiple: true }), true)
+  assert.equal(submits({ value: "no match", multiple: true }), false)
+})
