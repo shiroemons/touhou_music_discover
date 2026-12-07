@@ -1,5 +1,5 @@
 /* 一覧の表。セルは data-type で揃えと折り返しを決め、760px 未満はカードに畳む。 */
-.adm-table-wrap, .adm-list { min-inline-size: 0; }
+.adm-list { min-inline-size: 0; }
 .adm-table {
   inline-size: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed;
   border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); font-size: 13px;
@@ -29,7 +29,6 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-table td[data-type="date"] { font-variant-numeric: tabular-nums; color: var(--adm-ink-2); }
 .adm-table [data-type="link"] a { color: var(--adm-accent-text); }
 .adm-table [data-type="link"] a:hover { text-decoration: underline; }
-.adm-end { text-align: end; }
 
 .adm-title { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
 .adm-jk { flex: none; inline-size: 32px; block-size: 32px; border-radius: var(--adm-r-sm); background: var(--adm-sunken); overflow: hidden; }

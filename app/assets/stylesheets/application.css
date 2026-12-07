@@ -1,14 +1,11 @@
-/* レイヤーの優先順は後ろほど強い。旧 admin.css は admin-legacy に隔離し、
-   新しい CSS（admin）が詳細度に関係なく必ず上書きできるようにする */
-@layer theme, base, components, utilities, admin-legacy, admin;
+/* 優先順は後ろほど強い。管理画面の CSS が、Tailwind と daisyUI の指定に詳細度で負けないようにする */
+@layer theme, base, components, utilities, admin;
 
 @import "tailwindcss";
 
 @plugin "daisyui" {
   themes: corporate --default, dark --prefersdark;
 }
-
-@import "./admin.css" layer(admin-legacy);
 
 @import "./admin/tokens.css" layer(admin);
 @import "./admin/layout.css" layer(admin);

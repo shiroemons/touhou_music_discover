@@ -13,15 +13,15 @@
           ) %>
     </td>
   <% end %>
-  <td class="admin-original-song-assignment-track-number-cell adm-asg-no"><%= rows.track_number(track) || t('admin.shared.blank') %></td>
+  <td class="adm-asg-no"><%= rows.track_number(track) || t('admin.shared.blank') %></td>
   <td class="admin-original-song-assignment-track-name-cell">
     <%= admin_assignment_copy_button(rows.track_name(track), label: t('admin.original_song_assignments.track_name')) %>
   </td>
   <% if show_identifiers %>
     <% unless compact %>
-      <td class="admin-original-song-assignment-jan-cell adm-asg-code" data-label="<%= t('admin.attributes.common.jan_code') %>"><%= track.jan_code %></td>
+      <td class="adm-asg-code" data-label="<%= t('admin.attributes.common.jan_code') %>"><%= track.jan_code %></td>
     <% end %>
-    <td class="admin-original-song-assignment-isrc-cell adm-asg-code" data-label="<%= t('admin.attributes.common.isrc') %>"><%= track.isrc %></td>
+    <td class="adm-asg-code" data-label="<%= t('admin.attributes.common.isrc') %>"><%= track.isrc %></td>
   <% end %>
   <td class="admin-original-song-search-cell">
     <%= hidden_field_tag "assignments[#{track.id}][loaded_codes]", options.pluck(:value).join(','), id: nil %>

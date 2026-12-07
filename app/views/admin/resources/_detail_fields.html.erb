@@ -8,7 +8,7 @@
     <% scalar_attributes.each do |attribute| %>
       <tr>
         <th scope="row"><%= @resource_config.detail_attribute_label(attribute) %></th>
-        <td><%= admin_record_value(@resource_config, @record, attribute) %></td>
+        <td><%= admin_display_value(@resource_config, @record, attribute) %></td>
       </tr>
     <% end %>
   </tbody>

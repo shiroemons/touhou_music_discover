@@ -14,7 +14,7 @@ module Admin
           attribute,
           options,
           {},
-          class: 'adm-select admin-title-source-select',
+          class: 'adm-select',
           id: field_id,
           **field_options
         )

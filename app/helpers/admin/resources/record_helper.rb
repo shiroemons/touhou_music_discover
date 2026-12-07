@@ -2,7 +2,7 @@
 
 module Admin
   module Resources
-    # 詳細画面の部品。一覧で使う display_helper とは独立して、詳細だけの見た目を持つ。
+    # 詳細画面の部品。
     module RecordHelper
       SPECIAL_VALUE_ATTRIBUTES = %w[
         tracks_status streaming_tracks_status catalog_availability unavailable_catalog_tracks
@@ -12,18 +12,7 @@ module Admin
       ALBUM_SECTIONS_SHOWN_ABOVE = Admin::StreamingService.all.flat_map { |service| [service.album_association, service.track_association] }
                                                           .push(:circles, :tracks).map(&:to_sym).freeze
 
-      # 詳細の値。JSON は折りたたみに回すので、ここでは真偽値・日時・参照などを扱う。
-      def admin_record_value(resource_config, record, attribute)
-        return admin_display_value(resource_config, record, attribute) if attribute.to_s.in?(SPECIAL_VALUE_ATTRIBUTES)
-
-        value = resource_config.value_for(record, attribute)
-        case value
-        when true then tag.span('true', class: 'adm-badge adm-badge--ok')
-        when false then tag.span('false', class: 'adm-badge')
-        else admin_display_value(resource_config, record, attribute)
-        end
-      end
-
+      # JSON の値は長いので、項目の表には並べず折りたたみに回す。
       def admin_record_json_attribute?(resource_config, record, attribute)
         return false if attribute.to_s.in?(SPECIAL_VALUE_ATTRIBUTES)
 

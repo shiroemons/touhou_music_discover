@@ -55,5 +55,3 @@
 .admin-action-result-list, .admin-action-result-sublist { display: grid; gap: 4px; padding-inline-start: 18px; list-style: disc; }
 .admin-action-result-detail-table { margin-block: 4px; border-collapse: collapse; font: 12px var(--adm-mono); }
 .admin-action-result-detail-table th, .admin-action-result-detail-table td { padding: 2px 10px 2px 0; text-align: start; }
-.adm-progress-stalled { padding: 8px 12px; border-radius: var(--adm-r-md); background: var(--adm-warn-soft); color: var(--adm-warn); font-size: 13px; }
-.adm-progress-stalled a { text-decoration: underline; }

@@ -1,5 +1,5 @@
 <%# locals: section。一覧・追加・解除。ID を知らなくても名前で追加できるよう検索欄を置く %>
-<section class="adm-panel adm-relation admin-relation-card">
+<section class="adm-panel adm-relation">
   <header class="adm-panel-head admin-relation-header">
     <h2 class="admin-relation-title"><%= section.label %></h2>
     <span class="adm-badge"><%= number_with_delimiter(section.count) %></span>
@@ -10,7 +10,7 @@
     <% else %>
       <ul class="adm-related">
         <% section.records.each do |related_record| %>
-          <li class="admin-resource-row">
+          <li>
             <%= admin_relation_record_summary(related_record) %>
             <span class="adm-related-actions">
               <% if section.associated_resource.present? %>

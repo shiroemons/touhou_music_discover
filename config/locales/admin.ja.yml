@@ -107,7 +107,6 @@ ja:
         worker_stopped: "処理が動いていません"
     navigation:
       label: "管理画面ナビゲーション"
-      subtitle: "管理画面"
       mobile_toggle: "メニュー"
       mobile_close: "メニューを閉じる"
       sidebar_open: "サイドバーを表示"
@@ -137,11 +136,13 @@ ja:
         audio_features: "音響特徴"
         playlists: "プレイリスト"
     titles:
-      show: "%{resource} 詳細"
       new: "%{resource} 新規作成"
       edit: "%{resource} 編集"
     shared:
       blank: "未設定"
+      boolean:
+        "true": "はい"
+        "false": "いいえ"
     theme:
       label: "表示設定"
       options:
@@ -156,12 +157,10 @@ ja:
     spotify_rate_limit:
       kicker: "Spotify API 429"
       title: "Spotify APIのレート制限中"
-      retry_after: "Retry-After: %{seconds}秒（%{duration}）"
       remaining: "残り"
       remaining_value: "%{duration}"
       available_at: "再開予定: %{time}（日本時間）"
       observed_at: "検出: %{time}（日本時間）"
-      expires_at: "解除予定: %{time}"
       expired: "待機時間が終了しました"
       duration:
         hours: "%{hours}時間"
@@ -169,10 +168,8 @@ ja:
         seconds: "%{seconds}秒"
     search:
       label: "キーワード"
-      placeholder: "検索"
       submit: "検索"
       clear: "解除"
-      query: "検索語"
     global_search:
       title: "全体から探す"
       label: "全体から探す"
@@ -184,16 +181,10 @@ ja:
     pagination:
       aria_label: "ページ送り"
       summary: "%{count}件中 %{from}-%{to}件を表示"
-      empty_summary: "0件"
-      first: "最初"
       prev: "前へ"
       next: "次へ"
-      last: "最後"
       go_to: "%{page}ページへ移動"
     scroll_mode:
-      label: "表示方式"
-      pagination: "ページ送り"
-      infinite: "無限スクロール"
       ready: "下までスクロールすると追加で読み込みます。"
       loading: "読み込み中..."
       complete: "すべて読み込みました。"
@@ -271,8 +262,6 @@ ja:
         ytmusic_tracks: "曲名・アルバム名・サークル・ISRC"
         spotify_playlists: "プレイリスト名"
     filters:
-      heading: "フィルター"
-      active: "適用中の条件"
       all: "すべて"
       not_delivered:
         label: "配信"
@@ -287,7 +276,6 @@ ja:
       original:
         label: "原作"
       remove_selected: "%{label}を解除"
-      search_placeholder: "コード・名称で検索"
       circle_status:
         label: "サークル"
       wave:
@@ -318,18 +306,10 @@ ja:
         label: "拍子"
       audio_data_quality:
         label: "データ品質"
-      boolean:
-        true: "はい"
-        false: "いいえ"
     table:
-      actions: "操作"
       empty: "レコードがありません。"
-      empty_description: "このリソースにはまだデータがありません。"
       no_matching_results: "条件に一致するレコードがありません。"
-      no_matching_results_description: "検索語やフィルターを変更するか、適用中の条件を解除してください。"
-      current_results: "表示中"
     details:
-      overview: "概要"
       all_fields: "すべての項目"
     track_status:
       missing: "楽曲なし"
@@ -435,7 +415,6 @@ ja:
       show_list: "%{count}件を一覧で見る"
       heading: "関連"
       empty: "関連レコードはありません。"
-      preview_limit: "先頭%{count}件のみ表示しています。"
       add: "追加"
       add_label: "%{relation}を追加"
       add_placeholder: "ID・コード・名前で検索"
@@ -876,49 +855,33 @@ ja:
     resources:
       albums:
         label: "アルバム"
-        description: "JANコードと東方フラグを管理します。"
       tracks:
         label: "楽曲"
-        description: "JANコード、ISRC、東方フラグを管理します。"
       circles:
         label: "サークル"
-        description: "サークル名を管理します。"
       originals:
         label: "原作"
-        description: "原作マスタを管理します。"
       original_songs:
         label: "原曲"
-        description: "原曲マスタを管理します。"
       master_artists:
         label: "アーティスト"
-        description: "アーティストマスタを管理します。"
       spotify_albums:
         label: "Spotifyアルバム"
-        description: "Spotifyアルバムの取得済みデータと有効状態を管理します。"
       spotify_tracks:
         label: "Spotify楽曲"
-        description: "Spotify楽曲データを管理します。"
       spotify_track_audio_features:
         label: "Spotify音響特徴"
-        description: "Spotify楽曲の音響特徴データを管理します。"
       apple_music_albums:
         label: "Apple Musicアルバム"
-        description: "Apple Musicアルバムデータを管理します。"
       apple_music_tracks:
         label: "Apple Music楽曲"
-        description: "Apple Music楽曲データを管理します。"
       line_music_albums:
         label: "LINE MUSICアルバム"
-        description: "LINE MUSICアルバムデータを管理します。"
       line_music_tracks:
         label: "LINE MUSIC楽曲"
-        description: "LINE MUSIC楽曲データを管理します。"
       ytmusic_albums:
         label: "YouTube Musicアルバム"
-        description: "YouTube Musicアルバムデータを管理します。"
       ytmusic_tracks:
         label: "YouTube Music楽曲"
-        description: "YouTube Music楽曲データを管理します。"
       spotify_playlists:
         label: "Spotifyプレイリスト"
-        description: "Spotifyプレイリストの同期情報を管理します。"

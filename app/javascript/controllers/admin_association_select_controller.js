@@ -265,7 +265,7 @@ export default class extends Controller {
 
     const button = document.createElement("button")
     button.type = "button"
-    button.className = "btn btn-sm admin-btn admin-association-retry"
+    button.className = "adm-btn adm-btn--sm admin-association-retry"
     button.dataset.action = "click->admin-association-select#retry"
     button.textContent = this.retryTextValue || "再試行"
 

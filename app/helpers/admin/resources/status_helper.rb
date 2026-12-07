@@ -75,7 +75,7 @@ module Admin
         return unless status_key.in?(%i[missing incomplete])
 
         link_to admin_resource_action_path(action_config.fetch(:resource_key), action_config.fetch(:action_key)),
-                class: 'adm-btn adm-btn--sm admin-track-status-action' do
+                class: 'adm-btn adm-btn--sm' do
           safe_join(
             [
               admin_icon(:lightning),
@@ -98,7 +98,7 @@ module Admin
               link_to(
                 t('admin.streaming_status.missing', service: service.fetch(:label)),
                 admin_resources_path('tracks', filters: { missing_streaming_track: key }),
-                class: 'adm-badge adm-badge--warn admin-streaming-status-badge'
+                class: 'adm-badge adm-badge--warn'
               )
             end
           )

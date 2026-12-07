@@ -60,14 +60,14 @@
                          end %>
       <% toast_role = %w[error warning].include?(toast_variant) ? 'alert' : 'status' %>
       <%# JS が作るトーストと同じ構造にして、見た目を 1 か所の CSS で揃える %>
-      <div class="alert alert-<%= toast_variant %> admin-toast-item"
+      <div class="admin-toast-item"
            data-admin-toast-target="item"
            data-admin-toast-variant="<%= toast_variant %>"
            role="<%= toast_role %>"
            aria-atomic="true">
         <span class="admin-toast-message"><%= message %></span>
         <button type="button"
-                class="btn btn-circle btn-xs admin-toast-dismiss"
+                class="admin-toast-dismiss"
                 data-action="admin-toast#dismiss"
                 aria-label="<%= t('admin.toast.dismiss') %>">×</button>
       </div>
@@ -150,7 +150,7 @@
         <% end %>
 
         <details class="adm-menu admin-theme-switcher" data-controller="admin-theme">
-          <summary class="adm-icon-btn admin-theme-trigger"
+          <summary class="adm-icon-btn"
                    role="button"
                    aria-expanded="false"
                    aria-label="<%= t('admin.theme.label') %>"

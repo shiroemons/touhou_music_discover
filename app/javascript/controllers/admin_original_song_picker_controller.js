@@ -652,7 +652,7 @@ export default class extends Controller {
 
     const input = document.createElement("input")
     input.type = "search"
-    input.className = "input admin-input admin-original-song-missing-input"
+    input.className = "admin-original-song-missing-input"
     input.value = term.query
     input.setAttribute("aria-label", "候補が見つからなかった原曲名を修正")
     input.dataset.action = [

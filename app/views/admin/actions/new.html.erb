@@ -51,7 +51,7 @@
         <%= render @action.preview_partial, preview: @action_preview %>
       <% end %>
 
-      <div class="adm-alert <%= @action.dangerous? ? 'adm-alert--warn admin-action-warning' : 'adm-alert--info admin-action-notice' %>" role="status">
+      <div class="adm-alert <%= @action.dangerous? ? 'adm-alert--warn' : 'adm-alert--info admin-action-notice' %>" role="status">
         <%= action_notice %>
       </div>
 
@@ -94,7 +94,7 @@
 
         <% unless field_preview_form %>
           <dialog class="adm-modal" aria-labelledby="admin-action-confirm-title" data-admin-action-confirm-target="modal">
-            <div class="adm-modal-box admin-confirm-modal">
+            <div class="adm-modal-box">
               <header class="adm-modal-head">
                 <h2 id="admin-action-confirm-title"><%= t('admin.actions.confirm_modal.title') %></h2>
                 <button type="button" class="adm-icon-btn" data-action="admin-action-confirm#cancel" aria-label="<%= t('admin.actions.confirm_modal.close') %>">

@@ -1336,7 +1336,7 @@ module Admin
       follow_redirect!
 
       assert_response :success
-      assert_select '.admin-toast-item.alert-success[role=?]', 'status', text: /サークルを更新しました。/
+      assert_select '.admin-toast-item[data-admin-toast-variant=success][role=?]', 'status', text: /サークルを更新しました。/
       assert_equal 'Updated Admin Circle', circle.reload.name
 
       assert_difference('Circle.count', -1) do

@@ -107,7 +107,6 @@ en:
         worker_stopped: "Not being processed"
     navigation:
       label: "Admin navigation"
-      subtitle: "Administration"
       mobile_toggle: "Menu"
       mobile_close: "Close menu"
       sidebar_open: "Show sidebar"
@@ -137,11 +136,13 @@ en:
         audio_features: "Audio features"
         playlists: "Playlists"
     titles:
-      show: "%{resource} Details"
       new: "New %{resource}"
       edit: "Edit %{resource}"
     shared:
       blank: "Not set"
+      boolean:
+        "true": "Yes"
+        "false": "No"
     theme:
       label: "Display settings"
       options:
@@ -156,12 +157,10 @@ en:
     spotify_rate_limit:
       kicker: "Spotify API 429"
       title: "Spotify API rate limited"
-      retry_after: "Retry-After: %{seconds}s (%{duration})"
       remaining: "Remaining"
       remaining_value: "%{duration}"
       available_at: "Available at: %{time} (Japan time)"
       observed_at: "Detected: %{time} (Japan time)"
-      expires_at: "Available after: %{time}"
       expired: "Wait time has ended"
       duration:
         hours: "%{hours}h"
@@ -169,10 +168,8 @@ en:
         seconds: "%{seconds}s"
     search:
       label: "Keyword"
-      placeholder: "Search"
       submit: "Search"
       clear: "Clear"
-      query: "Query"
     global_search:
       title: "Search everything"
       label: "Search everything"
@@ -184,16 +181,10 @@ en:
     pagination:
       aria_label: "Pagination"
       summary: "Showing %{from}-%{to} of %{count}"
-      empty_summary: "0 records"
-      first: "First"
       prev: "Previous"
       next: "Next"
-      last: "Last"
       go_to: "Go to page %{page}"
     scroll_mode:
-      label: "Display mode"
-      pagination: "Pagination"
-      infinite: "Infinite scroll"
       ready: "Scroll down to load more."
       loading: "Loading..."
       complete: "All records loaded."
@@ -268,8 +259,6 @@ en:
         ytmusic_tracks: "Track, album, circle or ISRC"
         spotify_playlists: "Playlist"
     filters:
-      heading: "Filters"
-      active: "Active filters"
       all: "All"
       not_delivered:
         label: "Not delivered"
@@ -284,7 +273,6 @@ en:
       original:
         label: "Original"
       remove_selected: "Remove %{label}"
-      search_placeholder: "Search by code or name"
       circle_status:
         label: "Circle"
       wave:
@@ -315,15 +303,9 @@ en:
         label: "Time signature"
       audio_data_quality:
         label: "Data quality"
-      boolean:
-        true: "Yes"
-        false: "No"
     table:
-      actions: "Actions"
       empty: "No records found."
-      current_results: "Results"
     details:
-      overview: "Overview"
       all_fields: "All fields"
     track_status:
       missing: "No tracks"
@@ -429,7 +411,6 @@ en:
       show_list: "Show all %{count} in the list"
       heading: "Relations"
       empty: "No related records."
-      preview_limit: "Showing the first %{count} records only."
       add: "Add"
       add_label: "Add %{relation}"
       add_placeholder: "Search by ID, code, or name"
@@ -855,49 +836,33 @@ en:
     resources:
       albums:
         label: "Albums"
-        description: "Manage JAN codes and Touhou flags."
       tracks:
         label: "Tracks"
-        description: "Manage JAN codes, ISRCs, and Touhou flags."
       circles:
         label: "Circles"
-        description: "Manage circle names."
       originals:
         label: "Originals"
-        description: "Manage original work master data."
       original_songs:
         label: "Original songs"
-        description: "Manage original-song master data."
       master_artists:
         label: "Artists"
-        description: "Manage artist master data."
       spotify_albums:
         label: "Spotify albums"
-        description: "Manage fetched Spotify album data and active state."
       spotify_tracks:
         label: "Spotify tracks"
-        description: "Manage Spotify track data."
       spotify_track_audio_features:
         label: "Spotify audio features"
-        description: "Manage Spotify track audio feature data."
       apple_music_albums:
         label: "Apple Music albums"
-        description: "Manage Apple Music album data."
       apple_music_tracks:
         label: "Apple Music tracks"
-        description: "Manage Apple Music track data."
       line_music_albums:
         label: "LINE MUSIC albums"
-        description: "Manage LINE MUSIC album data."
       line_music_tracks:
         label: "LINE MUSIC tracks"
-        description: "Manage LINE MUSIC track data."
       ytmusic_albums:
         label: "YouTube Music albums"
-        description: "Manage YouTube Music album data."
       ytmusic_tracks:
         label: "YouTube Music tracks"
-        description: "Manage YouTube Music track data."
       spotify_playlists:
         label: "Spotify playlists"
-        description: "Manage Spotify playlist sync data."

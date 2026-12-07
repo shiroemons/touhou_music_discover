@@ -38,7 +38,7 @@
 .adm-detail th, .adm-detail td { padding: 8px 0; border-block-end: 1px solid var(--adm-line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 .adm-detail th { inline-size: 220px; padding-inline-end: 16px; color: var(--adm-ink-2); font-weight: 600; }
 .adm-detail tr:last-child th, .adm-detail tr:last-child td { border-block-end: 0; }
-.adm-json, .admin-json-block { max-block-size: 360px; overflow: auto; margin: 0; padding: 12px; border-radius: var(--adm-r-md); background: var(--adm-sunken); font: 12px/1.5 var(--adm-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-json-block { max-block-size: 360px; overflow: auto; margin: 0; padding: 12px; border-radius: var(--adm-r-md); background: var(--adm-sunken); font: 12px/1.5 var(--adm-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .adm-record-fold { margin-block-start: 16px; }
 
 /* 配信 4 行 */
@@ -61,7 +61,7 @@
 .adm-tag { display: inline-block; max-inline-size: 100%; margin: 1px 4px 1px 0; padding: 0 6px; border-radius: var(--adm-r-sm); background: var(--adm-accent-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 
 /* 状態の表示（配信取得・未取得・LINE MUSIC の配信状況） */
-.admin-track-status, .admin-streaming-status, .admin-catalog-availability, .admin-line-music-album-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.admin-track-status, .admin-streaming-status, .admin-catalog-availability { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .admin-track-status-count, .admin-catalog-availability-counts { font-variant-numeric: tabular-nums; color: var(--adm-ink-2); }
 .admin-unavailable-track-panel { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--adm-warn); border-radius: var(--adm-r-lg); background: var(--adm-warn-soft); }
 .admin-unavailable-track-header { display: flex; gap: 8px; align-items: center; }

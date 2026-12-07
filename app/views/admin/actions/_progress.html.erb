@@ -8,7 +8,7 @@
 
 <section
   id="admin-action-progress"
-  class="adm-panel adm-progress admin-action-progress-card"
+  class="adm-panel adm-progress"
   data-status="<%= status %>"
   data-polling="<%= active_status %>"
 >
@@ -17,7 +17,7 @@
     <span class="adm-num admin-action-progress-percent"><%= queued || progress_not_started ? '—' : "#{percent}%" %></span>
   </header>
   <div class="adm-panel-body">
-    <div class="adm-alert adm-alert--crit admin-action-progress-fetch-error"
+    <div class="adm-alert adm-alert--crit"
          data-admin-action-progress-target="error"
          role="alert"
          hidden>
@@ -40,7 +40,7 @@
         aria-valuenow="<%= percent %>"
       <% end %>
     >
-      <i class="admin-action-progress-bar" style="inline-size: <%= percent %>%;"></i>
+      <i style="inline-size: <%= percent %>%;"></i>
     </div>
 
     <div class="adm-progress-text admin-action-progress-meta">

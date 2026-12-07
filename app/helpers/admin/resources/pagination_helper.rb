@@ -3,13 +3,6 @@
 module Admin
   module Resources
     module PaginationHelper
-      def admin_records_summary(pagy)
-        total_count = pagy.count.to_i
-        return t('admin.pagination.empty_summary') unless total_count.positive?
-
-        t('admin.pagination.summary', from: pagy.from, to: pagy.to, count: total_count)
-      end
-
       def admin_pagination(pagy)
         return if pagy.pages <= 1
 

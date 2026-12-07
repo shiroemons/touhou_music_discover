@@ -5,7 +5,7 @@
        tabindex="-1"
        aria-labelledby="admin-form-error-title">
     <p id="admin-form-error-title" class="adm-alert-title"><%= t('admin.form.save_failed') %></p>
-    <ul class="admin-form-error-list">
+    <ul>
       <% record.errors.full_messages.each do |message| %>
         <li><%= message %></li>
       <% end %>

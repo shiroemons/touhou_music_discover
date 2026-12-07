@@ -16,7 +16,7 @@ module Admin
       spotify_user_id
       video_id
     ].freeze
-    INDEX_ATTRIBUTE_LABEL_OVERRIDES = {
+    DETAIL_ATTRIBUTE_LABEL_OVERRIDES = {
       'album_id' => :jan_code,
       'track_id' => :track_reference,
       'spotify_track_id' => :spotify_track_reference,
@@ -28,10 +28,9 @@ module Admin
     # 手で登録するのはマスタだけ。ほかは取り込みで作られるため、一覧に新規作成のボタンを置かない。
     HAND_MADE_KEYS = %w[circles originals original_songs master_artists].freeze
 
-    attr_accessor :key, :model_class_name, :index_attributes, :detail_attributes, :form_attributes,
+    attr_accessor :key, :model_class_name, :detail_attributes, :form_attributes,
                   :search_attributes, :search_scope, :filter_definitions, :includes, :hidden_relations,
                   :default_order, :action_class_names, :readonly_attributes, :identifier_attributes
-    attr_writer :sortable_attributes
 
     delegate :count, :primary_key, to: :model_class
 
@@ -565,7 +564,6 @@ module Admin
             key: 'albums',
             model_class_name: 'Album',
             identifier_attributes: %i[jan_code],
-            index_attributes: %i[ytmusic_album_distributed_on jan_code circle_name spotify_album_name apple_music_album_name ytmusic_album_name line_music_album_name is_touhou],
             detail_attributes: %i[id ytmusic_album_distributed_on jan_code is_touhou title_source_override display_title_source created_at updated_at],
             form_attributes: %i[jan_code is_touhou title_source_override],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.albums(scope, pattern) },
@@ -585,7 +583,6 @@ module Admin
             key: 'tracks',
             model_class_name: 'Track',
             identifier_attributes: %i[isrc],
-            index_attributes: %i[ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count],
             detail_attributes: %i[id ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count created_at updated_at],
             form_attributes: %i[jan_code isrc is_touhou],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.tracks(scope, pattern) },
@@ -606,14 +603,12 @@ module Admin
             model_class_name: 'Circle',
             identifier_attributes: %i[name],
             hidden_relations: %i[circles_albums],
-            index_attributes: %i[name albums_count created_at],
             form_attributes: %i[name],
             search_attributes: %i[name]
           ),
           new(
             key: 'originals',
             model_class_name: 'Original',
-            index_attributes: %i[code title short_title original_type series_order],
             form_attributes: %i[code title short_title original_type series_order],
             search_attributes: %i[code title short_title],
             filter_definitions: [original_type_filter]
@@ -622,7 +617,6 @@ module Admin
             key: 'original_songs',
             model_class_name: 'OriginalSong',
             identifier_attributes: %i[code title],
-            index_attributes: %i[code original_code title composer track_number is_duplicate],
             form_attributes: %i[code original_code title composer track_number is_duplicate],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -640,7 +634,6 @@ module Admin
           new(
             key: 'master_artists',
             model_class_name: 'MasterArtist',
-            index_attributes: %i[name key streaming_type],
             form_attributes: %i[name key streaming_type],
             search_attributes: %i[name key],
             filter_definitions: [artist_service_filter]
@@ -648,7 +641,6 @@ module Admin
           new(
             key: 'spotify_albums',
             model_class_name: 'SpotifyAlbum',
-            index_attributes: %i[name circle_name album_id active release_date tracks_status total_tracks spotify_id],
             form_attributes: %i[album_id spotify_id album_type name label url release_date total_tracks active payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -705,7 +697,6 @@ module Admin
           new(
             key: 'spotify_tracks',
             model_class_name: 'SpotifyTrack',
-            index_attributes: %i[name circle_name album_id track_id spotify_album_id disc_number track_number spotify_id],
             form_attributes: %i[album_id track_id spotify_album_id spotify_id name label url release_date disc_number track_number duration_ms payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -734,7 +725,6 @@ module Admin
           new(
             key: 'spotify_track_audio_features',
             model_class_name: 'SpotifyTrackAudioFeature',
-            index_attributes: %i[spotify_id track_id spotify_track_id tempo loudness energy danceability valence],
             form_attributes: %i[
               track_id spotify_track_id spotify_id acousticness analysis_url danceability duration_ms energy instrumentalness
               key liveness loudness mode speechiness tempo time_signature valence payload
@@ -759,7 +749,6 @@ module Admin
           new(
             key: 'apple_music_albums',
             model_class_name: 'AppleMusicAlbum',
-            index_attributes: %i[name circle_name album_id release_date tracks_status total_tracks apple_music_id],
             form_attributes: %i[album_id apple_music_id name label url release_date total_tracks payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -787,7 +776,6 @@ module Admin
           new(
             key: 'apple_music_tracks',
             model_class_name: 'AppleMusicTrack',
-            index_attributes: %i[name artist_name composer_name circle_name album_id track_id apple_music_album_id disc_number track_number apple_music_id],
             form_attributes: %i[album_id track_id apple_music_album_id apple_music_id name label artist_name composer_name url release_date disc_number track_number duration_ms payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -818,7 +806,6 @@ module Admin
           new(
             key: 'line_music_albums',
             model_class_name: 'LineMusicAlbum',
-            index_attributes: %i[name circle_name album_id release_date tracks_status catalog_availability line_music_id],
             detail_attributes: %i[
               id name circle_name album_id release_date tracks_status catalog_availability
               unavailable_catalog_tracks total_tracks line_music_id url pending_replacement_line_music_id
@@ -859,7 +846,6 @@ module Admin
           new(
             key: 'line_music_tracks',
             model_class_name: 'LineMusicTrack',
-            index_attributes: %i[name circle_name album_id track_id line_music_album_id disc_number track_number line_music_id],
             form_attributes: %i[album_id track_id line_music_album_id line_music_id name url disc_number track_number payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -887,7 +873,6 @@ module Admin
           new(
             key: 'ytmusic_albums',
             model_class_name: 'YtmusicAlbum',
-            index_attributes: %i[distributed_on name circle_name album_id release_year tracks_status total_tracks browse_id],
             form_attributes: %i[album_id browse_id name url playlist_url release_year total_tracks payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -917,7 +902,6 @@ module Admin
           new(
             key: 'ytmusic_tracks',
             model_class_name: 'YtmusicTrack',
-            index_attributes: %i[name circle_name album_id track_id ytmusic_album_id track_number video_id playlist_id],
             form_attributes: %i[album_id track_id ytmusic_album_id video_id playlist_id name url track_number payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -946,7 +930,6 @@ module Admin
           new(
             key: 'spotify_playlists',
             model_class_name: 'SpotifyPlaylist',
-            index_attributes: %i[name spotify_id spotify_user_id original_song_code total followers position synced_at],
             form_attributes: %i[spotify_id spotify_user_id name total followers spotify_url original_song_code synced_at position],
             search_attributes: %i[name spotify_id spotify_user_id original_song_code]
           )
@@ -956,10 +939,6 @@ module Admin
 
     def model_class
       model_class_name.constantize
-    end
-
-    def singular_key
-      key.singularize
     end
 
     def list
@@ -974,10 +953,6 @@ module Admin
       I18n.t("admin.resources.#{key}.label")
     end
 
-    def description
-      I18n.t("admin.resources.#{key}.description")
-    end
-
     def actions
       Array(action_class_names).map { |class_name| Admin::Action.new(resource: self, action_class_name: class_name) }
     end
@@ -986,35 +961,10 @@ module Admin
       actions.find { |action| action.key == key.to_s } || raise(ActiveRecord::RecordNotFound, "Unknown admin action: #{key}")
     end
 
+    # 関連付けの候補を並べるときの読み込みと順番。一覧は ResourceList が決める。
     def apply_to(scope)
       scoped = includes.present? ? scope.includes(*includes) : scope
       default_order.present? ? default_order.call(scoped) : scoped
-    end
-
-    def sort(scope, attribute, direction)
-      return scope unless sortable_attribute?(attribute)
-
-      direction = sort_direction(direction)
-      table = model_class.arel_table
-      orderings = [direction == 'desc' ? table[attribute.to_sym].desc.nulls_last : table[attribute.to_sym].asc.nulls_last]
-      primary_key = model_class.primary_key.to_sym
-      if attribute.to_s != primary_key.to_s
-        orderings << (direction == 'desc' ? table[primary_key].desc : table[primary_key].asc)
-      end
-
-      scope.reorder(*orderings)
-    end
-
-    def sort_direction(direction)
-      direction.to_s == 'desc' ? 'desc' : 'asc'
-    end
-
-    def sortable_attribute?(attribute)
-      sortable_attributes.map(&:to_s).include?(attribute.to_s)
-    end
-
-    def sortable_attributes
-      Array(@sortable_attributes.presence || index_attributes.select { |attribute| column_for(attribute).present? })
     end
 
     def search(scope, query)
@@ -1113,15 +1063,8 @@ module Admin
       name.to_sym.in?(Array(hidden_relations))
     end
 
-    def index_attribute_label(attribute)
-      override = INDEX_ATTRIBUTE_LABEL_OVERRIDES[attribute.to_s]
-      return attribute_label(override) if override
-
-      attribute_label(attribute)
-    end
-
     def detail_attribute_label(attribute)
-      index_attribute_label(attribute)
+      attribute_label(DETAIL_ATTRIBUTE_LABEL_OVERRIDES.fetch(attribute.to_s, attribute))
     end
 
     def attribute_label(attribute)

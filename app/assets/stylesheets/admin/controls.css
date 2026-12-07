@@ -42,15 +42,9 @@
 .adm-search:focus-within kbd { visibility: hidden; }
 @media (hover: none) { .adm-search kbd { display: none; } }
 
-.adm-filter, .adm-menu { position: relative; }
-.adm-filter > summary, .adm-menu > summary { list-style: none; }
-.adm-filter > summary::-webkit-details-marker, .adm-menu > summary::-webkit-details-marker { display: none; }
-.adm-filter-btn {
-  display: inline-flex; align-items: center; gap: 6px; block-size: 32px; padding: 0 10px; border: 1px solid var(--adm-line-2);
-  border-radius: var(--adm-r-md); background: var(--adm-surface); font-size: 13px; cursor: pointer;
-}
-.adm-filter-btn::after { content: ""; inline-size: 6px; block-size: 6px; border: solid var(--adm-ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); }
-.adm-filter[open] > .adm-filter-btn { background: var(--adm-sunken); }
+.adm-menu { position: relative; }
+.adm-menu > summary { list-style: none; }
+.adm-menu > summary::-webkit-details-marker { display: none; }
 .adm-menu-list {
   position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0; z-index: 40;
   display: grid; gap: 2px; min-inline-size: 200px; max-inline-size: min(320px, 90vw); padding: 6px;
@@ -134,8 +128,6 @@
 .admin-association-retry { min-block-size: 28px; }
 
 /* 一覧の表示切替（ページ送り/無限スクロール）は小さなセグメントにする */
-.admin-view-mode-link { padding: 2px 8px; border-radius: var(--adm-r-sm); color: var(--adm-ink-2); font-size: 12px; }
-.admin-view-mode-link.is-active { background: var(--adm-sunken); color: var(--adm-ink); font-weight: 600; }
 
 /* バッジ・通知・フォーム・ダイアログ */
 .adm-badge--ok { background: var(--adm-ok-soft); color: var(--adm-ok); }
