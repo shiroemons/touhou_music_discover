@@ -30,6 +30,16 @@ module Admin
       assert_equal '9790000000030', queue.jan_code_after('9790000000010')
     end
 
+    test 'lists the other albums from the next one and wraps around' do
+      %w[9790000000010 9790000000030 9790000000020].each { |jan_code| create_album(jan_code, missing: 1) }
+      create_album('9790000000025', missing: 0, assigned: 1)
+
+      queue = OriginalSongQueue.new
+
+      assert_equal %w[9790000000010 9790000000030], queue.after('9790000000020').map(&:jan_code)
+      assert_equal %w[9790000000020 9790000000010 9790000000030], queue.after('9790000000025').map(&:jan_code)
+    end
+
     test 'continues from an album that is already assigned' do
       create_album('9790000000010', missing: 1)
       create_album('9790000000020', missing: 0, assigned: 1)

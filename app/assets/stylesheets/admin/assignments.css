@@ -199,6 +199,19 @@
   .adm-asg-table--tracks .admin-original-song-search-cell > * { max-inline-size: 960px; }
 }
 
+/* 1 枚ずつの画面の右に並べる、このあとのアルバム。先頭の青い枠が「とばす」「保存して次へ」の行き先。
+   入力の幅を削ってまで見せるものではないので、作業の列（1400px）の外に置けるときだけ出す。 */
+.adm-asg-next { display: none; }
+.adm-asg-next h2 { margin-block-end: 8px; font-size: 14px; font-weight: 700; }
+@container page (min-width: 2000px) {
+  .adm-asg-desk { display: grid; grid-template-columns: minmax(0, 1400px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  /* ジャケットの画像は 300px なので、ぼやけて見える大きさになる前に幅を止める */
+  .adm-asg-next { display: block; position: sticky; inset-block-start: calc(var(--adm-top-h) + 16px); max-inline-size: 1328px; padding: 12px 16px 16px; }
+  .adm-asg-next .adm-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .adm-asg-next .adm-next li { max-inline-size: none; }
+}
+@container page (min-width: 2280px) { .adm-asg-next .adm-next { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
 /* 楽曲一覧は列が多いので、早めに縦積みへ切り替える */
 @media (max-width: 1099px) {
   .adm-asg-table--tracks, .adm-asg-table--tracks > tbody { display: block; }

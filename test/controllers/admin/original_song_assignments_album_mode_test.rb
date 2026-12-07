@@ -104,6 +104,21 @@ module Admin
       get album_url(FIRST_JAN)
 
       assert_select '.adm-asg-acts a[href=?]', admin_root_path, text: 'とばす'
+      assert_select '.adm-asg-next', count: 0
+    end
+
+    test 'lists the albums that follow in the order of skipping, without prefetching them' do
+      [FIRST_JAN, SECOND_JAN, LAST_JAN].each { create_album(it, tracks: 2) }
+
+      get album_url(SECOND_JAN, status: 'missing', show_identifiers: '1')
+
+      following = [LAST_JAN, FIRST_JAN].map { album_path(it, show_identifiers: '1') }
+
+      assert_equal following, css_select('.adm-asg-next a').pluck('href')
+      assert_equal following.first, css_select('.adm-asg-next a.is-first').sole['href']
+      assert_select '.adm-asg-acts a[href=?]', following.first, text: 'とばす'
+      assert_select '.adm-asg-next[data-turbo-prefetch=false]', text: /未設定 2曲/
+      assert_select 'form .adm-asg-next', count: 0
     end
 
     test 'returns to the same album after saving' do
@@ -202,7 +217,20 @@ module Admin
       assert_empty valid.reload.original_songs
     end
 
+    test 'does not run more queries as the following albums increase' do
+      create_album(FIRST_JAN)
+      few, many = [[SECOND_JAN], Array.new(12) { |index| "97777777708#{index + 10}" }].map do |jan_codes|
+        jan_codes.each { create_album(it, circle: "Circle #{it}") }
+        get album_url(FIRST_JAN)
+        count_queries { get album_url(FIRST_JAN) }
+      end
+
+      assert_select '.adm-asg-next a', count: 12
+      assert_equal few, many
+    end
+
     test 'does not run more queries as tracks increase' do
+      create_album(LAST_JAN)
       few, many = { SECOND_JAN => 2, FIRST_JAN => 12 }.map do |jan_code, tracks|
         create_album(jan_code, tracks:, circle: 'Query Circle').tracks.order(:isrc).first.original_songs << @song
         get album_url(jan_code)

@@ -28,14 +28,16 @@ module Admin
       scope.order(jan_code: :desc).limit(limit)
     end
 
-    # JANの降順で次のアルバム。末尾まで進んだら先頭へ戻り、ほかに残っていなければ nil。
-    def jan_code_after(jan_code)
+    # 今のアルバムを除いた残りを、JANの降順で次に来るものから並べる。末尾まで進んだら先頭へ戻る。
+    def after(jan_code)
       following_first = Album.sanitize_sql_array(['(albums.jan_code < ?) DESC', jan_code])
 
-      scope
-        .where.not(jan_code:)
-        .order(Arel.sql(following_first), jan_code: :desc)
-        .pick(:jan_code)
+      scope.where.not(jan_code:).order(Arel.sql(following_first), jan_code: :desc)
+    end
+
+    # ほかに残っていなければ nil。
+    def jan_code_after(jan_code)
+      after(jan_code).pick(:jan_code)
     end
 
     private

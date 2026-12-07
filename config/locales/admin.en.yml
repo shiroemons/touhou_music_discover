@@ -431,6 +431,7 @@ en:
       missing_tracks: "%{count} missing"
       skip: "Skip"
       save_and_next: "Save and next"
+      next_albums: "Up next"
       all_tracks: "All tracks"
       only_missing: "Missing only"
       album_detail: "Album details"

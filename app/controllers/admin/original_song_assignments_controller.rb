@@ -8,6 +8,8 @@ module Admin
 
     STATUS_OPTIONS = %w[missing present all].freeze
     VIEW_OPTIONS = %w[albums tracks].freeze
+    # 1 段に 4 枚でも 6 枚でも、最後の段が余らない枚数。
+    NEXT_ALBUMS_LIMIT = 12
     PASTED_ORIGINAL_SONG_DELIMITER_PATTERN = %r{[,、，/／]+}
 
     helper_method :album_view?
@@ -63,7 +65,7 @@ module Admin
       @missing_track_count = missing_track_count(@album.jan_code)
 
       @remaining_album_count = Admin::OriginalSongQueue.new.albums_count
-      @next_jan_code = Admin::OriginalSongQueue.ready.jan_code_after(@album.jan_code)
+      @next_albums = Admin::NextAlbum.for(Admin::OriginalSongQueue.ready.after(@album.jan_code).limit(NEXT_ALBUMS_LIMIT))
 
       render :album_mode
     end
