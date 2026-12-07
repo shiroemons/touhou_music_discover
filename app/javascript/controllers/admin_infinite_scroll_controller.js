@@ -67,6 +67,7 @@ export default class extends Controller {
 
       if (this.nextUrlValue) {
         this.setStatus(this.statusText("readyText", "下までスクロールすると追加で読み込みます"))
+        this.observeAgain()
       } else {
         this.finish()
       }
@@ -80,6 +81,13 @@ export default class extends Controller {
       if (this.abortController === abortController) this.abortController = null
       this.loading = false
     }
+  }
+
+  // 通知が来るのは、見える・見えないが変わったときだけ。広い画面では、読み足しても末尾が見えたままのことがあり、
+  // 監視し直さないと、スクロールもできずにそこで止まる。
+  observeAgain() {
+    this.observer.unobserve(this.sentinelTarget)
+    this.observer.observe(this.sentinelTarget)
   }
 
   finish() {

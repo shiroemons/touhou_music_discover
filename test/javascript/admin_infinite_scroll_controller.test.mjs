@@ -22,6 +22,16 @@ function buildController() {
       this.appended.push(row)
     }
   }
+  controller.sentinelTarget = {}
+  controller.observer = {
+    calls: [],
+    observe(element) {
+      this.calls.push(["observe", element])
+    },
+    unobserve(element) {
+      this.calls.push(["unobserve", element])
+    }
+  }
   controller.hideRetry = () => {
     controller.retryTarget.hidden = true
   }
@@ -35,24 +45,35 @@ function buildController() {
   return controller
 }
 
-test("shows retry controls when a successful response is not an infinite-scroll page", async () => {
+async function withResponse(querySelector, callback) {
   const previousFetch = globalThis.fetch
   const previousDOMParser = globalThis.DOMParser
   globalThis.fetch = async () => ({
     ok: true,
-    text: async () => "<html><body>ログイン画面</body></html>"
+    text: async () => ""
   })
   globalThis.DOMParser = class {
     parseFromString() {
-      return {
-        querySelector() {
-          return null
-        }
-      }
+      return { querySelector }
     }
   }
 
   try {
+    await callback()
+  } finally {
+    globalThis.fetch = previousFetch
+    globalThis.DOMParser = previousDOMParser
+  }
+}
+
+function pageWith(rows, nextUrl) {
+  return (selector) => selector.includes("rows")
+    ? { children: rows }
+    : { dataset: { adminInfiniteScrollNextUrlValue: nextUrl } }
+}
+
+test("shows retry controls when a successful response is not an infinite-scroll page", async () => {
+  await withResponse(() => null, async () => {
     const controller = buildController()
     await controller.loadNextPage()
 
@@ -62,8 +83,30 @@ test("shows retry controls when a successful response is not an infinite-scroll 
     assert.equal(controller.rowsTarget.appended.length, 0)
     assert.equal(controller.statusTarget.textContent, "読み込みに失敗しました")
     assert.equal(controller.retryTarget.hidden, false)
-  } finally {
-    globalThis.fetch = previousFetch
-    globalThis.DOMParser = previousDOMParser
-  }
+  })
+})
+
+test("watches the end of the list again after each page so that a tall screen keeps loading", async () => {
+  await withResponse(pageWith(["row"], "/admin/circles?page=3"), async () => {
+    const controller = buildController()
+    await controller.loadNextPage()
+
+    assert.deepEqual(controller.rowsTarget.appended, ["row"])
+    assert.equal(controller.nextUrlValue, "/admin/circles?page=3")
+    assert.equal(controller.loading, false)
+    assert.deepEqual(controller.observer.calls, [
+      ["unobserve", controller.sentinelTarget],
+      ["observe", controller.sentinelTarget]
+    ])
+  })
+})
+
+test("stops watching after the last page", async () => {
+  await withResponse(pageWith(["row"], ""), async () => {
+    const controller = buildController()
+    await controller.loadNextPage()
+
+    assert.equal(controller.finished, true)
+    assert.deepEqual(controller.observer.calls, [])
+  })
 })
