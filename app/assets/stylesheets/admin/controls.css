@@ -141,6 +141,7 @@
 .adm-kicker { font-size: 12px; color: var(--adm-ink-3); font-weight: 600; }
 
 .adm-form { display: grid; max-inline-size: 640px; padding: 16px; border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); }
+.adm-alert:has(+ .adm-form) { max-inline-size: 640px; margin-block-end: 12px; }
 .adm-form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
 .adm-field.has-error .adm-input, .adm-field.has-error .adm-select, .adm-field.has-error .adm-textarea { border-color: var(--adm-crit); }
 .adm-field .admin-field-error-list, .adm-field .adm-error { padding: 0; list-style: none; }

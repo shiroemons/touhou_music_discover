@@ -12,6 +12,7 @@ module Admin
         field_error_id = admin_field_error_id(resource_config, attribute)
         help_id = admin_field_help_id(resource_config, attribute)
         field_options = admin_field_input_options(field_errors, field_error_id)
+        field_options[:required] = true if admin_required_field?(resource_config, record, attribute)
         if admin_field_help_text(record, attribute).present?
           field_options[:aria] = field_options.fetch(:aria, {}).merge(
             describedby: [field_options.dig(:aria, :describedby), help_id].compact.join(' ')
@@ -37,6 +38,14 @@ module Admin
       end
 
       private
+
+      # 空の文字列は DB の制約を通るので、送る前に止める。保存済みの行には空の値が残っていることがあり、ほかの項目の編集を妨げない。
+      def admin_required_field?(resource_config, record, attribute)
+        column = resource_config.column_for(attribute)
+        return false if record.persisted? || column.nil? || column.type.in?(%i[boolean json jsonb])
+
+        !column.null && column.default.nil?
+      end
 
       def admin_field_id(resource_config, attribute)
         "#{resource_config.key}_#{attribute}"

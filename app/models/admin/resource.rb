@@ -1062,6 +1062,13 @@ module Admin
       reflection
     end
 
+    # 決まった値だけを取る項目の選択肢。表示名は一覧の絞り込みとそろえる。
+    def enum_options_for(attribute)
+      return unless model_class.defined_enums.key?(attribute.to_s)
+
+      filter_definition_for(attribute).fetch(:options).map(&:reverse)
+    end
+
     def attributes_for_detail
       Array(detail_attributes.presence || model_class.columns.map(&:name)).map(&:to_s)
     end

@@ -1,0 +1,77 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+module Admin
+  class ResourceFormsTest < ActionDispatch::IntegrationTest
+    include AdminCatalogFactory
+
+    test 'explains which field breaks a database constraint' do
+      Circle.create!(name: 'Taken Circle')
+      create_admin_original_song('FORM-001', original_code: 'FORM')
+      song = { code: 'FORM-002', original_code: 'FORM', title: 'Form Song', track_number: 2 }
+
+      {
+        ['circles', :name, { name: 'Taken Circle' }] => '名前はすでに存在します',
+        ['original_songs', :code, song.merge(code: 'FORM-001')] => 'コードはすでに存在します',
+        ['original_songs', :track_number, song.merge(track_number: '')] => 'トラック番号を入力してください',
+        ['original_songs', :original_code, song.merge(original_code: 'UNKNOWN')] => '原作コードを入力してください'
+      }.each do |(key, attribute, record), message|
+        post admin_resources_url(key), params: { record: }
+
+        assert_response :unprocessable_content
+        assert_select '#admin-form-error-summary li', text: message
+        assert_select "#admin-form-error-summary + form [name='record[#{attribute}]'][aria-invalid=true]"
+        assert_select "##{key}_#{attribute}_error li", text: message
+      end
+    end
+
+    test 'explains a constraint when an existing record is edited' do
+      Circle.create!(name: 'Taken Circle')
+      circle = Circle.create!(name: 'Edited Circle')
+
+      patch admin_resource_url('circles', circle), params: { record: { name: 'Taken Circle' } }
+
+      assert_response :unprocessable_content
+      assert_select '#admin-form-error-summary li', text: '名前はすでに存在します'
+      assert_equal 'Edited Circle', circle.reload.name
+    end
+
+    test 'offers only the values that can be saved' do
+      get admin_new_resource_url('originals')
+
+      assert_equal(Original.original_types.keys, css_select('select#originals_original_type option').pluck('value').compact_blank)
+      assert_select 'select#originals_original_type option[value=pc98]', text: Original::TYPE_LABELS[:pc98]
+
+      get admin_new_resource_url('master_artists')
+
+      assert_select 'select#master_artists_streaming_type option[value=spotify]', text: 'Spotify'
+
+      artist = MasterArtist.create!(name: 'Form Artist', key: 'form', streaming_type: 'spotify')
+      get admin_edit_resource_url('master_artists', artist)
+
+      assert_equal(%w[apple_music spotify], css_select('select#master_artists_streaming_type option').pluck('value'))
+      assert_select 'select#master_artists_streaming_type option[selected][value=spotify]'
+    end
+
+    test 'stops an empty name before a new record is sent' do
+      get admin_new_resource_url('original_songs')
+
+      assert_equal(%w[code original_code title track_number], css_select('form.adm-form [required]').map { it['name'][/\[(.+)\]/, 1] })
+
+      get admin_edit_resource_url('circles', Circle.create!(name: 'Edited Circle'))
+
+      assert_select 'form.adm-form [required]', count: 0
+    end
+
+    test 'has a message for every validation in each language' do
+      errors = { PresenceValidator: :blank, UniquenessValidator: :taken, InclusionValidator: :inclusion }
+      used = Resource.all.flat_map { it.model_class.validators.map { |validator| validator.class.name.demodulize.to_sym } }.uniq
+
+      assert_empty used - errors.keys
+      I18n.available_locales.intersection(%i[ja en]).product([*errors.values, :required]).each do |locale, message|
+        assert I18n.exists?("errors.messages.#{message}", locale) || I18n.exists?("activerecord.errors.messages.#{message}", locale), "#{locale} #{message}"
+      end
+    end
+  end
+end

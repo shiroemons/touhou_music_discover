@@ -35,6 +35,10 @@ module Admin
           )
         end
 
+        enum_options = resource_config.enum_options_for(attribute)
+        # まだ値がないときだけ空欄を選べるようにし、先頭の値が選ばれたまま保存されないようにする
+        return form.select(attribute, enum_options, { selected: value, include_blank: value.blank? }, class: 'adm-select', id: field_id, **field_options) if enum_options
+
         return form.text_field(attribute, value:, class: 'adm-input', id: field_id, **field_options) if column.blank?
 
         case column.type

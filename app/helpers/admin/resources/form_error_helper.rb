@@ -3,12 +3,16 @@
 module Admin
   module Resources
     module FormErrorHelper
-      def admin_form_error_messages(record, resource_config, attribute)
-        error_attributes = [attribute.to_s]
-        association = resource_config.form_association_for(attribute)
-        error_attributes << association.name.to_s if association.present?
+      def admin_error_messages(resource_config, errors)
+        errors.map do |error|
+          next error.message if error.attribute == :base
 
-        error_attributes.flat_map { |error_attribute| record.errors.full_messages_for(error_attribute) }.uniq
+          t('errors.format', attribute: resource_config.attribute_label(admin_error_field(resource_config, error)), message: error.message)
+        end.uniq
+      end
+
+      def admin_form_error_messages(record, resource_config, attribute)
+        admin_error_messages(resource_config, record.errors.select { admin_error_field(resource_config, it) == attribute.to_s })
       end
 
       def admin_field_input_options(field_errors, field_error_id)
@@ -27,6 +31,13 @@ module Admin
 
       def admin_field_error_id(resource_config, attribute)
         "#{admin_field_id(resource_config, attribute)}_error"
+      end
+
+      private
+
+      # 関連先がないエラーは関連の名前に付く。フォームにあるのは外部キーの欄なので、そこに結び付ける。
+      def admin_error_field(resource_config, error)
+        (resource_config.model_class.reflect_on_association(error.attribute)&.foreign_key || error.attribute).to_s
       end
     end
   end

@@ -6,7 +6,7 @@
        aria-labelledby="admin-form-error-title">
     <p id="admin-form-error-title" class="adm-alert-title"><%= t('admin.form.save_failed') %></p>
     <ul>
-      <% record.errors.full_messages.each do |message| %>
+      <% admin_error_messages(resource_config, record.errors).each do |message| %>
         <li><%= message %></li>
       <% end %>
     </ul>

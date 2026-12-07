@@ -1390,13 +1390,13 @@ module Admin
       assert_select '#admin-form-error-summary[role=?][aria-labelledby=?][tabindex=?]', 'alert', 'admin-form-error-title', '-1'
       assert_select 'input#spotify_playlists_spotify_id[aria-invalid=?][aria-describedby=?]',
                     'true', 'spotify_playlists_spotify_id_error'
-      assert_select 'ul#spotify_playlists_spotify_id_error li', text: /Spotify/
+      assert_select 'ul#spotify_playlists_spotify_id_error li', text: 'Spotify IDを入力してください'
       assert_select 'input#spotify_playlists_spotify_user_id[aria-invalid=?][aria-describedby=?]',
                     'true', 'spotify_playlists_spotify_user_id_error'
-      assert_select 'ul#spotify_playlists_spotify_user_id_error li', text: /Spotify user/
+      assert_select 'ul#spotify_playlists_spotify_user_id_error li', text: 'SpotifyユーザーIDを入力してください'
       assert_select 'input#spotify_playlists_name[aria-invalid=?][aria-describedby=?]',
                     'true', 'spotify_playlists_name_error'
-      assert_select 'ul#spotify_playlists_name_error li', text: /Name/
+      assert_select 'ul#spotify_playlists_name_error li', text: '名前を入力してください'
     end
 
     test 'formats payload as pretty json on detail page' do

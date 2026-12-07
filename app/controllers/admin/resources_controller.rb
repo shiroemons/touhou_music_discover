@@ -29,7 +29,7 @@ module Admin
       @record = @resource_config.model_class.new
       return render :new, status: :unprocessable_content unless assign_resource_params
 
-      if @record.save
+      if save_record
         redirect_to admin_resource_path(@resource_config.key, @record), notice: "#{@resource_config.label}を作成しました。"
       else
         render :new, status: :unprocessable_content
@@ -39,7 +39,7 @@ module Admin
     def update
       return render :edit, status: :unprocessable_content unless assign_resource_params
 
-      if @record.save
+      if save_record
         redirect_to admin_resource_path(@resource_config.key, @record), notice: "#{@resource_config.label}を更新しました。"
       else
         render :edit, status: :unprocessable_content
@@ -61,6 +61,23 @@ module Admin
 
     def set_record
       @record = @resource_config.model_class.find(params.expect(:id))
+    end
+
+    # 必須と重複の決まりは、DB の制約だけにあるものが多い。反した項目を、ほかの入力エラーと同じように見せる。
+    def save_record
+      @record.save
+    rescue ActiveRecord::NotNullViolation => e
+      @record.errors.add(e.cause.result.error_field(PG::PG_DIAG_COLUMN_NAME), :blank)
+      false
+    rescue ActiveRecord::RecordNotUnique => e
+      @record.errors.add(unique_attribute(e.cause.result.error_field(PG::PG_DIAG_CONSTRAINT_NAME)), :taken)
+      false
+    end
+
+    # 複数の列の組み合わせなら、親を指す列の後に置かれた、その行自身の ID を選ぶ。
+    def unique_attribute(index_name)
+      model_class = @resource_config.model_class
+      model_class.schema_cache.indexes(model_class.table_name).find { it.name == index_name }&.columns&.last || model_class.primary_key
     end
 
     def assign_resource_params
