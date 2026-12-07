@@ -118,6 +118,21 @@
 .adm-base-row strong, .adm-base-row b { color: var(--adm-ink); }
 .adm-base-row a:hover { text-decoration: underline; }
 
+@container page (min-width: 1600px) {
+  .adm-home-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 段の名前と状態が画面の両端に離れないよう、隣に並べて縦に揃える */
+  .adm-step > summary b { inline-size: 136px; }
+  .adm-step-st { margin-inline: 0 auto; text-align: start; }
+  .adm-next li { max-inline-size: 168px; }
+  /* 図を幅いっぱいに伸ばすと、中の文字だけが周りより大きくなる */
+  .adm-chart svg { max-inline-size: 864px; margin-inline: auto; }
+}
+/* 図の中の文字が縮まない幅（720px）を、3 列に並べても波の列に残せる境目 */
+@container page (min-width: 2280px) {
+  .adm-home { grid-template-columns: minmax(0, 11fr) minmax(0, 8fr) minmax(0, 5fr); }
+  .adm-home-pair { display: contents; }
+  .adm-base { grid-column: 1 / -1; }
+}
 @media (max-width: 1099px) {
   .adm-home-pair { grid-template-columns: minmax(0, 1fr); }
 }

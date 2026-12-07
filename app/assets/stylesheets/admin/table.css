@@ -56,6 +56,11 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 /* 無限スクロールの状態表示（文言は JS が入れる） */
 .adm-loadmore { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: var(--adm-ink-3); font-size: 12px; }
 
+/* 余った幅を名前の列だけに渡すと、隣の列が離れて行を目で追えない。全部の列に幅を決めて、同じ割合で広げる。
+   境目は、列の合計が最も大きい楽曲一覧（1242px）が収まる幅にする。 */
+@container page (min-width: 1280px) { .adm-list .adm-col-fill { inline-size: 400px; } }
+/* 見出しの右のボタンが表の端から離れないように、表でなく本文ごと止める */
+@media (min-width: 1441px) { .adm-page:has(> .adm-list--narrow) { max-inline-size: 1648px; } }
 @media (max-width: 1439px) { .adm-col-lg { inline-size: 192px; } }
 @media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {
@@ -138,5 +143,20 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: dense;
     > * { grid-column: 1; }
     > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 2; }
+  }
+}
+/* 一覧と同じく、名前の列だけが広がらないようにする。境目は、横に並べたアルバムの表（768px）が列からはみ出さない幅 */
+@container page (min-width: 1320px) { .adm-found > :is([data-resource="albums"], [data-resource="tracks"]) .adm-col-fill { inline-size: 400px; } }
+/* 縦に積んだまま広げると名前と隣の列が離れるので、アルバムと楽曲も横に並べる。見つかった種類が 1 つだけなら幅を止める */
+@container page (min-width: 1600px) {
+  .adm-found { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-found > :only-child { grid-column: 1 / -1; max-inline-size: 1600px; }
+}
+@container page (min-width: 2000px) {
+  .adm-found:has([data-resource="albums"]):has([data-resource="tracks"]):has([data-resource="circles"], [data-resource="original_songs"]) {
+    grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+    > :is([data-resource="albums"], [data-resource="tracks"]) { grid-row: 1 / span 2; }
+    > [data-resource="tracks"] { grid-column: 2; }
+    > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 3; }
   }
 }

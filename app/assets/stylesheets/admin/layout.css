@@ -140,6 +140,12 @@
   .adm-page { padding: 12px 16px 32px; }
 }
 @media (min-width: 992px) { .adm-side-close { display: none; } .adm-backdrop { display: none; } }
+/* 広い画面では本文の幅を止めず、広げると読みにくい部品だけを個別に止める。
+   サイドバーの開閉でも本文の幅が変わるので、並べ方は画面の幅でなく本文の幅（page）で切り替える。 */
+@media (min-width: 1441px) {
+  .adm-page:not(.adm-page--narrow) { container: page / inline-size; max-inline-size: none; }
+  .adm-banner-meta { margin-inline-start: 0; }
+}
 @media (max-width: 759px) {
   .adm-top-search { display: none; }
   .adm-top .adm-top-search-link { display: inline-grid; flex: none; }

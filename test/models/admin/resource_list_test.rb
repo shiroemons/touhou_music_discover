@@ -43,6 +43,12 @@ module Admin
       assert_equal ['Large Circle', 'Small Circle'], list.sort(list.scope, nil, nil).map(&:name)
     end
 
+    test 'keeps lists with few columns or with numbers right after the name from filling a wide screen' do
+      narrow = Resource.all.select { it.list.narrow? }.map(&:key)
+
+      assert_equal %w[circles master_artists original_songs originals spotify_playlists spotify_track_audio_features], narrow.sort
+    end
+
     test 'does not load json columns' do
       create_catalog_album('9793000000040')
       record = Resource.find!('spotify_albums').list.scope.first

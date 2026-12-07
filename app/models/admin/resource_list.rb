@@ -40,6 +40,11 @@ module Admin
       columns.find { |column| column.name.to_s == name.to_s }
     end
 
+    # 列が少ない表や、名前のすぐ隣に数字が並ぶ表。画面いっぱいに広げると、名前と数字が離れて行を目で追えない。
+    def narrow?
+      columns.size < 5 || columns.none? { it.size == :lg }
+    end
+
     def sortable?(name)
       column(name)&.sortable? || false
     end
