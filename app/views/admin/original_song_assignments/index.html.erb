@@ -75,7 +75,7 @@
   <% end %>
   <label class="adm-asg-check">
     <%= check_box_tag :show_identifiers, '1', @show_identifiers, class: 'adm-check', onchange: 'this.form.requestSubmit()' %>
-    <span><%= t('admin.original_song_assignments.show_identifiers') %></span>
+    <span><%= t("admin.original_song_assignments.#{@view_mode == 'albums' ? 'show_isrc' : 'show_identifiers'}") %></span>
   </label>
   <button type="submit" class="adm-vh" tabindex="-1"><%= t('admin.search.submit') %></button>
   <% if filtered || @show_identifiers %>

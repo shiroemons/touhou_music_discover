@@ -6,6 +6,11 @@
 <% circles_section = sections.find { |section| section.name == :circles } %>
 <% fold_sections = sections.reject { |section| section.name.in?(Admin::Resources::RecordHelper::ALBUM_SECTIONS_SHOWN_ABOVE) } %>
 
+<% assignment_link = if matrix.rows.any?
+                       link_to t(missing_count.positive? ? 'admin.record.assign' : 'admin.record.fix_originals'),
+                               admin_track_original_song_assignments_path(album: album.jan_code),
+                               class: ['adm-btn', ('adm-btn--primary' if missing_count.positive?)]
+                     end %>
 <%= render 'record_head',
            title: album.display_name,
            image_url: catalog.image_url(album),
@@ -14,7 +19,7 @@
              tag.span(album.jan_code, class: 'adm-mono'),
              (tag.span(t('admin.record.missing_originals', count: missing_count), class: 'adm-badge adm-badge--warn') if missing_count.positive?)
            ].compact),
-           primary: (link_to(t('admin.record.assign'), admin_track_original_song_assignments_path(album: album.jan_code), class: 'adm-btn adm-btn--primary') if missing_count.positive?) %>
+           primary: assignment_link %>
 
 <%= render 'service_rows', rows: matrix.service_rows %>
 
@@ -25,7 +30,7 @@
   <% else %>
     <table class="adm-table adm-matrix">
       <colgroup>
-        <col class="adm-col-xs"><col class="adm-col-fill"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-lg"><col class="adm-col-md">
+        <col class="adm-col-xs"><col class="adm-col-fill"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-col-xs"><col class="adm-matrix-originals"><col class="adm-col-md">
       </colgroup>
       <thead>
         <tr>

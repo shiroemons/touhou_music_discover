@@ -324,7 +324,7 @@ module Admin
       assert_includes css_select('.adm-danger-zone form[data-turbo-confirm]').first['data-turbo-confirm'], 'アルバム「9777777777778」'
     end
 
-    test 'shows the album assign button only while tracks lack original songs' do
+    test 'leads to assigning original songs from the album, and to fixing them once all are assigned' do
       album = create_catalog_album('9777777777779', tracks: 2, services: %i[spotify])
 
       get admin_resource_url('albums', album)
@@ -338,6 +338,7 @@ module Admin
       get admin_resource_url('albums', album)
 
       assert_select 'a.adm-btn--primary', count: 0
+      assert_select 'a.adm-btn[href=?]', admin_track_original_song_assignments_path(album: album.jan_code), text: '原曲を直す'
       assert_select '.adm-matrix .adm-tag', count: 2
     end
 
