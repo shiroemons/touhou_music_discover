@@ -64,6 +64,11 @@
 
       <div class="adm-action-foot">
         <%= link_to admin_action_return_label(@record), action_run.fetch('redirect_path'), class: 'adm-btn adm-btn--primary' %>
+        <% if status == 'completed' %>
+          <%= link_to t('admin.actions.progress.next_step'), admin_root_path, class: 'adm-btn' %>
+        <% else %>
+          <%= link_to t('admin.actions.progress.run_again'), action_entry_path, class: 'adm-btn' %>
+        <% end %>
       </div>
     <% end %>
   </div>

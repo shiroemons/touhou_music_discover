@@ -22,8 +22,7 @@
 <%# 照合は読み取るだけなので、上書きする操作の色にしない %>
 <% overwrites = @action.dangerous? && !field_preview_form %>
 <% action_button_class = overwrites ? 'adm-btn--danger' : 'adm-btn--primary' %>
-<% action_path = @record.present? ? admin_member_resource_action_path(@resource_config.key, @record, @action.key) : admin_resource_action_path(@resource_config.key, @action.key) %>
-<% preview_path = @record.present? ? admin_member_resource_action_preview_path(@resource_config.key, @record, @action.key) : action_path %>
+<% preview_path = @record.present? ? admin_member_resource_action_preview_path(@resource_config.key, @record, @action.key) : action_entry_path %>
 <% back_path = @record.present? ? admin_resource_path(@resource_config.key, @record) : admin_resources_path(@resource_config.key) %>
 
 <% content_for :admin_breadcrumb do %>
@@ -65,7 +64,7 @@
       <% end %>
 
       <%= form_with scope: :fields,
-                    url: field_preview_form ? preview_path : action_path,
+                    url: field_preview_form ? preview_path : action_entry_path,
                     method: :post,
                     multipart: true,
                     html: { data: (field_preview_form ? { turbo: 'false' } : {

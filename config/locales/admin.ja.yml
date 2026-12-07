@@ -655,6 +655,8 @@ ja:
         count: "%{current} / %{total}"
         not_started: "進捗の記録を開始する前に失敗しました。"
         interrupted: "途中で止まりました。必要ならもう一度実行してください。"
+        next_step: "次にやることを見る"
+        run_again: "もう一度実行"
         fetch_error: "進捗の取得に失敗しました。通信状態を確認して再試行してください。"
         retry: "進捗を再取得"
         statuses:

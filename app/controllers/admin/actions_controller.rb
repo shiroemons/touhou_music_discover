@@ -8,7 +8,7 @@ module Admin
     before_action :set_resource_config
     before_action :set_record
     before_action :set_action
-    helper_method :action_run_progress_path
+    helper_method :action_entry_path, :action_run_progress_path
 
     def show
       load_action_run

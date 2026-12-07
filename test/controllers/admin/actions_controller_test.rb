@@ -349,6 +349,7 @@ module Admin
       assert_select '.admin-action-progress-meta', text: %r{0 / 0}, count: 0
       assert_select '.admin-action-progress-result-content p', text: error_message, count: 1
       assert_equal 1, response.body.scan(error_message).size
+      assert_select '.adm-action-foot a[href=?]', admin_resource_action_path('albums', 'change_touhou_flag'), text: 'もう一度実行'
     ensure
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
@@ -361,6 +362,7 @@ module Admin
 
       assert_response :success
       assert_equal 'true', response.headers['X-Admin-Action-Polling']
+      assert_no_match 'adm-action-foot', response.body
 
       Admin::ActionRun.update!(run_id, status: 'completed')
 
@@ -369,6 +371,7 @@ module Admin
 
       assert_response :success
       assert_equal 'false', response.headers['X-Admin-Action-Polling']
+      assert_match %r{<a class="adm-btn" href="/admin">次にやることを見る</a>}, response.body
     ensure
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
