@@ -94,6 +94,15 @@
   .adm-related { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 4px 12px; }
   .adm-relation-form { max-inline-size: 640px; }
 }
+/* サークルのアルバムは、広い画面ではジャケットで見分ける */
+.adm-related .adm-jk--cover { display: none; }
+@container page (min-width: 1600px) {
+  .adm-related--covers { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+  .adm-related--covers > li { display: grid; grid-template-rows: auto 1fr auto; gap: 2px; padding: 6px; }
+  .adm-related--covers .adm-jk--cover { display: block; margin-block-end: 4px; }
+  .adm-related--covers .admin-relation-record-copy { align-content: start; font-size: 12px; line-height: 1.35; white-space: nowrap; }
+  .adm-related--covers .adm-related-actions { justify-content: space-between; }
+}
 /* アルバムは曲の表、楽曲は原曲を左に置き、配信などを右に並べる */
 @container page (min-width: 2000px) {
   .adm-record-cols { display: grid; grid-template-columns: minmax(0, 1fr) min(40%, 960px); grid-template-rows: auto 1fr; gap: 16px; align-items: start; }

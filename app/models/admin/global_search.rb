@@ -3,16 +3,18 @@
 module Admin
   # 種類を決めずに探すときの検索。種類ごとに先頭だけを返し、続きは同じ語で絞った一覧に任せる。
   class GlobalSearch
-    Target = Data.define(:key, :limit, :columns)
+    # limit はふだん見せる件数。roomy_limit は、下が空くほど大きい画面で見せる件数。
+    Target = Data.define(:key, :limit, :roomy_limit, :columns)
     TARGETS = [
-      Target.new(key: 'albums', limit: 8, columns: %i[display_name circle_name delivery]),
-      Target.new(key: 'tracks', limit: 8, columns: %i[display_name original_song_titles]),
-      Target.new(key: 'circles', limit: 5, columns: %i[name albums_count]),
-      Target.new(key: 'original_songs', limit: 5, columns: %i[title arrangements_count])
+      Target.new(key: 'albums', limit: 8, roomy_limit: 30, columns: %i[display_name circle_name delivery]),
+      Target.new(key: 'tracks', limit: 8, roomy_limit: 30, columns: %i[display_name original_song_titles]),
+      Target.new(key: 'circles', limit: 5, roomy_limit: 13, columns: %i[name albums_count]),
+      Target.new(key: 'original_songs', limit: 5, roomy_limit: 13, columns: %i[title arrangements_count])
     ].freeze
 
-    Group = Data.define(:resource, :columns, :rows, :total) do
-      def more? = total > rows.records.size
+    Group = Data.define(:resource, :columns, :rows, :limit, :total) do
+      # 大きい画面で全部見えていても、ほかの画面から続きに行けるように、ふだん見せる件数で決める。
+      def more? = total > limit
     end
 
     attr_reader :query
@@ -43,7 +45,8 @@ module Admin
       Group.new(
         resource:,
         columns: target.columns.map { |name| list.column(name) },
-        rows: list.rows(list.sort(scope, nil, nil).limit(target.limit)),
+        rows: list.rows(list.sort(scope, nil, nil).limit(target.roomy_limit)),
+        limit: target.limit,
         total: scope.count(:all)
       )
     end

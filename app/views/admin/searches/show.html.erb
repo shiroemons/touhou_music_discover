@@ -44,12 +44,15 @@
               <% end %>
             </tr>
           </thead>
-          <tbody>
-            <%= render partial: 'admin/resources/row',
-                       collection: group.rows.records,
-                       as: :record,
-                       locals: { resource_config: group.resource, rows: group.rows, columns: group.columns } %>
-          </tbody>
+          <% { nil => group.rows.records.first(group.limit), 'adm-roomy' => group.rows.records.drop(group.limit) }.each do |css_class, records| %>
+            <% next if records.empty? %>
+            <%= tag.tbody class: css_class do %>
+              <%= render partial: 'admin/resources/row',
+                         collection: records,
+                         as: :record,
+                         locals: { resource_config: group.resource, rows: group.rows, columns: group.columns } %>
+            <% end %>
+          <% end %>
         </table>
       </section>
     <% end %>

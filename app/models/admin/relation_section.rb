@@ -6,6 +6,8 @@ module Admin
     # キーは「リソース, 関連」、値は行き先の一覧の絞り込み。
     LIST_FILTERS = { %w[circles albums] => 'circle', %w[original_songs tracks] => 'original_song' }.freeze
     PREVIEW_LIMIT = 20
+    # 下が空くほど大きい画面で見せる件数。幅 3000px・高さ 1650px の画面で、ジャケットが 4 段並ぶ。
+    ROOMY_LIMIT = 56
 
     attr_reader :resource_config, :record, :reflection
 
@@ -55,8 +57,19 @@ module Admin
       count.zero?
     end
 
+    # 大きい画面で全部見えていても、ほかの画面から続きに行けるように、ふだん見せる件数で決める。
     def more?
       listed? && count > PREVIEW_LIMIT
+    end
+
+    # 大きい画面でだけ見せる、続きの分か。
+    def roomy?(index) = listed? && index >= PREVIEW_LIMIT
+
+    def covers? = listed? && reflection.klass == Album
+
+    def cover_url(album)
+      @cover_urls ||= CoverImages.for_albums(records.map(&:id), size: :medium)
+      @cover_urls[album.id]
     end
 
     def list_filters = { LIST_FILTERS.fetch(list_key) => record.id }
@@ -71,7 +84,7 @@ module Admin
     def preview_records
       list = associated_resource.list
       scope = associated_resource.filter(list.scope, list_filters)
-      list.rows(list.sort(scope, nil, nil).limit(PREVIEW_LIMIT)).records
+      list.rows(list.sort(scope, nil, nil).limit(ROOMY_LIMIT)).records
     end
   end
 end

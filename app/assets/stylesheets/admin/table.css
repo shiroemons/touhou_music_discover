@@ -153,16 +153,25 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 }
 /* 一覧と同じく、名前の列だけが広がらないようにする。境目は、横に並べたアルバムの表（768px）が列からはみ出さない幅 */
 @container page (min-width: 1320px) { .adm-found > :is([data-resource="albums"], [data-resource="tracks"]) .adm-col-fill { inline-size: 400px; } }
-/* 縦に積んだまま広げると名前と隣の列が離れるので、アルバムと楽曲も横に並べる。見つかった種類が 1 つだけなら幅を止める */
+/* 大きい画面でだけ続く行との境目に、表の最後の行で消している線を戻す */
+@media (min-width: 2256px) and (min-height: 1200px) { .adm-found tbody:has(+ .adm-roomy) > tr:last-child > td { border-block-end: 1px solid var(--adm-line); } }
+/* 縦に積んだまま広げると名前と隣の列が離れるので、アルバムと楽曲も横に並べる。見つかった種類が 1 つだけなら全幅に置く */
 @container page (min-width: 1600px) {
   .adm-found { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .adm-found > :only-child { grid-column: 1 / -1; max-inline-size: 1600px; }
+  .adm-found > :only-child { grid-column: 1 / -1; }
 }
-@container page (min-width: 2000px) {
-  .adm-found:has([data-resource="albums"]):has([data-resource="tracks"]):has([data-resource="circles"], [data-resource="original_songs"]) {
-    grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
-    > :is([data-resource="albums"], [data-resource="tracks"]) { grid-row: 1 / span 2; }
-    > [data-resource="tracks"] { grid-column: 2; }
-    > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 3; }
+/* 大きい画面では続きの行も見せるので、2 段に積むと、件数の少ないサークルの下が空く。中央に置いた幅でも 3 列にする */
+@media (min-width: 2256px) and (min-height: 1200px) {
+  @container page (min-width: 1600px) {
+    .adm-found:has([data-resource="albums"]):has([data-resource="tracks"]):has([data-resource="circles"], [data-resource="original_songs"]) {
+      grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+      > :is([data-resource="albums"], [data-resource="tracks"]) { grid-row: 1 / span 2; }
+      > [data-resource="tracks"] { grid-column: 2; }
+      > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 3; }
+    }
+  }
+  @container page (1600px <= width < 2000px) {
+    .adm-found > :is([data-resource="albums"], [data-resource="tracks"]) .adm-col-fill { inline-size: auto; }
+    .adm-found > [data-resource="albums"] .adm-col-lg { inline-size: 168px; }
   }
 }

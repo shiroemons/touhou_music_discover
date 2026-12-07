@@ -9,6 +9,7 @@ import AdminActionProgressController from "./admin_action_progress_controller"
 import AdminActionConfirmController from "./admin_action_confirm_controller"
 import AdminClickableRowController from "./admin_clickable_row_controller"
 import AdminClipboardController from "./admin_clipboard_controller"
+import AdminFoldController from "./admin_fold_controller"
 import AdminInfiniteScrollController from "./admin_infinite_scroll_controller"
 import AdminMenuController from "./admin_menu_controller"
 import AdminMobileNavController from "./admin_mobile_nav_controller"
@@ -30,6 +31,7 @@ application.register("admin-action-progress", AdminActionProgressController)
 application.register("admin-action-confirm", AdminActionConfirmController)
 application.register("admin-clickable-row", AdminClickableRowController)
 application.register("admin-clipboard", AdminClipboardController)
+application.register("admin-fold", AdminFoldController)
 application.register("admin-infinite-scroll", AdminInfiniteScrollController)
 application.register("admin-menu", AdminMenuController)
 application.register("admin-mobile-nav", AdminMobileNavController)

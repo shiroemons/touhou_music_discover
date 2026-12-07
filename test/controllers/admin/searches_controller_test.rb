@@ -28,7 +28,8 @@ module Admin
 
       get admin_search_url, params: { q: 'Many Album' }
 
-      assert_select '[data-resource=albums] tbody tr', count: 8
+      assert_select '[data-resource=albums] tbody:not(.adm-roomy) tr', count: 8
+      assert_select '[data-resource=albums] tbody.adm-roomy tr', count: 2
       link = css_select('[data-resource=albums] .adm-found-head a').first
 
       assert_equal '10件すべてを見る', link.text
