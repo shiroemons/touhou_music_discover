@@ -39,12 +39,13 @@ module Admin
 
       private
 
-      # 空の文字列は DB の制約を通るので、送る前に止める。保存済みの行には空の値が残っていることがあり、ほかの項目の編集を妨げない。
+      # 空の文字列は DB の制約を通るので、送る前に止める。空のまま保存済みの項目は、ほかの項目の編集を妨げないよう必須にしない。
       def admin_required_field?(resource_config, record, attribute)
         column = resource_config.column_for(attribute)
-        return false if record.persisted? || column.nil? || column.type.in?(%i[boolean json jsonb])
+        return false if column.nil? || column.null || column.type.in?(%i[boolean json jsonb])
+        return false if column.default && !attribute.to_sym.in?(Array(resource_config.required_attributes))
 
-        !column.null && column.default.nil?
+        record.new_record? || record.attribute_in_database(attribute).present?
       end
 
       def admin_field_id(resource_config, attribute)

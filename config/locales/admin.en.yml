@@ -353,6 +353,7 @@ en:
       association_search_placeholder: "Search options"
       association_change_placeholder: "Search to change"
       association_load_error: "Could not load association options."
+      association_not_found: "does not match any record"
       association_retry: "Retry"
     confirm:
       destroy: "Delete this record?"

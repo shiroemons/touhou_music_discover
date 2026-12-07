@@ -10,12 +10,15 @@ module Admin
       Circle.create!(name: 'Taken Circle')
       create_admin_original_song('FORM-001', original_code: 'FORM')
       song = { code: 'FORM-002', original_code: 'FORM', title: 'Form Song', track_number: 2 }
+      original = { code: 'FORM', title: 'Form Original', short_title: 'Form', original_type: 'windows', series_order: 1 }
 
       {
         ['circles', :name, { name: 'Taken Circle' }] => '名前はすでに存在します',
+        ['originals', :code, original] => 'コードはすでに存在します',
         ['original_songs', :code, song.merge(code: 'FORM-001')] => 'コードはすでに存在します',
         ['original_songs', :track_number, song.merge(track_number: '')] => 'トラック番号を入力してください',
-        ['original_songs', :original_code, song.merge(original_code: 'UNKNOWN')] => '原作コードを入力してください'
+        ['original_songs', :original_code, song.merge(original_code: '')] => '原作コードを入力してください',
+        ['original_songs', :original_code, song.merge(original_code: 'UNKNOWN')] => '原作コードに当てはまるデータがありません'
       }.each do |(key, attribute, record), message|
         post admin_resources_url(key), params: { record: }
 
@@ -62,20 +65,25 @@ module Admin
       get admin_new_resource_url('master_artists')
 
       assert_select 'select#master_artists_streaming_type option[value=spotify]', text: 'Spotify'
+      assert_select 'form.adm-form [required]', count: 3
 
       artist = MasterArtist.create!(name: 'Form Artist', key: 'form', streaming_type: 'spotify')
       get admin_edit_resource_url('master_artists', artist)
 
-      assert_equal(%w[apple_music spotify], css_select('select#master_artists_streaming_type option').pluck('value'))
+      assert_select 'select#master_artists_streaming_type[required]'
       assert_select 'select#master_artists_streaming_type option[selected][value=spotify]'
     end
 
-    test 'stops an empty name before a new record is sent' do
+    test 'stops an empty name before it is sent unless it has already been saved empty' do
       get admin_new_resource_url('original_songs')
 
       assert_equal(%w[code original_code title track_number], css_select('form.adm-form [required]').map { it['name'][/\[(.+)\]/, 1] })
 
       get admin_edit_resource_url('circles', Circle.create!(name: 'Edited Circle'))
+
+      assert_select 'input#circles_name[required]'
+
+      get admin_edit_resource_url('circles', Circle.create!(name: ''))
 
       assert_select 'form.adm-form [required]', count: 0
     end

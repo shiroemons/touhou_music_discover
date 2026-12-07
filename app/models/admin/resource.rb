@@ -30,7 +30,7 @@ module Admin
 
     attr_accessor :key, :model_class_name, :detail_attributes, :form_attributes,
                   :search_attributes, :search_scope, :filter_definitions, :includes, :hidden_relations,
-                  :default_order, :action_class_names, :readonly_attributes, :identifier_attributes
+                  :default_order, :action_class_names, :readonly_attributes, :required_attributes, :identifier_attributes
 
     delegate :count, :primary_key, to: :model_class
 
@@ -636,6 +636,8 @@ module Admin
             key: 'master_artists',
             model_class_name: 'MasterArtist',
             form_attributes: %i[name key streaming_type],
+            # DB の既定値は空文字だが、どちらも欠けると取得に使えない
+            required_attributes: %i[key streaming_type],
             search_attributes: %i[name key],
             filter_definitions: [artist_service_filter]
           ),

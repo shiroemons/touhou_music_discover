@@ -357,6 +357,7 @@ ja:
       association_search_placeholder: "選択肢を検索"
       association_change_placeholder: "変更する場合は検索"
       association_load_error: "候補の読み込みに失敗しました。"
+      association_not_found: "に当てはまるデータがありません"
       association_retry: "再試行"
     confirm:
       destroy: "削除しますか？"

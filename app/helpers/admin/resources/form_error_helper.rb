@@ -7,7 +7,8 @@ module Admin
         errors.map do |error|
           next error.message if error.attribute == :base
 
-          t('errors.format', attribute: resource_config.attribute_label(admin_error_field(resource_config, error)), message: error.message)
+          field = admin_error_field(resource_config, error)
+          t('errors.format', attribute: resource_config.attribute_label(field), message: admin_error_reason(error, field))
         end.uniq
       end
 
@@ -34,6 +35,12 @@ module Admin
       end
 
       private
+
+      # 当てはまる相手がいないキーを入れたときも、Rails は「入力してください」と伝える。
+      def admin_error_reason(error, field)
+        unknown_key = field != error.attribute.to_s && error.base[field].present?
+        unknown_key ? t('admin.form.association_not_found') : error.message
+      end
 
       # 関連先がないエラーは関連の名前に付く。フォームにあるのは外部キーの欄なので、そこに結び付ける。
       def admin_error_field(resource_config, error)
