@@ -55,7 +55,7 @@ module Admin
       'originals' => :originals
     }.freeze
 
-    ASSIGNMENT_CONTROLLERS = %w[original_song_assignments original_song_missing_albums].freeze
+    ASSIGNMENT_CONTROLLER = 'original_song_assignments'
     ASSIGNMENT_ACTION_KEYS = %w[auto_assign_original_songs].freeze
 
     def initialize(controller_name:, resource_key: nil, action_key: nil, original_song_count: 0)
@@ -69,7 +69,7 @@ module Admin
     def section
       @section ||= if @controller_name == 'dashboard'
                      :home
-                   elsif ASSIGNMENT_CONTROLLERS.include?(@controller_name) || assignment_action?
+                   elsif @controller_name == ASSIGNMENT_CONTROLLER || assignment_action?
                      :assignments
                    elsif @resource_key
                      RESOURCE_SECTIONS.fetch(@resource_key, :streaming)

@@ -55,6 +55,18 @@ module Admin
       assert_equal %w[9790000000010], queue.first(6).map(&:jan_code)
     end
 
+    test 'is ready with every album unless a bulk retrieval is running' do
+      started_at = 1.hour.ago
+      create_album('9790000000010', missing: 1, created_at: started_at - 1.hour)
+      create_album('9790000000020', missing: 1, created_at: started_at + 1.minute)
+      other_run = { 'action_key' => 'set_circles', 'enqueued_at' => started_at.iso8601 }
+      bulk_run = { 'action_key' => 'bulk_retrieval', 'enqueued_at' => started_at.iso8601 }
+
+      assert_equal 2, OriginalSongQueue.ready(active_runs: []).albums_count
+      assert_equal 2, OriginalSongQueue.ready(active_runs: [other_run]).albums_count
+      assert_equal %w[9790000000010], OriginalSongQueue.ready(active_runs: [other_run, bulk_run]).first(6).map(&:jan_code)
+    end
+
     private
 
     def create_album(jan_code, missing:, assigned: 0, created_at: Time.current)

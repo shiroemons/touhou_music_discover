@@ -75,6 +75,8 @@
 .adm-skip:focus { transform: none; }
 
 .adm-body { scrollbar-color: var(--adm-line-2) transparent; }
+/* SVG に大きさの属性がないため、置き場所で指定しなくても消えたり広がったりしないようにする */
+:where(.admin-icon) { flex: none; inline-size: 14px; block-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .adm-body *, .adm-body *::before, .adm-body *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

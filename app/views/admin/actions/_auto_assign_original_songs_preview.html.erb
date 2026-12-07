@@ -108,7 +108,7 @@
     </div>
   <% end %>
 
-  <% first_album = Admin::OriginalSongQueue.new.first(1).first %>
+  <% first_album = Admin::OriginalSongQueue.ready.first(1).first %>
   <% if first_album %>
     <p class="adm-preview-alt">
       <%= link_to t('admin.record.assign_one_by_one'), admin_track_original_song_assignments_path(album: first_album.jan_code), class: 'adm-btn adm-btn--link' %>

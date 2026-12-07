@@ -4,8 +4,14 @@ module Admin
   # 原曲が付いていないアルバムの残りと順番。
   # ナビのバッジ、ホーム、1枚ずつの原曲付けで数え方と並びを揃えるために1か所で決める。
   class OriginalSongQueue
+    # 今すぐ原曲を付けられるアルバムだけの順番。
+    # 一括取得の途中は曲がそろっておらず、全曲分を貼り付けると別の曲に原曲が付くため、始まった後に登録された分を外す。
+    def self.ready(active_runs: ActionRunMonitor.new.active)
+      bulk_run = active_runs.find { |run| run['action_key'] == 'bulk_retrieval' }
+      new(registered_before: (Time.zone.parse(bulk_run['enqueued_at']) if bulk_run))
+    end
+
     # registered_before を渡すと、その時刻以降に登録されたアルバムを順番から外す。
-    # 一括取得の途中は曲がそろっておらず、全曲分を貼り付けると別の曲に原曲が付くため。
     def initialize(registered_before: nil)
       @registered_before = registered_before
     end

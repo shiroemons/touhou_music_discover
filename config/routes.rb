@@ -5,7 +5,10 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root to: 'dashboard#show'
-    get 'original_song_missing_albums', to: 'original_song_missing_albums#index', as: :original_song_missing_albums
+    # 原曲付けに統合した画面。保存済みのブックマークから開けるように残す。
+    get 'original_song_missing_albums', to: redirect { |_params, request|
+      ['/admin/track_original_song_assignments', request.query_parameters.slice('q').compact_blank.to_query.presence].compact.join('?')
+    }
     get 'track_original_song_assignments', to: 'original_song_assignments#index', as: :track_original_song_assignments
     patch 'track_original_song_assignments', to: 'original_song_assignments#update'
     get 'track_original_song_assignments/album/:jan_code', to: 'original_song_assignments#album', as: :track_original_song_assignment_album

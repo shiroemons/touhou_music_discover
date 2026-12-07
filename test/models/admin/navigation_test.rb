@@ -24,7 +24,6 @@ module Admin
 
     test 'treats assignment screens and the auto assign action as assignments' do
       assert_equal :assignments, build(controller_name: 'original_song_assignments').section
-      assert_equal :assignments, build(controller_name: 'original_song_missing_albums').section
       assert_equal :assignments, build(controller_name: 'actions', resource_key: 'tracks', action_key: 'auto_assign_original_songs').section
       assert_equal :tracks, build(controller_name: 'actions', resource_key: 'tracks', action_key: 'other').section
     end

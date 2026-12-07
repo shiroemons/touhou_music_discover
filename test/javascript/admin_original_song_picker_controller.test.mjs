@@ -1,7 +1,51 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
+import { originalSongListboxPlacement } from "../../app/javascript/controllers/admin_original_song_listbox.mjs"
 import AdminOriginalSongPickerController from "../../app/javascript/controllers/admin_original_song_picker_controller.js"
+
+function distributeRows(text, { rowsBelow }) {
+  const previousWindow = globalThis.window
+  const toasts = []
+  globalThis.window = { dispatchEvent: (event) => toasts.push(event.detail) }
+
+  const elements = Array.from({ length: rowsBelow }, () => ({
+    texts: [],
+    dispatchEvent(event) {
+      this.texts.push(event.detail.text)
+    }
+  }))
+  const controller = buildController()
+  Object.defineProperty(controller, "element", { value: elements[0] })
+  controller.overflowTextValue = "%{count}行が入りきりませんでした。"
+  controller.pickerElementsForDistribution = () => elements
+  controller.history = { controllerFor: () => ({ historyChange: () => ({}) }), begin: () => ({}) }
+
+  try {
+    controller.resolvePastedRows(text)
+  } finally {
+    globalThis.window = previousWindow
+  }
+  return { assigned: elements.map(({ texts }) => texts), toasts }
+}
+
+test("tells how many pasted rows did not fit and assigns the others", () => {
+  const { assigned, toasts } = distributeRows("A / B\nC / D\nE\nF", { rowsBelow: 2 })
+
+  assert.deepEqual(assigned, [["A / B"], ["C / D"]])
+  assert.deepEqual(toasts.map(({ message, variant }) => [message, variant]), [["2行が入りきりませんでした。", "warning"]])
+})
+
+test("stays quiet when every pasted row fits", () => {
+  assert.deepEqual(distributeRows("A / B\nC / D", { rowsBelow: 2 }).toasts, [])
+  assert.deepEqual(distributeRows("A / B\nC / D", { rowsBelow: 3 }).toasts, [])
+})
+
+test("opens the candidates on the side with more room", () => {
+  assert.deepEqual(originalSongListboxPlacement({ top: 200, bottom: 234 }, 900), { side: "below", height: 320 })
+  assert.deepEqual(originalSongListboxPlacement({ top: 760, bottom: 794 }, 900), { side: "above", height: 320 })
+  assert.deepEqual(originalSongListboxPlacement({ top: 300, bottom: 334 }, 600), { side: "below", height: 194 })
+})
 
 function buildController() {
   const controller = Object.create(AdminOriginalSongPickerController.prototype)

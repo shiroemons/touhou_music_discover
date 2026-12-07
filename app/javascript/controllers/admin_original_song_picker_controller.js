@@ -5,7 +5,20 @@ import {
   isOriginalSongUndoShortcut,
   originalSongAssignmentHistoryFor
 } from "./admin_original_song_assignment_history.mjs"
+import { originalSongListboxPlacement } from "./admin_original_song_listbox.mjs"
 import { shouldDistributePastedRows } from "./admin_original_song_paste.mjs"
+import {
+  addOriginalSongOption,
+  buildPendingOriginalSongTerm,
+  failedOriginalSongTermOutcome,
+  originalSongTermOutcome,
+  originalSongTermText,
+  settleOriginalSongTerm
+} from "./admin_original_song_unresolved.mjs"
+import { showAdminToast } from "./admin_toast_controller.mjs"
+
+// すぐ終わる照合まで「確認中」を出すと、貼るたびに行の高さが揺れる。
+const PENDING_TERM_DISPLAY_DELAY = 300
 
 export default class extends Controller {
   static targets = ["hidden", "input", "listbox", "selected"]
@@ -14,11 +27,17 @@ export default class extends Controller {
     resolveUrl: String,
     initialOptions: Array,
     errorText: { type: String, default: "候補の読み込みに失敗しました。" },
-    retryText: { type: String, default: "再試行" }
+    retryText: { type: String, default: "再試行" },
+    overflowText: { type: String, default: "%{count}行が入りきりませんでした。" },
+    autofocus: Boolean
   }
 
   connect() {
     this.selectedOptions = this.hasInitialOptionsValue ? [...this.initialOptionsValue] : []
+    this.initialCodes = this.selectedOptions.map((option) => option.value)
+    this.unresolvedTerms = []
+    this.displayedPendingTermIds = new Set()
+    this.termEdits = new Map()
     this.activeIndex = -1
     this.loadedQuery = null
     this.requestSequence = 0
@@ -28,24 +47,47 @@ export default class extends Controller {
     this.history.register(this.element, this)
     this.resolveRowPasteHandler = (event) => this.resolvePastedRow(event)
     this.element.addEventListener("admin-original-song-picker:resolve-row", this.resolveRowPasteHandler)
+    this.unresolvedElement = this.findOrBuildUnresolvedElement()
     this.renderSelectedOptions()
     this.syncHiddenValue()
+    this.renderUnresolvedTerms()
     this.close()
+    // Turbo は描画のあとで画面を先頭へ戻すので、その後にフォーカスしないと下のほうの行が見えない。
+    if (this.autofocusValue) this.autofocusFrame = requestAnimationFrame(() => this.focusInputQuietly())
   }
 
   disconnect() {
+    cancelAnimationFrame(this.autofocusFrame)
     clearTimeout(this.searchTimer)
-    clearTimeout(this.missingQueryTimer)
+    this.termEdits.forEach((edit) => clearTimeout(edit.timer))
     this.element.removeEventListener("admin-original-song-picker:resolve-row", this.resolveRowPasteHandler)
     this.history.unregister(this.element)
   }
 
+  get selection() {
+    return { options: this.selectedOptions, unresolved: this.unresolvedTerms }
+  }
+
+  get changed() {
+    if (this.unresolvedTerms.length > 0 || this.selectedOptions.length !== this.initialCodes.length) return true
+
+    return this.selectedOptions.some((option) => !this.initialCodes.includes(option.value))
+  }
+
   focus() {
+    // 候補一覧は欄の下に重なるので、開くと未確定の語の選択肢や修正欄が隠れる。
+    if (this.focusingQuietly || this.prefersUnresolvedTerms()) return
+
     this.open()
     this.loadOptions(this.inputTarget.value, { activateFirst: false })
   }
 
   filter() {
+    if (this.prefersUnresolvedTerms()) {
+      this.closeSearch()
+      return
+    }
+
     this.open()
     clearTimeout(this.searchTimer)
     this.searchTimer = setTimeout(() => {
@@ -71,22 +113,16 @@ export default class extends Controller {
       return
     }
 
-    const visibleOptions = this.visibleOptions()
-
     if (event.key === "ArrowDown") {
       event.preventDefault()
-      this.open()
-      this.activeIndex = Math.min(this.activeIndex + 1, visibleOptions.length - 1)
-      this.updateActiveOption()
+      this.moveActiveOption(1)
     } else if (event.key === "ArrowUp") {
       event.preventDefault()
-      this.open()
-      this.activeIndex = Math.max(this.activeIndex - 1, 0)
-      this.updateActiveOption()
+      this.moveActiveOption(-1)
     } else if (event.key === "Enter") {
       // 候補がないときに既定の動作へ流すと、入力途中のフォーム全体が保存される。
       event.preventDefault()
-      if (this.activeIndex >= 0) this.selectOption(visibleOptions[this.activeIndex])
+      if (this.activeIndex >= 0) this.selectOption(this.visibleOptions()[this.activeIndex])
     } else if (event.key === "Escape") {
       this.close()
     }
@@ -110,14 +146,6 @@ export default class extends Controller {
     this.selectOption(event.currentTarget)
   }
 
-  retryMissingQuery(event) {
-    event.preventDefault()
-    const input = this.missingQueryInputFor(event.currentTarget)
-    if (!input) return
-
-    this.resolveEditedMissingQuery(input, { preserveMissingOnEmpty: false })
-  }
-
   retry(event) {
     event.preventDefault()
     const action = this.retryAction
@@ -127,23 +155,68 @@ export default class extends Controller {
     return action()
   }
 
+  retryMissingQuery(event) {
+    event.preventDefault()
+    const term = this.unresolvedTermFor(event.currentTarget)
+    if (!term) return
+
+    if (this.missingQueryInputFor(event.currentTarget).value.trim() === "") {
+      this.discardTerm(term)
+    } else {
+      this.resolveEditedTerm(term.id)
+    }
+  }
+
   keydownMissingQuery(event) {
     if (this.isComposing(event)) return
 
     if (event.key === "Enter") {
       this.retryMissingQuery(event)
     } else if (event.key === "Escape") {
-      this.close()
-      this.inputTarget.focus()
+      this.focusInputQuietly()
     }
   }
 
   filterMissingQuery(event) {
+    // 変換の途中の読みで1件に決まると、意図しない原曲が入って修正欄ごと消える。
+    if (event.isComposing) return
+
+    const term = this.unresolvedTermFor(event.currentTarget)
+    if (!term) return
+
+    const edit = this.restartTermEdit(term.id)
+    const query = event.currentTarget.value.trim()
+    if (!query) return
+
+    this.updateTerm(term.id, { query })
+    edit.timer = setTimeout(() => this.resolveEditedTerm(term.id), 250)
+  }
+
+  // 打ち直すために一度空にしただけの語を消さないよう、欄を離れたときに外す。
+  // 別のウィンドウへ移っただけなら、欄はフォーカスを持ったままなので残す。
+  blurMissingQuery(event) {
     const input = event.currentTarget
-    clearTimeout(this.missingQueryTimer)
-    this.missingQueryTimer = setTimeout(() => {
-      this.resolveEditedMissingQuery(input, { preserveMissingOnEmpty: true })
-    }, 250)
+    if (input.value.trim() !== "" || document.activeElement === input) return
+
+    const term = this.unresolvedTermFor(input)
+    if (term) this.discardTerm(term)
+  }
+
+  retryTerm(event) {
+    event.preventDefault()
+    const term = this.unresolvedTermFor(event.currentTarget)
+    if (!term) return
+    if (term.editable) return this.resolveEditedTerm(term.id)
+
+    this.displayedPendingTermIds.add(term.id)
+    this.updateTerm(term.id, { state: "pending" })
+    return this.resolvePendingTerm(term)
+  }
+
+  removeTerm(event) {
+    event.preventDefault()
+    const term = this.unresolvedTermFor(event.currentTarget)
+    if (term) this.discardTerm(term)
   }
 
   paste(event) {
@@ -169,26 +242,29 @@ export default class extends Controller {
     const text = event.detail?.text?.trim()
     if (!text) return
 
-    const historyEntry = event.detail?.historyEntry
-    const change = historyEntry?.changes.find((candidate) => candidate.element === this.element)
-    this.resolvePastedText(text, {
-      historyEntry,
-      beforeSnapshot: change?.before
-    })
+    this.resolvePastedText(text, { historyEntry: event.detail?.historyEntry })
   }
 
   remove(event) {
     event.preventDefault()
     const value = event.currentTarget.dataset.value
-    const beforeSnapshot = this.snapshotSelectedOptions()
-    this.selectedOptions = this.selectedOptions.filter((option) => option.value !== value)
-    this.history.record(this.element, beforeSnapshot, this.selectedOptions)
-    this.renderSelectedOptions()
-    this.syncHiddenValue()
+    this.changeSelection({
+      options: this.selectedOptions.filter((option) => option.value !== value),
+      unresolved: this.unresolvedTerms
+    })
     this.renderOptions(this.currentOptions || [], { activateFirst: false })
   }
 
   open() {
+    if (this.listboxTarget.hidden) {
+      const { side, height } = originalSongListboxPlacement(
+        this.listboxTarget.parentElement.getBoundingClientRect(),
+        document.documentElement.clientHeight
+      )
+      this.listboxTarget.dataset.side = side
+      this.listboxTarget.style.maxBlockSize = `${height}px`
+    }
+
     this.listboxTarget.hidden = false
     this.inputTarget.setAttribute("aria-expanded", "true")
   }
@@ -198,6 +274,27 @@ export default class extends Controller {
     this.inputTarget.setAttribute("aria-expanded", "false")
     this.activeIndex = -1
     this.updateActiveOption()
+  }
+
+  closeSearch() {
+    clearTimeout(this.searchTimer)
+    this.requestSequence += 1
+    this.retryAction = null
+    this.loadedQuery = null
+    this.currentOptions = []
+    this.listboxTarget.removeAttribute("aria-busy")
+    this.listboxTarget.replaceChildren()
+    this.close()
+  }
+
+  prefersUnresolvedTerms() {
+    return this.inputTarget.value === "" && this.unresolvedTerms.length > 0
+  }
+
+  focusInputQuietly() {
+    this.focusingQuietly = true
+    this.inputTarget.focus()
+    this.focusingQuietly = false
   }
 
   shouldDistributePastedRows(rows) {
@@ -220,16 +317,9 @@ export default class extends Controller {
       const url = new URL(this.urlValue, window.location.origin)
       url.searchParams.set("q", query)
 
-      const response = await fetch(url.toString(), {
-        headers: {
-          Accept: "application/json"
-        }
-      })
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await this.fetchJson(url)
       if (requestId !== this.requestSequence) return
 
-      const data = await response.json()
       this.loadedQuery = query
       this.currentOptions = data.options || []
       this.retryAction = null
@@ -245,138 +335,159 @@ export default class extends Controller {
     }
   }
 
-  async resolvePastedText(text, { historyEntry = null, beforeSnapshot = null } = {}) {
-    const snapshot = beforeSnapshot ? cloneOriginalSongOptions(beforeSnapshot) : this.snapshotSelectedOptions()
-    const entry = historyEntry || this.history.begin([
-      { element: this.element, before: snapshot }
-    ], { pending: 1 })
-    const requestId = this.requestSequence + 1
-    this.requestSequence = requestId
-    this.retryAction = null
-    this.open()
-    this.listboxTarget.setAttribute("aria-busy", "true")
+  async resolvePastedText(text, { historyEntry = null } = {}) {
+    const term = buildPendingOriginalSongTerm(text)
+    const entry = historyEntry || this.history.begin([this.historyChange()], { pending: 1 })
 
+    this.inputTarget.value = ""
+    this.closeSearch()
+    this.applySelection({ options: this.selectedOptions, unresolved: [...this.unresolvedTerms, term] })
+    this.history.update(entry, this.element, this.selectedOptions, this.unresolvedTerms)
+
+    await this.resolvePendingTerm(term)
+    this.history.complete(entry)
+  }
+
+  async resolvePendingTerm(term) {
+    const displayTimer = setTimeout(() => {
+      this.displayedPendingTermIds.add(term.id)
+      this.renderUnresolvedTerms()
+    }, PENDING_TERM_DISPLAY_DELAY)
+
+    const outcome = await this.lookUpTerm(term)
+    clearTimeout(displayTimer)
+    this.displayedPendingTermIds.delete(term.id)
+
+    this.history.settle(this.element, term.id, outcome)
+    this.applySelection(settleOriginalSongTerm(this.selection, term.id, outcome))
+    this.activateFirstUnresolvedOption()
+  }
+
+  async resolveEditedTerm(termId) {
+    const edit = this.restartTermEdit(termId)
+    const { sequence } = edit
+    const term = this.unresolvedTerms.find((candidate) => candidate.id === termId)
+    if (!term) return
+
+    const outcome = await this.lookUpTerm(term)
+    if (edit.sequence !== sequence) return
+
+    const selection = settleOriginalSongTerm(this.selection, termId, outcome)
+    if (outcome.options.length === 0) {
+      this.applySelection(selection)
+      return
+    }
+
+    this.changeSelection(selection)
+    this.syncMissingQueryInput(termId)
+  }
+
+  async lookUpTerm(term) {
     try {
       const url = new URL(this.resolveUrlValue, window.location.origin)
-      url.searchParams.set("text", text)
+      url.searchParams.set("text", term.query)
 
-      const response = await fetch(url.toString(), {
-        headers: {
-          Accept: "application/json"
-        }
-      })
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      if (requestId !== this.requestSequence) return
-      if (entry.state === "undone") return
-
-      const data = await response.json()
-      this.inputTarget.value = ""
-      this.loadedQuery = null
-      this.retryAction = null
-      this.renderResolvedOptions(data.resolutions || [], {
-        historyEntry: entry,
-        beforeSnapshot: snapshot
-      })
+      const data = await this.fetchJson(url)
+      return originalSongTermOutcome(term, data.resolutions || [])
     } catch (_error) {
-      if (requestId === this.requestSequence) {
-        this.renderError(() => this.resolvePastedText(text, { beforeSnapshot: snapshot }))
-      }
-    } finally {
-      if (requestId === this.requestSequence) {
-        this.listboxTarget.removeAttribute("aria-busy")
-      }
-      this.history.complete(entry)
+      return failedOriginalSongTermOutcome(term)
     }
   }
 
-  async resolveEditedMissingQuery(input, { preserveMissingOnEmpty }) {
-    const query = input.value.trim()
-    if (!query) return
-
-    const requestId = this.requestSequence + 1
-    this.requestSequence = requestId
-    this.retryAction = null
-    this.open()
-    this.listboxTarget.setAttribute("aria-busy", "true")
-
-    try {
-      const url = new URL(this.resolveUrlValue, window.location.origin)
-      url.searchParams.set("text", query)
-
-      const response = await fetch(url.toString(), {
-        headers: {
-          Accept: "application/json"
-        }
-      })
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      if (requestId !== this.requestSequence) return
-
-      const data = await response.json()
-      const resolutions = data.resolutions || []
-      const hasOptions = resolutions.some((resolution) => (resolution.options || []).length > 0)
-      if (preserveMissingOnEmpty && !hasOptions) return
-
-      this.inputTarget.value = ""
-      this.loadedQuery = null
-      this.retryAction = null
-      this.renderResolvedOptions(resolutions)
-    } catch (_error) {
-      if (requestId === this.requestSequence) {
-        this.renderError(() => this.resolveEditedMissingQuery(input, { preserveMissingOnEmpty: false }))
+  async fetchJson(url) {
+    const response = await fetch(url.toString(), {
+      headers: {
+        Accept: "application/json"
       }
-    } finally {
-      if (requestId === this.requestSequence) {
-        this.listboxTarget.removeAttribute("aria-busy")
-      }
-    }
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
+    return response.json()
+  }
+
+  // 修正欄へ入力するたびに番号を進め、前の入力に対する応答を捨てる。
+  restartTermEdit(termId) {
+    const edit = this.termEdits.get(termId) || { sequence: 0, timer: null }
+    clearTimeout(edit.timer)
+    edit.sequence += 1
+    this.termEdits.set(termId, edit)
+    return edit
+  }
+
+  updateTerm(termId, attributes) {
+    this.unresolvedTerms = this.unresolvedTerms.map((term) => (
+      term.id === termId ? { ...term, ...attributes } : term
+    ))
+    this.renderUnresolvedTerms()
+  }
+
+  discardTerm(term) {
+    this.changeSelection({
+      options: this.selectedOptions,
+      unresolved: this.unresolvedTerms.filter((candidate) => candidate.id !== term.id)
+    })
   }
 
   selectOption(optionElement) {
     if (!optionElement) return
 
+    const term = this.unresolvedTermFor(optionElement)
     this.retryAction = null
-    const beforeSnapshot = this.snapshotSelectedOptions()
-    const added = this.addOption({
-      value: optionElement.dataset.value,
-      label: optionElement.dataset.label
+    this.changeSelection({
+      options: addOriginalSongOption(this.selectedOptions, {
+        value: optionElement.dataset.value,
+        label: optionElement.dataset.label,
+        title: optionElement.dataset.title,
+        source: optionElement.dataset.source
+      }),
+      unresolved: this.unresolvedTerms.filter((candidate) => candidate.id !== term?.id)
     })
-    if (added) this.history.record(this.element, beforeSnapshot, this.selectedOptions)
 
-    this.inputTarget.value = ""
-    this.loadedQuery = null
-    this.renderSelectedOptions()
-    this.syncHiddenValue()
-    this.renderOptions(this.currentOptions || [], { activateFirst: false })
-    this.inputTarget.focus()
-  }
-
-  addOption(option) {
-    if (!option?.value || this.selectedOptions.some((selectedOption) => selectedOption.value === option.value)) return false
-
-    this.selectedOptions = [...this.selectedOptions, option]
-    return true
-  }
-
-  renderSelectedOptions() {
-    if (this.selectedOptions.length === 0) {
-      const empty = document.createElement("span")
-      empty.className = "admin-original-song-empty-selection"
-      empty.textContent = "未設定"
-      this.selectedTarget.replaceChildren(empty)
+    if (term) {
+      this.activeIndex = -1
+      this.updateActiveOption()
+      this.focusInputQuietly()
       return
     }
 
+    this.inputTarget.value = ""
+    this.loadedQuery = null
+    if (this.prefersUnresolvedTerms()) {
+      this.closeSearch()
+    } else {
+      this.renderOptions(this.currentOptions || [], { activateFirst: false })
+    }
+    this.inputTarget.focus()
+  }
+
+  changeSelection(selection) {
+    const before = this.selection
+    this.applySelection(selection)
+    this.history.record(this.element, before.options, selection.options, {
+      unresolvedBefore: before.unresolved,
+      unresolvedAfter: selection.unresolved
+    })
+  }
+
+  applySelection({ options, unresolved }) {
+    this.selectedOptions = options
+    this.unresolvedTerms = unresolved
+    this.renderSelectedOptions()
+    this.syncHiddenValue()
+    this.renderUnresolvedTerms()
+  }
+
+  renderSelectedOptions() {
     this.selectedTarget.replaceChildren(...this.selectedOptions.map((option) => this.buildSelectedOption(option)))
   }
 
   buildSelectedOption(option) {
     const chip = document.createElement("span")
     chip.className = "admin-original-song-chip"
+    chip.title = option.label
 
     const label = document.createElement("span")
-    label.textContent = option.label
+    label.textContent = option.title
 
     const button = document.createElement("button")
     button.type = "button"
@@ -420,10 +531,7 @@ export default class extends Controller {
     message.setAttribute("role", "status")
     message.textContent = this.errorTextValue || "候補の読み込みに失敗しました。"
 
-    const button = document.createElement("button")
-    button.type = "button"
-    button.className = "admin-original-song-missing-button"
-    button.dataset.action = "click->admin-original-song-picker#retry"
+    const button = this.buildButton("admin-original-song-missing-button", "click->admin-original-song-picker#retry")
     button.textContent = this.retryTextValue || "再試行"
 
     container.append(message, button)
@@ -431,123 +539,200 @@ export default class extends Controller {
     this.activeIndex = -1
   }
 
-  renderResolvedOptions(resolutions, { historyEntry = null, beforeSnapshot = null } = {}) {
-    const snapshot = beforeSnapshot ? cloneOriginalSongOptions(beforeSnapshot) : this.snapshotSelectedOptions()
-    const ambiguousOptions = []
-    const missingQueries = []
-    let changed = false
+  // Turbo のキャッシュから戻った画面には、前に作った要素が残っている。
+  findOrBuildUnresolvedElement() {
+    const existingElement = this.element.querySelector(".admin-original-song-unresolved")
+    if (existingElement) return existingElement
 
-    resolutions.forEach((resolution) => {
-      const options = resolution.options || []
+    const container = document.createElement("div")
+    container.className = "admin-original-song-unresolved"
+    container.setAttribute("role", "group")
+    container.setAttribute("aria-label", "未確定の原曲")
+    this.listboxTarget.parentElement.after(container)
+    return container
+  }
 
-      if (options.length === 1) {
-        changed = this.addOption(options[0]) || changed
-      } else if (options.length > 1) {
-        options.forEach((option) => {
-          ambiguousOptions.push({ ...option, groupLabel: resolution.query })
-        })
-      } else {
-        missingQueries.push(resolution.query)
+  // 修正欄への入力や変換の途中で描き直すことがあるので、残る語の要素は作り直さない。
+  renderUnresolvedTerms() {
+    const terms = this.unresolvedTerms.filter((term) => (
+      term.state !== "pending" || this.displayedPendingTermIds.has(term.id)
+    ))
+    const items = new Map(Array.from(this.unresolvedElement.children, (item) => [item.dataset.unresolvedId, item]))
+    const removedItems = Array.from(items.values()).filter((item) => (
+      !terms.some((term) => term.id === item.dataset.unresolvedId)
+    ))
+    const losesFocus = removedItems.some((item) => item.contains(document.activeElement))
+
+    removedItems.forEach((item) => item.remove())
+    terms.forEach((term, index) => {
+      const item = items.get(term.id) || this.buildUnresolvedItem(term)
+      this.updateUnresolvedItem(item, term)
+      if (this.unresolvedElement.children[index] !== item) {
+        this.unresolvedElement.insertBefore(item, this.unresolvedElement.children[index] || null)
       }
     })
-
-    this.renderSelectedOptions()
-    this.syncHiddenValue()
-    if (changed) {
-      if (historyEntry) {
-        this.history.update(historyEntry, this.element, this.selectedOptions)
-      } else {
-        this.history.record(this.element, snapshot, this.selectedOptions)
-      }
-    }
-
-    if (ambiguousOptions.length > 0 || missingQueries.length > 0) {
-      this.renderResolvedChoiceList(ambiguousOptions, missingQueries)
-      return
-    }
-
-    this.close()
+    this.unresolvedElement.hidden = terms.length === 0
+    if (losesFocus) this.focusInputQuietly()
   }
 
-  renderResolvedChoiceList(options, missingQueries) {
-    this.retryAction = null
-    const availableOptions = options.filter((option) => (
-      !this.selectedOptions.some((selectedOption) => selectedOption.value === option.value)
-    ))
-    const optionElements = availableOptions.map((option) => this.buildOption(option))
-    const missingQueryElements = missingQueries.map((query) => this.buildMissingQuery(query))
+  buildUnresolvedItem(term) {
+    const item = document.createElement("div")
+    item.className = "admin-original-song-unresolved-item"
+    item.dataset.unresolvedId = term.id
 
-    this.currentOptions = options
-    this.listboxTarget.replaceChildren(...optionElements, ...missingQueryElements)
-    this.activeIndex = optionElements.length > 0 ? 0 : -1
-    this.updateActiveOption()
+    const heading = document.createElement("div")
+    heading.className = "admin-original-song-unresolved-heading"
+
+    const query = document.createElement("span")
+    query.className = "admin-original-song-unresolved-query"
+
+    const label = document.createElement("span")
+    label.className = "admin-original-song-unresolved-label"
+    label.setAttribute("role", "status")
+
+    const retryButton = this.buildButton(
+      "admin-original-song-unresolved-retry",
+      "click->admin-original-song-picker#retryTerm"
+    )
+    retryButton.textContent = this.retryTextValue
+
+    const removeButton = this.buildButton(
+      "admin-original-song-unresolved-remove",
+      "click->admin-original-song-picker#removeTerm"
+    )
+    removeButton.textContent = "×"
+
+    const options = document.createElement("div")
+    options.className = "admin-original-song-unresolved-options"
+    options.setAttribute("role", "listbox")
+
+    heading.append(query, label, retryButton, removeButton)
+    item.append(heading, options)
+    return item
   }
 
-  buildMissingQuery(query) {
-    const container = document.createElement("div")
-    container.className = "admin-original-song-missing-query"
+  updateUnresolvedItem(item, term) {
+    const text = originalSongTermText(term)
+    item.dataset.state = term.state
 
-    const label = document.createElement("label")
-    label.className = "admin-original-song-missing-label"
-    label.textContent = "候補が見つかりません"
+    const query = item.querySelector(".admin-original-song-unresolved-query")
+    query.textContent = `「${text}」`
+    query.hidden = term.editable
 
+    item.querySelector(".admin-original-song-unresolved-label").textContent = this.unresolvedLabel(term)
+    item.querySelector(".admin-original-song-unresolved-retry").hidden = term.state !== "failed"
+    item.querySelector(".admin-original-song-unresolved-remove").setAttribute("aria-label", `「${text}」を未確定から外す`)
+
+    if (term.editable && !this.missingQueryInputFor(item)) {
+      item.querySelector(".admin-original-song-unresolved-heading").after(this.buildMissingQueryControls(term))
+    }
+
+    const options = item.querySelector(".admin-original-song-unresolved-options")
+    const values = term.options.map((option) => option.value).join(",")
+    options.hidden = term.options.length === 0
+    options.setAttribute("aria-label", `「${text}」の候補`)
+    if (options.dataset.values !== values) {
+      options.dataset.values = values
+      options.replaceChildren(...term.options.map((option) => this.buildUnresolvedOption(option)))
+    }
+  }
+
+  unresolvedLabel(term) {
+    switch (term.state) {
+      case "pending": return "候補を確認中です"
+      case "failed": return this.errorTextValue
+      case "ambiguous": return "候補が複数あります。選んでください"
+      default: return "候補が見つかりません"
+    }
+  }
+
+  buildMissingQueryControls(term) {
     const controls = document.createElement("div")
     controls.className = "admin-original-song-missing-controls"
 
     const input = document.createElement("input")
     input.type = "search"
     input.className = "input admin-input admin-original-song-missing-input"
-    input.value = query
+    input.value = term.query
     input.setAttribute("aria-label", "候補が見つからなかった原曲名を修正")
     input.dataset.action = [
       "input->admin-original-song-picker#filterMissingQuery",
-      "keydown->admin-original-song-picker#keydownMissingQuery"
+      "compositionend->admin-original-song-picker#filterMissingQuery",
+      "keydown->admin-original-song-picker#keydownMissingQuery",
+      "blur->admin-original-song-picker#blurMissingQuery"
     ].join(" ")
 
-    const button = document.createElement("button")
-    button.type = "button"
-    button.className = "admin-original-song-missing-button"
-    button.dataset.action = "click->admin-original-song-picker#retryMissingQuery"
+    const button = this.buildButton(
+      "admin-original-song-missing-button",
+      "click->admin-original-song-picker#retryMissingQuery"
+    )
     button.textContent = "候補検索"
 
     controls.append(input, button)
-    container.append(label, controls)
-    return container
+    return controls
   }
 
-  buildOption(option) {
+  buildButton(className, action) {
     const button = document.createElement("button")
     button.type = "button"
-    button.className = "admin-original-song-option"
-    button.setAttribute("role", "option")
-    button.setAttribute("aria-selected", "false")
-    button.setAttribute("data-admin-original-song-picker-target", "option")
-    button.setAttribute("data-action", "mousedown->admin-original-song-picker#choose")
-    button.dataset.value = option.value
-    button.dataset.label = option.label
-    if (option.groupLabel) {
-      const query = document.createElement("span")
-      query.className = "admin-original-song-option-query"
-      query.textContent = option.groupLabel
-
-      const label = document.createElement("span")
-      label.textContent = option.label
-      button.append(query, label)
-    } else {
-      button.textContent = option.label
-    }
+    button.className = className
+    button.dataset.action = action
     return button
   }
 
-  updateActiveOption() {
-    const visibleOptions = this.visibleOptions()
+  buildOption(option) {
+    const button = this.buildButton("admin-original-song-option", "mousedown->admin-original-song-picker#choose")
+    button.setAttribute("role", "option")
+    button.setAttribute("aria-selected", "false")
+    button.setAttribute("data-admin-original-song-picker-target", "option")
+    button.dataset.value = option.value
+    button.dataset.label = option.label
+    button.dataset.title = option.title
+    button.dataset.source = option.source || ""
+    button.title = option.label
 
-    visibleOptions.forEach((option) => {
+    const title = document.createElement("span")
+    title.textContent = option.title
+    const source = document.createElement("small")
+    source.textContent = [option.source, option.value].filter(Boolean).join(" ")
+    button.append(title, source)
+    return button
+  }
+
+  // 未確定の語の選択肢は画面に残り続けるので、Tab で移って Enter や Space でも選べるようにする。
+  buildUnresolvedOption(option) {
+    const button = this.buildOption(option)
+    button.dataset.action += " click->admin-original-song-picker#choose"
+    return button
+  }
+
+  moveActiveOption(step) {
+    if (this.listboxTarget.hidden && this.unresolvedOptions().length === 0) {
+      this.open()
+      this.loadOptions(this.inputTarget.value, { activateFirst: true })
+      return
+    }
+
+    this.activeIndex = step > 0
+      ? Math.min(this.activeIndex + 1, this.visibleOptions().length - 1)
+      : Math.max(this.activeIndex - 1, 0)
+    this.updateActiveOption()
+  }
+
+  activateFirstUnresolvedOption() {
+    if (!this.listboxTarget.hidden || document.activeElement !== this.inputTarget) return
+
+    this.activeIndex = this.unresolvedOptions().length > 0 ? 0 : -1
+    this.updateActiveOption()
+  }
+
+  updateActiveOption() {
+    this.element.querySelectorAll(".admin-original-song-option.is-active").forEach((option) => {
       option.classList.remove("is-active")
       option.setAttribute("aria-selected", "false")
     })
 
-    const activeOption = visibleOptions[this.activeIndex]
+    const activeOption = this.visibleOptions()[this.activeIndex]
     if (!activeOption) return
 
     activeOption.classList.add("is-active")
@@ -556,7 +741,14 @@ export default class extends Controller {
   }
 
   visibleOptions() {
+    const unresolvedOptions = this.listboxTarget.hidden ? this.unresolvedOptions() : []
+    if (unresolvedOptions.length > 0) return unresolvedOptions
+
     return Array.from(this.listboxTarget.querySelectorAll(".admin-original-song-option"))
+  }
+
+  unresolvedOptions() {
+    return Array.from(this.unresolvedElement.querySelectorAll(".admin-original-song-option"))
   }
 
   resolvePastedRows(text) {
@@ -578,13 +770,13 @@ export default class extends Controller {
         text: rowText
       }
     }).filter(Boolean)
+    if (rows.length > targets.length) {
+      showAdminToast(this.overflowTextValue.replace("%{count}", rows.length - targets.length), { variant: "warning" })
+    }
     if (targets.length === 0) return
 
     const historyEntry = this.history.begin(
-      targets.map(({ element, controller }) => ({
-        element,
-        before: controller.snapshotSelectedOptions()
-      })),
+      targets.map(({ controller }) => controller.historyChange()),
       { pending: targets.length }
     )
 
@@ -593,6 +785,10 @@ export default class extends Controller {
         detail: { text: rowText, historyEntry }
       }))
     })
+  }
+
+  historyChange() {
+    return { element: this.element, before: this.selectedOptions, unresolvedBefore: this.unresolvedTerms }
   }
 
   pickerElementsForDistribution() {
@@ -647,20 +843,25 @@ export default class extends Controller {
     return isOriginalSongRedoShortcut(event)
   }
 
-  snapshotSelectedOptions() {
-    return cloneOriginalSongOptions(this.selectedOptions)
-  }
-
-  restoreSelectedOptions(options) {
-    this.selectedOptions = cloneOriginalSongOptions(options)
-    this.renderSelectedOptions()
-    this.syncHiddenValue()
+  restoreSelectedOptions(options, unresolved = []) {
+    this.applySelection({ options: cloneOriginalSongOptions(options), unresolved })
     this.renderOptions(this.currentOptions || [], { activateFirst: false })
   }
 
+  unresolvedTermFor(element) {
+    const termId = element.closest("[data-unresolved-id]")?.dataset.unresolvedId
+    return this.unresolvedTerms.find((term) => term.id === termId)
+  }
+
   missingQueryInputFor(element) {
-    const container = element.closest(".admin-original-song-missing-query")
-    return container?.querySelector(".admin-original-song-missing-input")
+    return element.closest("[data-unresolved-id]")?.querySelector(".admin-original-song-missing-input")
+  }
+
+  // 「A / B」と直して A だけ決まったときは、欄に残る語も B だけにする。
+  syncMissingQueryInput(termId) {
+    const term = this.unresolvedTerms.find((candidate) => candidate.id === termId)
+    const item = this.unresolvedElement.querySelector(`[data-unresolved-id="${termId}"]`)
+    if (term && item) this.missingQueryInputFor(item).value = term.query
   }
 
   syncHiddenValue() {

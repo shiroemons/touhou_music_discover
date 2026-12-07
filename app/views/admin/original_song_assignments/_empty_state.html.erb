@@ -1,0 +1,11 @@
+<%# locals: (filtered:, clear_path:) -%>
+<div class="adm-empty admin-table-empty-state">
+  <% if filtered %>
+    <strong><%= t('admin.original_song_assignments.no_matching_results') %></strong>
+    <p><%= t('admin.original_song_assignments.no_matching_results_description') %></p>
+    <%= link_to t('admin.search.clear'), clear_path, class: 'adm-btn' %>
+  <% else %>
+    <strong><%= t('admin.original_song_assignments.empty') %></strong>
+    <p><%= t('admin.original_song_assignments.empty_description') %></p>
+  <% end %>
+</div>

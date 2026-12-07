@@ -1,0 +1,69 @@
+<% content_for :admin_title, @album.display_name %>
+<% content_for :admin_breadcrumb do %>
+  <%= link_to t('admin.original_song_assignments.title'), admin_track_original_song_assignments_path %>
+  <span aria-current="page"><%= t('admin.original_song_assignments.album_mode') %></span>
+<% end %>
+<% circle_name = @rows.catalog.circle_name(@album) %>
+<% only_missing = @status == 'missing' %>
+<% status_param = only_missing ? 'missing' : nil %>
+<% identifiers_param = @show_identifiers ? '1' : nil %>
+<% skip_path = if @next_jan_code
+                 admin_track_original_song_assignments_path(album: @next_jan_code, show_identifiers: identifiers_param)
+               else
+                 admin_root_path
+               end %>
+
+<%= form_with url: admin_track_original_song_assignments_path(album: @album.jan_code, status: status_param, show_identifiers: identifiers_param),
+              method: :patch,
+              class: 'admin-original-song-assignment-form adm-asg-one',
+              data: admin_assignment_form_data do %>
+  <header class="adm-asg-bar">
+    <%# 名前のボタンと同じ内容なので、キーボードと支援技術では飛ばす %>
+    <%= admin_assignment_copy_button(
+          @album.display_name,
+          label: t('admin.original_song_assignments.album_name'),
+          content: admin_jacket(@rows.catalog.image_url(@album), size: :lg),
+          class: 'adm-asg-jacket',
+          tabindex: -1,
+          aria: { hidden: true }
+        ) %>
+    <div class="adm-asg-heading">
+      <h1><%= admin_assignment_copy_button(@album.display_name, label: t('admin.original_song_assignments.album_name')) %></h1>
+      <p class="adm-asg-meta">
+        <% if circle_name %>
+          <%= admin_assignment_copy_button(circle_name, label: t('admin.attributes.common.circle_name')) %>
+        <% end %>
+        <%= admin_assignment_copy_button(@album.jan_code, label: t('admin.attributes.common.jan_code'), class: 'adm-mono') %>
+        <% if @missing_track_count.positive? %>
+          <span class="adm-badge adm-badge--warn"><%= t('admin.original_song_assignments.missing_tracks', count: @missing_track_count) %></span>
+        <% end %>
+        <%= admin_assignment_title_source_badge(@album) %>
+      </p>
+    </div>
+    <p class="adm-asg-left adm-num"><%= t('admin.original_song_assignments.remaining_albums_html', count: number_with_delimiter(@remaining_album_count)) %></p>
+    <div class="adm-asg-acts">
+      <%= link_to t('admin.original_song_assignments.skip'), skip_path, class: 'adm-btn' %>
+      <% if @rows.records.any? %>
+        <%= button_tag t('admin.original_song_assignments.save'), type: :submit, name: nil, class: 'adm-btn' %>
+        <%= button_tag t('admin.original_song_assignments.save_and_next'), type: :submit, name: 'after_save', value: 'next', class: 'adm-btn adm-btn--primary' %>
+      <% end %>
+    </div>
+  </header>
+
+  <div class="adm-asg-tools">
+    <nav class="adm-asg-seg" aria-label="<%= t('admin.original_song_assignments.display_mode') %>">
+      <%= link_to t('admin.original_song_assignments.all_tracks'),
+                  admin_track_original_song_assignments_path(album: @album.jan_code, show_identifiers: identifiers_param),
+                  aria: { current: (only_missing ? nil : 'page') } %>
+      <%= link_to t('admin.original_song_assignments.only_missing'),
+                  admin_track_original_song_assignments_path(album: @album.jan_code, status: 'missing', show_identifiers: identifiers_param),
+                  aria: { current: (only_missing ? 'page' : nil) } %>
+    </nav>
+    <%= link_to t("admin.original_song_assignments.#{@show_identifiers ? 'hide_isrc' : 'show_isrc'}"),
+                admin_track_original_song_assignments_path(album: @album.jan_code, status: status_param, show_identifiers: (@show_identifiers ? nil : '1')),
+                class: 'adm-btn adm-btn--sm' %>
+    <p class="admin-original-song-paste-hint"><%= t('admin.original_song_assignments.paste_hint') %></p>
+  </div>
+
+  <%= render 'album_tracks', rows: @rows, show_identifiers: @show_identifiers, autofocus_track: @rows.first_missing_track %>
+<% end %>
