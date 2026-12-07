@@ -57,6 +57,7 @@ module Admin
 
     ASSIGNMENT_CONTROLLER = 'original_song_assignments'
     ASSIGNMENT_ACTION_KEYS = %w[auto_assign_original_songs].freeze
+    ORIGINAL_USAGE_CONTROLLER = 'original_usages'
 
     def initialize(controller_name:, resource_key: nil, action_key: nil, original_song_count: 0)
       @controller_name = controller_name.to_s
@@ -71,6 +72,8 @@ module Admin
                      :home
                    elsif @controller_name == ASSIGNMENT_CONTROLLER || assignment_action?
                      :assignments
+                   elsif @controller_name == ORIGINAL_USAGE_CONTROLLER
+                     :originals
                    elsif @resource_key
                      RESOURCE_SECTIONS.fetch(@resource_key, :streaming)
                    end
@@ -97,10 +100,12 @@ module Admin
     def tabs
       case section
       when :originals
-        ORIGINAL_TABS.map do |tab|
+        usage = @controller_name == ORIGINAL_USAGE_CONTROLLER
+        lists = ORIGINAL_TABS.map do |tab|
           Tab.new(key: tab[:key], label_key: tab[:label_key], path: resource_path(tab[:resource]),
-                  current: @resource_key == tab[:resource])
+                  current: !usage && @resource_key == tab[:resource])
         end
+        [*lists, Tab.new(key: :original_usage, label_key: 'admin.navigation.tabs.original_usage', path: routes.admin_original_usage_path, current: usage)]
       when :streaming
         STREAMING_TABS.map do |tab|
           Tab.new(key: tab[:key], label_key: tab[:label_key], path: resource_path(tab[:resources].values.first),

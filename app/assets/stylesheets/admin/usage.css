@@ -1,0 +1,77 @@
+/* アレンジ数。棒の長さを行どうしで比べるので、どの行でも棒の列の幅を同じにする（中身に合わせて伸び縮みさせない）。
+   濃淡の 5 色は、dataviz の検証スクリプトを順序のある配色としてライト/ダークで通したもの。 */
+.adm-usage {
+  --adm-level-1: light-dark(#9bb7e3, #344f74);
+  --adm-level-2: light-dark(#6e95d5, #3e6497);
+  --adm-level-3: light-dark(#4474c4, #4876b4);
+  --adm-level-4: light-dark(#1f5fbf, #5189d2);
+  --adm-level-5: light-dark(#164a96, #5b9bf0);
+  container-type: inline-size;
+}
+.adm-usage-by a { block-size: 30px; }
+.adm-usage .adm-page-actions { inline-size: auto; margin-inline-start: auto; }
+.adm-usage .adm-meter i { background: var(--adm-accent); }
+
+.adm-usage-totals { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-block-end: 12px; }
+.adm-usage-totals a { display: grid; }
+.adm-usage-totals span { color: var(--adm-ink-2); font-size: 12px; }
+.adm-usage-totals b { font-size: 18px; line-height: 1.3; }
+.adm-usage-totals a:hover b { color: var(--adm-accent-text); text-decoration: underline; }
+
+.adm-usage-note { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--adm-ink-2); font-size: 12px; }
+.adm-usage-unspecified { margin-block-start: 16px; }
+.adm-usage-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-block-start: 4px; color: var(--adm-ink-2); font-size: 12px; }
+.adm-usage-legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+.adm-usage [data-level] { flex: none; inline-size: 14px; block-size: 14px; border-radius: 3px; }
+.adm-usage [data-level="0"] { border: 1px dashed var(--adm-ink-3); }
+.adm-usage [data-level="1"] { background: var(--adm-level-1); }
+.adm-usage [data-level="2"] { background: var(--adm-level-2); }
+.adm-usage [data-level="3"] { background: var(--adm-level-3); }
+.adm-usage [data-level="4"] { background: var(--adm-level-4); }
+.adm-usage [data-level="5"] { background: var(--adm-level-5); }
+
+.adm-usage-group { margin-block-start: 16px; }
+.adm-usage-group h2 { margin-block-end: 6px; font-size: 14px; font-weight: 700; }
+.adm-usage-group > .adm-panel { padding-block: 6px; }
+.adm-usage-group > .adm-usage-note { margin-block-start: 8px; }
+
+.adm-usage-work {
+  display: grid; grid-template-columns: 14px 200px minmax(0, 4fr) 60px minmax(0, 9fr); align-items: center; gap: 4px 12px;
+  min-block-size: 28px; padding: 4px 12px; list-style: none;
+}
+.adm-usage-work::-webkit-details-marker { display: none; }
+summary.adm-usage-work { cursor: pointer; }
+summary.adm-usage-work:hover { background: var(--adm-sunken); }
+summary.adm-usage-work:focus-visible { outline-offset: -2px; }
+.adm-usage-work .admin-icon { color: var(--adm-ink-3); }
+details[open] > .adm-usage-work .admin-icon { rotate: 90deg; }
+.adm-usage-name { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.adm-usage-name small { display: inline-block; color: var(--adm-ink-3); font-size: 12px; font-weight: 400; }
+.adm-usage-count { font-size: 13px; font-weight: 600; text-align: end; white-space: nowrap; }
+.adm-usage-cells { display: flex; flex-wrap: wrap; gap: 2px; font-size: 12px; }
+
+.adm-usage-detail { margin: 0 12px 8px 38px; padding-block: 4px 8px; }
+.adm-usage-detail .adm-usage-note { padding-block-end: 4px; }
+.adm-usage-song { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 60px; align-items: center; gap: 4px 12px; min-block-size: 28px; padding-block: 3px; }
+.adm-usage-top .adm-usage-song { padding-inline: 12px; }
+a.adm-usage-song:hover { background: var(--adm-sunken); }
+a.adm-usage-song:hover .adm-usage-name { color: var(--adm-accent-text); text-decoration: underline; }
+a.adm-usage-song:focus-visible { outline-offset: -2px; }
+
+/* 原曲のマス目が何段にも折り返す幅では、次の段に回して横幅を全部使う */
+@container (max-width: 879px) {
+  .adm-usage-work { grid-template-columns: 14px 200px minmax(0, 1fr) 60px; padding-block: 6px; }
+  .adm-usage-work .adm-usage-cells { grid-column: 2 / -1; }
+}
+@container (max-width: 559px) {
+  .adm-usage-work { grid-template-columns: 14px minmax(0, 1fr) auto; }
+  .adm-usage-work .adm-meter { grid-column: 2 / -1; grid-row: 2; }
+  .adm-usage-detail { margin-inline-start: 12px; }
+  .adm-usage-song { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+  .adm-usage-song .adm-meter { grid-column: 1 / -1; grid-row: 2; }
+  .adm-usage-totals { gap: 8px 20px; }
+  .adm-usage-totals b { font-size: 16px; }
+}
+/* リンクの押せる範囲を外に広げると、すぐ上の行に重なり、閉じるつもりで一覧に移ってしまう。行の高さごと広げる */
+@media (max-width: 759px) { .adm-usage-detail .adm-link { margin-block: 0; padding-block: 8px; } }

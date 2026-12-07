@@ -140,6 +140,7 @@ en:
       tabs:
         original_songs: "Songs"
         originals: "Works"
+        original_usage: "Arrangements"
         spotify: "Spotify"
         apple_music: "Apple Music"
         ytmusic: "YouTube Music"
@@ -149,6 +150,30 @@ en:
         tracks: "Tracks"
         audio_features: "Audio features"
         playlists: "Playlists"
+    usage:
+      title: "Arrangements"
+      tracks: "%{number}"
+      note: "Each track is counted once. Tracks with several original songs count toward each of them."
+      empty: "No tracks have original songs yet."
+      by:
+        heading: "Group by"
+        works: "By work"
+        songs: "By song"
+      totals:
+        arrangements: "Touhou arrangements"
+        original_or_other: "Original / other"
+        unassigned: "No original song"
+      legend:
+        heading: "One square = one original song, in track order. Color = tracks"
+        range: "%{from}–%{to}"
+        over: "%{from}+"
+      open_work: "View the %{number} tracks of this work"
+      shared_scale: "Bars share one scale across all original songs"
+      omitted: "%{number} duplicates left out"
+      duplicates_only: "Duplicates only"
+      top_songs: "Top %{number}"
+      all_songs: "View all original songs as a list"
+      unspecified: "Tracks without a specific original song"
     titles:
       new: "New %{resource}"
       edit: "Edit %{resource}"

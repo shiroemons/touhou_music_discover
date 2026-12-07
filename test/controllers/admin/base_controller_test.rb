@@ -6,13 +6,15 @@ module Admin
   class BaseControllerTest < ActionDispatch::IntegrationTest
     test 'requires both admin credentials and accepts matching credentials' do
       with_admin_auth_settings('ADMIN_USERNAME' => 'admin', 'ADMIN_PASSWORD' => 'secret') do
-        get admin_root_url
+        [admin_root_url, admin_original_usage_url].each do |url|
+          get url
 
-        assert_response :unauthorized
+          assert_response :unauthorized, url
 
-        get admin_root_url, headers: basic_auth_headers('admin', 'secret')
+          get url, headers: basic_auth_headers('admin', 'secret')
 
-        assert_response :success
+          assert_response :success, url
+        end
       end
     end
 

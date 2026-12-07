@@ -32,7 +32,7 @@ module Admin
       navigation = build(resource_key: 'originals')
 
       assert_equal :originals, navigation.section
-      assert_equal %i[original_songs originals], navigation.tabs.map(&:key)
+      assert_equal %i[original_songs originals original_usage], navigation.tabs.map(&:key)
       assert_equal [:originals], navigation.tabs.select(&:current).map(&:key)
       assert_empty navigation.sub_tabs
     end

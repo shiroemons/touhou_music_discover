@@ -1,0 +1,10 @@
+<%# locals: (usage:) -%>
+<section class="adm-usage-group">
+  <h2><%= t('admin.usage.top_songs', number: usage.top_songs.size) %></h2>
+  <ol class="adm-panel adm-usage-top">
+    <%= render partial: 'song', collection: usage.top_songs, locals: { largest: usage.largest_song, with_work: true } %>
+  </ol>
+  <p class="adm-usage-note">
+    <%= link_to t('admin.usage.all_songs'), admin_resources_path('original_songs', sort: 'arrangements_count', direction: 'desc'), class: 'adm-link' %>
+  </p>
+</section>

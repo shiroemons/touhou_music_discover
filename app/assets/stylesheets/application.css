@@ -12,6 +12,7 @@
 @import "./admin/controls.css" layer(admin);
 @import "./admin/table.css" layer(admin);
 @import "./admin/covers.css" layer(admin);
+@import "./admin/usage.css" layer(admin);
 @import "./admin/home.css" layer(admin);
 @import "./admin/record.css" layer(admin);
 @import "./admin/assignments.css" layer(admin);

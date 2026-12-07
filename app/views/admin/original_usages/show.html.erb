@@ -1,0 +1,42 @@
+<% content_for :admin_title, t('admin.usage.title') %>
+<% content_for :admin_breadcrumb, tag.span(t('admin.usage.title')) %>
+
+<%# リンクが数百並ぶ。触れただけで先読みすると、動かした先の一覧を次々に読み込む %>
+<div class="adm-usage" data-turbo-prefetch="false">
+  <div class="adm-page-head">
+    <h1><%= t('admin.usage.title') %></h1>
+    <div class="adm-page-actions">
+      <nav class="adm-seg adm-usage-by" aria-label="<%= t('admin.usage.by.heading') %>">
+        <%= link_to t('admin.usage.by.works'), admin_original_usage_path, aria: { current: ('page' if @by == :works) } %>
+        <%= link_to t('admin.usage.by.songs'), admin_original_usage_path(by: 'songs'), aria: { current: ('page' if @by == :songs) } %>
+      </nav>
+    </div>
+  </div>
+
+  <ul class="adm-usage-totals">
+    <% @usage.totals.each do |total| %>
+      <li>
+        <%= usage_count_link(total) do %>
+          <span><%= t("admin.usage.totals.#{total.key}") %></span>
+          <b class="adm-num"><%= usage_tracks(total) %></b>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if @usage.empty? %>
+    <p class="adm-panel adm-empty"><%= t('admin.usage.empty') %></p>
+  <% else %>
+    <p class="adm-usage-note"><%= t('admin.usage.note') %></p>
+    <%= render @by == :songs ? 'songs' : 'works', usage: @usage %>
+  <% end %>
+
+  <% if @usage.unspecified_songs.any? %>
+    <p class="adm-usage-note adm-usage-unspecified">
+      <span><%= t('admin.usage.unspecified') %></span>
+      <% @usage.unspecified_songs.each do |song| %>
+        <%= usage_count_link(song.tracks, class: 'adm-link adm-num') { "#{song.record.title} #{usage_tracks(song.tracks)}" } %>
+      <% end %>
+    </p>
+  <% end %>
+</div>

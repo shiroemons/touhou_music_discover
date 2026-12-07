@@ -28,7 +28,7 @@ module Admin
 
       assert_response :success
       assert_select 'nav#admin-navigation a[aria-current=?]', 'page', count: 1
-      assert_select '.adm-tabs a', count: 2
+      assert_select '.adm-tabs a', count: 3
       assert_select '.adm-tabs a[aria-current=?][href=?]', 'page', admin_resources_path('original_songs')
     end
 

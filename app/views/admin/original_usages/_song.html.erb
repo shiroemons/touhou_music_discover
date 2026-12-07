@@ -1,0 +1,13 @@
+<%# locals: (song:, largest:, with_work:) -%>
+<% row = capture do %>
+  <span class="adm-usage-name"><%= song.record.title %><% if with_work %> <small><%= song.original.short_title.presence || song.original.title %></small><% end %></span>
+  <%= usage_bar(song.tracks, largest) %>
+  <span class="adm-usage-count adm-num"><%= usage_tracks(song.tracks) %></span>
+<% end %>
+<li>
+  <% if song.tracks.any? %>
+    <%= usage_count_link(song.tracks, class: 'adm-usage-song') { row } %>
+  <% else %>
+    <div class="adm-usage-song"><%= row %></div>
+  <% end %>
+</li>
