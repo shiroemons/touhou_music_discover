@@ -60,9 +60,9 @@
 /* 1 曲に原曲がいくつも付くので、省略せずに折り返して全部見せる */
 .adm-matrix-originals { inline-size: 34%; }
 .adm-matrix td:is([data-type="title"], [data-type="text"]) { padding-block: 6px; white-space: normal; overflow-wrap: anywhere; }
-/* 表が狭いときは、曲名が単語の途中で折れないように、ほかの列を詰める */
+/* 表が狭いときは、曲名が単語の途中で折れないように、ほかの列を詰める。曲番は 2 桁が入る幅を残す */
 @media (max-width: 1279px) {
-  .adm-matrix .adm-col-xs { inline-size: 36px; }
+  .adm-matrix .adm-col-xs:not(:first-child) { inline-size: 36px; }
   .adm-matrix-originals { inline-size: 28%; }
 }
 .adm-none { color: var(--adm-ink-3); }
