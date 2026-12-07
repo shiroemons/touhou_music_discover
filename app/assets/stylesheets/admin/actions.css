@@ -45,6 +45,8 @@
 
 /* 進捗 */
 .adm-progress { max-inline-size: 880px; padding: 0; display: block; }
+/* 終わった後は更新が止まり、戻るボタンも結果の下に出る */
+.adm-page-head:has(+ .adm-action-layout .adm-progress[data-polling="false"]) > :is(.adm-faint, .adm-page-actions) { display: none; }
 .adm-progress .adm-panel-body { display: grid; gap: 12px; }
 .adm-progress-bar { position: relative; block-size: 8px; border-radius: 4px; background: var(--adm-sunken); overflow: hidden; }
 .adm-progress-bar > i { display: block; block-size: 100%; border-radius: 4px; background: var(--adm-accent); transition: inline-size 240ms; }

@@ -625,13 +625,12 @@ en:
         progress: "Shows processed targets, fetched items, missing records, and errors as they update."
         external_api: "May call external APIs, so rate limits or missing results can occur."
       progress:
-        description: "Shows the background action state and progress. Updates automatically."
+        description: "Updates automatically. The action keeps running if you leave."
         queued: "Waiting for the background action to start."
         started: "Action started."
         count: "%{current} / %{total}"
         not_started: "The action failed before progress tracking started."
         interrupted: "The action stopped before it finished. Run it again if needed."
-        return: "Return"
         fetch_error: "Could not retrieve progress. Check the connection and try again."
         retry: "Retry progress"
         statuses:

@@ -6,7 +6,7 @@
 <header class="adm-page-head">
   <h1><%= @action.label %></h1>
   <span class="adm-faint"><%= t('admin.actions.progress.description') %></span>
-  <div class="adm-page-actions"><%= link_to (@record.present? ? t('admin.actions.back_to_show') : t('admin.actions.back_to_index')), @action_run.fetch('redirect_path'), class: 'adm-btn' %></div>
+  <div class="adm-page-actions"><%= link_to admin_action_return_label(@record), @action_run.fetch('redirect_path'), class: 'adm-btn' %></div>
 </header>
 
 <div class="adm-action-layout admin-action-layout">

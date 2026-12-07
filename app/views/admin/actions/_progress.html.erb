@@ -63,7 +63,7 @@
       </div>
 
       <div class="adm-action-foot">
-        <%= link_to t('admin.actions.progress.return'), action_run.fetch('redirect_path'), class: 'adm-btn adm-btn--primary' %>
+        <%= link_to admin_action_return_label(@record), action_run.fetch('redirect_path'), class: 'adm-btn adm-btn--primary' %>
       </div>
     <% end %>
   </div>
