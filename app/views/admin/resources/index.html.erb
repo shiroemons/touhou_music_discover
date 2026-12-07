@@ -24,6 +24,7 @@
                           value: params[:q],
                           placeholder: t("admin.lists.search.#{@resource_config.key}"),
                           aria: { label: t('admin.search.label') } %>
+    <kbd aria-hidden="true">/</kbd>
   </label>
   <% @filters.each do |filter| %>
     <%= admin_filter_field(filter, @active_filters[filter[:attribute]]) %>
@@ -60,16 +61,10 @@
         </tr>
       </thead>
       <tbody data-admin-infinite-scroll-target="rows">
-        <% @rows.records.each do |record| %>
-          <tr class="adm-row admin-clickable-row"
-              data-controller="admin-clickable-row"
-              data-admin-clickable-row-href-value="<%= admin_resource_path(@resource_config.key, record) %>"
-              data-action="click->admin-clickable-row#open">
-            <% @list.columns.each do |column| %>
-              <%= admin_list_cell(@resource_config, @rows, record, column) %>
-            <% end %>
-          </tr>
-        <% end %>
+        <%= render partial: 'admin/resources/row',
+                   collection: @rows.records,
+                   as: :record,
+                   locals: { resource_config: @resource_config, rows: @rows, columns: @list.columns } %>
       </tbody>
     </table>
   <% end %>

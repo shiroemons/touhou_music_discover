@@ -173,6 +173,14 @@ ja:
       submit: "検索"
       clear: "解除"
       query: "検索語"
+    global_search:
+      title: "全体から探す"
+      label: "全体から探す"
+      placeholder: "名前・JAN・ISRC"
+      hint: "アルバム・楽曲・サークル・原曲をまとめて探します。JAN か ISRC で1件に決まるときは、詳細を直接開きます。"
+      show_all: "%{count}件すべてを見る"
+      empty: "「%{query}」に一致するものはありません。"
+      empty_hint: "語を減らすか、別の表記で試してください。空白で区切ると、すべての語を含むものを探します。"
     pagination:
       aria_label: "ページ送り"
       summary: "%{count}件中 %{from}-%{to}件を表示"

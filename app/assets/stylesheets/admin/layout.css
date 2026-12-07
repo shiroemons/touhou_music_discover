@@ -61,7 +61,11 @@
 .adm-crumbs a { color: var(--adm-ink-2); }
 .adm-crumbs a:hover { color: var(--adm-ink); }
 .adm-crumbs > * + *::before { content: "/"; margin-inline-end: 6px; color: var(--adm-ink-3); }
-.adm-top-search-slot:empty, .adm-top-status-slot:empty { display: none; }
+.adm-top-search { flex: 0 1 260px; }
+.adm-top-search .adm-search { inline-size: 100%; }
+/* 「/」は画面の中の検索欄を優先するので、そちらにだけ印を出す */
+.adm-main:has(main form[role="search"]) .adm-top-search kbd { display: none; }
+.adm-top .adm-top-search-link { display: none; }
 
 .adm-icon-btn {
   display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0;
@@ -138,6 +142,8 @@
 }
 @media (min-width: 992px) { .adm-side-close { display: none; } .adm-backdrop { display: none; } }
 @media (max-width: 759px) {
+  .adm-top-search { display: none; }
+  .adm-top .adm-top-search-link { display: inline-grid; flex: none; }
   .adm-page-head { flex-wrap: wrap; row-gap: 4px; padding-block-end: 8px; }
   .adm-page-actions { inline-size: 100%; margin: 0; }
 }

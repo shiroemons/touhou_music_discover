@@ -112,3 +112,15 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-menu-list svg { inline-size: 12px; block-size: 12px; }
 .adm-link { color: var(--adm-accent-text); }
 .adm-link:hover { text-decoration: underline; }
+
+/* 全体から探す。広い画面では、列の少ないサークルと原曲を右に置く */
+.adm-found { display: grid; gap: 20px 24px; align-items: start; margin-block-start: 12px; }
+.adm-found-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-block-end: 6px; }
+.adm-found-head h2 { font-size: 14px; font-weight: 700; }
+@media (min-width: 1100px) {
+  .adm-found:has([data-resource="albums"], [data-resource="tracks"]):has([data-resource="circles"], [data-resource="original_songs"]) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: dense;
+    > * { grid-column: 1; }
+    > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 2; }
+  }
+}

@@ -43,7 +43,7 @@
   <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
 </head>
 
-<body class="adm-body">
+<body class="adm-body" data-controller="admin-search-shortcut" data-action="keydown@document->admin-search-shortcut#focus">
   <a class="adm-skip" href="#admin-main-content"><%= t('admin.accessibility.skip_to_main') %></a>
 
   <div class="adm-toasts admin-toast-container"
@@ -140,9 +140,10 @@
           <%= content_for?(:admin_breadcrumb) ? yield(:admin_breadcrumb) : tag.span(default_breadcrumb) %>
         </nav>
 
-        <%# 横断検索の欄と実行中の表示の置き場所 %>
-        <div class="adm-top-search-slot"><%= yield :admin_top_search if content_for?(:admin_top_search) %></div>
         <span class="adm-grow"></span>
+        <% unless controller_name == 'searches' %>
+          <%= render 'admin/shared/top_search' %>
+        <% end %>
         <% active_runs = Admin::ActionRunMonitor.new.active %>
         <% if active_runs.any? %>
           <div class="adm-top-status-slot"><%= render 'admin/shared/active_runs', runs: active_runs %></div>

@@ -37,8 +37,10 @@
 }
 .adm-search:focus-within { outline: 2px solid var(--adm-accent); border-color: var(--adm-accent); }
 .adm-search svg { inline-size: 14px; block-size: 14px; flex: none; }
-.adm-search input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: none; color: var(--adm-ink); }
+.adm-search input, .adm-search input:focus-visible { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: none; color: var(--adm-ink); }
 .adm-search kbd { padding: 0 5px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-sm); font: 11px var(--adm-mono); color: var(--adm-ink-3); }
+.adm-search:focus-within kbd { visibility: hidden; }
+@media (hover: none) { .adm-search kbd { display: none; } }
 
 .adm-filter, .adm-menu { position: relative; }
 .adm-filter > summary, .adm-menu > summary { list-style: none; }

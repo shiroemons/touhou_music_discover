@@ -5,6 +5,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root to: 'dashboard#show'
+    get 'search', to: 'searches#show', as: :search
     # 原曲付けに統合した画面。保存済みのブックマークから開けるように残す。
     get 'original_song_missing_albums', to: redirect { |_params, request|
       ['/admin/track_original_song_assignments', request.query_parameters.slice('q').compact_blank.to_query.presence].compact.join('?')

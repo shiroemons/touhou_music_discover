@@ -55,6 +55,7 @@
                           value: @query,
                           placeholder: t('admin.original_song_assignments.query_placeholder'),
                           aria: { label: t('admin.search.label') } %>
+    <kbd aria-hidden="true">/</kbd>
   </label>
   <%= form.select :status,
                   options_for_select(%w[missing present all].map { |status| [t("admin.original_song_assignments.status.#{status}"), status] }, @status),

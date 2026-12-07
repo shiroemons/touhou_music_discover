@@ -173,6 +173,14 @@ en:
       submit: "Search"
       clear: "Clear"
       query: "Query"
+    global_search:
+      title: "Search everything"
+      label: "Search everything"
+      placeholder: "Name, JAN or ISRC"
+      hint: "Searches albums, tracks, circles and original songs together. A JAN or ISRC that matches one record opens it directly."
+      show_all: "Show all %{count}"
+      empty: "Nothing matches \"%{query}\"."
+      empty_hint: "Try fewer words or another spelling. Words separated by spaces must all match."
     pagination:
       aria_label: "Pagination"
       summary: "Showing %{from}-%{to} of %{count}"

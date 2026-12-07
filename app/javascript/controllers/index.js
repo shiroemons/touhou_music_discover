@@ -16,6 +16,7 @@ import AdminMobileNavController from "./admin_mobile_nav_controller"
 import AdminOriginalSongAlbumController from "./admin_original_song_album_controller"
 import AdminOriginalSongLeaveController from "./admin_original_song_leave_controller"
 import AdminOriginalSongPickerController from "./admin_original_song_picker_controller"
+import AdminSearchShortcutController from "./admin_search_shortcut_controller"
 import AdminThemeController from "./admin_theme_controller"
 import AdminToastController from "./admin_toast_controller.mjs"
 import CountdownController from "./countdown_controller"
@@ -35,6 +36,7 @@ application.register("admin-mobile-nav", AdminMobileNavController)
 application.register("admin-original-song-album", AdminOriginalSongAlbumController)
 application.register("admin-original-song-leave", AdminOriginalSongLeaveController)
 application.register("admin-original-song-picker", AdminOriginalSongPickerController)
+application.register("admin-search-shortcut", AdminSearchShortcutController)
 application.register("admin-theme", AdminThemeController)
 application.register("admin-toast", AdminToastController)
 application.register("countdown", CountdownController)

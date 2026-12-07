@@ -1,0 +1,64 @@
+<% content_for :admin_title, t('admin.global_search.title') %>
+<% content_for :admin_breadcrumb, tag.span(t('admin.global_search.title')) %>
+
+<div class="adm-page-head">
+  <h1><%= t('admin.global_search.title') %></h1>
+</div>
+
+<%= form_with url: admin_search_path, method: :get, class: 'adm-toolbar', html: { role: 'search' } do |form| %>
+  <label class="adm-search">
+    <%= admin_icon(:search) %>
+    <%= form.search_field :q,
+                          value: @search.query,
+                          placeholder: t('admin.global_search.placeholder'),
+                          autofocus: @search.query.blank?,
+                          aria: { label: t('admin.global_search.label') } %>
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <button type="submit" class="adm-btn"><%= t('admin.search.submit') %></button>
+<% end %>
+
+<% if @search.groups.any? %>
+  <div class="adm-found">
+    <% @search.groups.each do |group| %>
+      <% list_path = admin_resources_path(group.resource.key, q: @search.query) %>
+      <section class="adm-found-group" data-resource="<%= group.resource.key %>" aria-labelledby="found-<%= group.resource.key %>">
+        <header class="adm-found-head">
+          <h2 id="found-<%= group.resource.key %>"><%= group.resource.label %></h2>
+          <% if group.more? %>
+            <%= link_to t('admin.global_search.show_all', count: number_with_delimiter(group.total)), list_path, class: 'adm-link' %>
+          <% else %>
+            <span class="adm-muted adm-num"><%= t('admin.lists.total', count: group.total, formatted: number_with_delimiter(group.total)) %></span>
+          <% end %>
+        </header>
+        <table class="adm-table">
+          <colgroup>
+            <% group.columns.each do |column| %>
+              <col class="adm-col-<%= column.size %>">
+            <% end %>
+          </colgroup>
+          <thead>
+            <tr>
+              <% group.columns.each do |column| %>
+                <%= tag.th(admin_column_label(column), scope: 'col', data: { type: column.type }) %>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <%= render partial: 'admin/resources/row',
+                       collection: group.rows.records,
+                       as: :record,
+                       locals: { resource_config: group.resource, rows: group.rows, columns: group.columns } %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
+  </div>
+<% elsif @search.query.present? %>
+  <div class="adm-empty">
+    <p><%= t('admin.global_search.empty', query: @search.query) %></p>
+    <p class="adm-faint"><%= t('admin.global_search.empty_hint') %></p>
+  </div>
+<% else %>
+  <p class="adm-faint"><%= t('admin.global_search.hint') %></p>
+<% end %>
