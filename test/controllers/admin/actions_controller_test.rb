@@ -36,10 +36,8 @@ module Admin
 
       assert_response :success
       assert_select 'h1', text: '一致するアルバムから原曲を自動紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]',
-                    admin_resource_action_path('tracks', 'auto_assign_original_songs'),
-                    text: '一致するアルバムから原曲を自動紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]', admin_resources_path('tracks'), count: 0
+      assert_select '#admin-navigation a[aria-current="page"]', count: 1
+      assert_select '#admin-navigation a[aria-current="page"][href=?]', admin_track_original_song_assignments_path, count: 1
       assert_select '.admin-transfer-metrics dd', text: '1'
       assert_select '.admin-transfer-matrix' do
         assert_select 'caption', /Transfer Preview Album/

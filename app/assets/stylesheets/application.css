@@ -9,3 +9,12 @@
 }
 
 @import "./admin.css" layer(admin-legacy);
+
+@import "./admin/tokens.css" layer(admin);
+@import "./admin/layout.css" layer(admin);
+@import "./admin/controls.css" layer(admin);
+@import "./admin/table.css" layer(admin);
+@import "./admin/home.css" layer(admin);
+@import "./admin/record.css" layer(admin);
+@import "./admin/assignments.css" layer(admin);
+@import "./admin/actions.css" layer(admin);

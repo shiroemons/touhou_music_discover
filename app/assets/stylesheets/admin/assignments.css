@@ -1,0 +1,102 @@
+/* 原曲付け。JS とテストが参照する admin-original-song-* をそのまま整え、
+   新しい見た目の部品は adm-asg-* で用意する。 */
+.adm-asg-bar {
+  position: sticky; inset-block-start: var(--adm-top-h); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 8px 0; background: var(--adm-canvas); border-block-end: 1px solid var(--adm-line);
+}
+.adm-asg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 8px; color: var(--adm-ink-2); font-size: 12px; }
+.adm-asg-seg { display: inline-flex; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); overflow: hidden; }
+.adm-asg-seg > * { padding: 5px 12px; border: 0; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; cursor: pointer; }
+.adm-asg-seg > [aria-pressed="true"] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
+.adm-asg-track { display: grid; grid-template-columns: 24px minmax(160px, 1fr) minmax(240px, 1.4fr); gap: 8px 12px; align-items: center; padding: 8px 0; border-block-end: 1px solid var(--adm-line); }
+.adm-asg-no { font: 12px var(--adm-mono); color: var(--adm-ink-3); text-align: end; }
+.adm-asg-field, .admin-original-song-search { position: relative; }
+.adm-asg-field { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 6px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); background: var(--adm-surface); }
+.adm-asg-field.is-focus { outline: 2px solid var(--adm-accent); border-color: var(--adm-accent); }
+.adm-asg-copy, .admin-copyable { border-block-end: 1px dotted var(--adm-ink-3); cursor: copy; }
+.adm-asg-foot { position: sticky; inset-block-end: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 0; background: var(--adm-canvas); border-block-start: 1px solid var(--adm-line); }
+
+/* 既存の表（1 枚ごとの曲行）。列幅は表の中身に任せ、検索欄に余裕を持たせる */
+.admin-original-song-assignment-table, .admin-original-song-album-table, .admin-original-song-missing-albums-table {
+  inline-size: 100%; border-collapse: collapse; font-size: 13px;
+}
+.admin-original-song-assignment-table th, .admin-original-song-assignment-table td,
+.admin-original-song-album-table th, .admin-original-song-album-table td,
+.admin-original-song-missing-albums-table th, .admin-original-song-missing-albums-table td {
+  padding: 6px 8px; border-block-end: 1px solid var(--adm-line); text-align: start; vertical-align: top;
+}
+.admin-original-song-assignment-table th, .admin-original-song-album-table th { color: var(--adm-ink-2); font-size: 12px; font-weight: 600; }
+.admin-original-song-assignment-track-number-cell { inline-size: 40px; font: 12px var(--adm-mono); color: var(--adm-ink-3); }
+.admin-original-song-search-cell { min-inline-size: 240px; }
+.admin-original-song-search { display: flex; align-items: center; gap: 6px; }
+.admin-original-song-search > svg { position: absolute; inset-inline-start: 8px; inline-size: 14px; block-size: 14px; color: var(--adm-ink-3); pointer-events: none; }
+.admin-original-song-search-input, .admin-original-song-missing-input {
+  inline-size: 100%; min-block-size: 32px; padding: 4px 10px 4px 28px; border: 1px solid var(--adm-line-2);
+  border-radius: var(--adm-r-md); background: var(--adm-surface); color: var(--adm-ink); box-shadow: none;
+}
+.admin-original-song-missing-input { padding-inline-start: 10px; }
+.admin-original-song-search-input:focus, .admin-original-song-missing-input:focus { outline: 2px solid var(--adm-accent); border-color: var(--adm-accent); }
+
+.admin-original-song-listbox {
+  position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 40; max-block-size: 320px; overflow: auto;
+  padding: 4px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg); background: var(--adm-surface); box-shadow: var(--adm-shadow-pop);
+}
+.admin-original-song-option {
+  display: grid; gap: 1px; inline-size: 100%; padding: 6px 8px; border: 0; border-radius: var(--adm-r-sm); background: none;
+  color: var(--adm-ink); font-size: 13px; text-align: start; cursor: pointer;
+}
+.admin-original-song-option.is-active, .admin-original-song-option:hover { background: var(--adm-accent-soft); }
+.admin-original-song-option-query { color: var(--adm-ink-3); font-size: 11px; }
+.admin-original-song-option-empty, .admin-original-song-empty-selection { padding: 8px; color: var(--adm-ink-3); font-size: 12px; }
+.admin-original-song-option-error { color: var(--adm-crit); }
+.admin-original-song-missing-query { display: grid; gap: 6px; padding: 8px; }
+.admin-original-song-missing-label { font-size: 12px; color: var(--adm-ink-2); }
+.admin-original-song-missing-controls { display: flex; gap: 6px; }
+.admin-original-song-missing-button {
+  display: inline-flex; align-items: center; justify-content: center; block-size: 28px; padding: 0 10px; border: 1px solid var(--adm-line-2);
+  border-radius: var(--adm-r-md); background: var(--adm-surface); color: var(--adm-ink); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.admin-original-song-missing-button:hover { background: var(--adm-sunken); }
+
+.admin-original-song-selected { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-original-song-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-inline-size: 100%; padding: 2px 4px 2px 8px; border-radius: 12px;
+  background: var(--adm-accent-soft); color: var(--adm-ink); font-size: 12px; line-height: 1.4;
+}
+.admin-original-song-chip-remove { display: grid; place-items: center; inline-size: 20px; block-size: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--adm-ink-2); cursor: pointer; }
+.admin-original-song-chip-remove:hover { background: var(--adm-surface); }
+
+/* 見つからなかった語（貼り付け後に残る未解決の一覧） */
+.admin-original-song-unresolved {
+  display: grid; gap: 6px; margin-block: 8px; padding: 10px 12px; border: 1px solid var(--adm-warn); border-radius: var(--adm-r-md); background: var(--adm-warn-soft);
+  color: var(--adm-ink); font-size: 13px;
+}
+.admin-original-song-unresolved-heading { font-weight: 700; color: var(--adm-warn); }
+.admin-original-song-unresolved-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.admin-original-song-unresolved-label, .admin-original-song-unresolved-query { color: var(--adm-ink-2); font-size: 12px; }
+.admin-original-song-unresolved-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-original-song-unresolved-retry, .admin-original-song-unresolved-remove {
+  block-size: 26px; padding: 0 8px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); background: var(--adm-surface); color: var(--adm-ink); font-size: 12px; cursor: pointer;
+}
+
+/* アルバム単位の折りたたみ */
+.admin-original-song-album-details { border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-surface); margin-block-end: 8px; }
+.admin-original-song-album-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-block-size: 44px; padding: 0 12px; cursor: pointer; }
+.admin-original-song-album-summary-name { font-weight: 600; }
+.admin-original-song-album-summary-jan, .admin-original-song-album-summary-count, .admin-original-song-album-summary-circle { color: var(--adm-ink-2); font-size: 12px; }
+.admin-original-song-album-content { padding: 0 12px 12px; }
+.admin-original-song-album-loading, .admin-original-song-album-empty { padding: 12px; color: var(--adm-ink-3); font-size: 13px; }
+.admin-original-song-album-retry { margin-inline-start: 8px; }
+.admin-original-song-paste-hint { color: var(--adm-ink-3); font-size: 12px; }
+
+.admin-original-song-assignment-result-toolbar, .admin-original-song-missing-albums-result-toolbar,
+.admin-original-song-assignment-search-form, .admin-original-song-missing-albums-search-form {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px;
+}
+.admin-original-song-assignment-view-modes { display: inline-flex; gap: 2px; }
+
+@media (max-width: 759px) {
+  .adm-asg-track { grid-template-columns: 24px minmax(0, 1fr); }
+  .adm-asg-track > :nth-child(n+3) { grid-column: 1 / -1; }
+  .admin-original-song-column-jan, .admin-original-song-column-isrc, .admin-original-song-assignment-jan-cell, .admin-original-song-assignment-isrc-cell { display: none; }
+}

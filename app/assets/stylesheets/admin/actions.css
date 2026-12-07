@@ -1,0 +1,10 @@
+/* アクション画面と進捗表示。 */
+.adm-action { max-inline-size: 720px; }
+.adm-action .adm-panel-body p { color: var(--adm-ink-2); }
+.adm-action-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
+.adm-progress { max-inline-size: 720px; padding: 16px; display: grid; gap: 12px; }
+.adm-progress-bar { block-size: 8px; border-radius: 4px; background: var(--adm-sunken); overflow: hidden; }
+.adm-progress-bar i { display: block; block-size: 100%; border-radius: 4px; background: var(--adm-accent); transition: inline-size 240ms; }
+.adm-progress-text { font-size: 13px; color: var(--adm-ink-2); }
+.adm-progress-stalled { padding: 8px 12px; border-radius: var(--adm-r-md); background: var(--adm-warn-soft); color: var(--adm-warn); font-size: 13px; }
+.adm-progress-stalled a { text-decoration: underline; }

@@ -1,0 +1,141 @@
+/* シェル（サイドバー・上部バー・タブ・ページ見出し）とトースト、バナー。
+   mobile_nav の JS が 991.98px を境に引き出し化するので、CSS も同じ幅で切り替える。 */
+.adm-shell {
+  display: grid;
+  grid-template-columns: var(--adm-side-w) minmax(0, 1fr);
+  min-block-size: 100dvh;
+}
+.adm-shell.is-sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+
+.adm-side {
+  position: sticky; inset-block-start: 0; z-index: 30;
+  display: flex; flex-direction: column;
+  block-size: 100dvh; overflow-x: hidden; overflow-y: auto;
+  padding: 0 8px 12px;
+  border-inline-end: 1px solid var(--adm-line);
+  background: var(--adm-canvas);
+  font-size: 14px;
+}
+.adm-shell.is-sidebar-collapsed .adm-side { visibility: hidden; padding: 0; border: 0; }
+.adm-side-head { display: flex; align-items: center; block-size: var(--adm-top-h); padding: 0 4px 0 8px; }
+.adm-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.adm-brand i {
+  display: grid; place-items: center; inline-size: 22px; block-size: 22px;
+  border-radius: var(--adm-r-md); background: var(--adm-ink); color: var(--adm-canvas);
+  font: 700 12px var(--adm-font); font-style: normal;
+}
+.adm-side-close { margin-inline-start: auto; }
+.adm-nav { display: grid; gap: 2px; margin-block-start: 8px; }
+.adm-nav a, .adm-side-foot a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  block-size: 34px; padding: 0 8px; border-radius: var(--adm-r-md); color: var(--adm-ink-2);
+}
+.adm-nav a:hover, .adm-side-foot a:hover { background: var(--adm-sunken); }
+.adm-nav a[aria-current="page"] { background: var(--adm-sunken); color: var(--adm-ink); font-weight: 700; }
+.adm-count {
+  min-inline-size: 22px; padding: 0 7px; border-radius: 10px; background: var(--adm-accent); color: var(--adm-on-accent);
+  font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.adm-side-foot { margin-block-start: auto; padding-block-start: 12px; font-size: 12px; }
+.adm-side-foot a { block-size: 30px; color: var(--adm-ink-3); }
+.adm-side-foot svg { inline-size: 14px; block-size: 14px; }
+
+.adm-backdrop {
+  position: fixed; inset: 0; z-index: 29; border: 0; padding: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.adm-main { min-inline-size: 0; }
+.adm-top {
+  position: sticky; inset-block-start: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  block-size: var(--adm-top-h); padding: 0 24px;
+  background: color-mix(in oklab, var(--adm-canvas) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-block-end: 1px solid var(--adm-line);
+  font-size: 13px; color: var(--adm-ink-2);
+}
+.adm-crumbs { display: flex; align-items: center; gap: 6px; min-inline-size: 0; white-space: nowrap; }
+.adm-crumbs a { color: var(--adm-ink-2); }
+.adm-crumbs a:hover { color: var(--adm-ink); }
+.adm-crumbs > * + *::before { content: "/"; margin-inline-end: 6px; color: var(--adm-ink-3); }
+.adm-top-search-slot:empty, .adm-top-status-slot:empty { display: none; }
+
+.adm-icon-btn {
+  display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--adm-r-md); background: none; color: var(--adm-ink-2);
+  cursor: pointer; list-style: none;
+}
+.adm-icon-btn:hover { background: var(--adm-sunken); color: var(--adm-ink); }
+.adm-icon-btn::-webkit-details-marker { display: none; }
+.adm-icon-btn svg, .adm-theme-option svg { inline-size: 16px; block-size: 16px; }
+.adm-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
+  border: 1px solid var(--adm-line-2); border-radius: 12px; font-size: 12px;
+}
+
+.adm-tabbar { padding: 0 24px; border-block-end: 1px solid var(--adm-line); background: var(--adm-canvas); }
+.adm-tabs { display: flex; gap: 4px; overflow-x: auto; }
+.adm-tabs a {
+  display: inline-flex; align-items: center; block-size: 38px; padding: 0 12px;
+  border-block-end: 2px solid transparent; color: var(--adm-ink-2); font-weight: 600; white-space: nowrap;
+}
+.adm-tabs a:hover { color: var(--adm-ink); }
+.adm-tabs a[aria-current="page"] { color: var(--adm-ink); border-block-end-color: var(--adm-accent); }
+.adm-tabs--sub a { block-size: 32px; font-size: 13px; font-weight: 500; }
+
+.adm-page { padding: 16px 24px 40px; max-inline-size: 1280px; min-inline-size: 0; }
+.adm-page:focus { outline: none; }
+.adm-page-head { display: flex; align-items: baseline; gap: 12px; min-block-size: 44px; }
+.adm-page-head h1 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+.adm-page-actions { margin-inline-start: auto; display: flex; gap: 8px; align-items: center; }
+
+.adm-banner {
+  display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-block-end: 16px; padding: 10px 14px;
+  border: 1px solid var(--adm-warn); border-radius: var(--adm-r-lg); background: var(--adm-warn-soft); color: var(--adm-ink); font-size: 13px;
+}
+.adm-banner-body { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.adm-banner-kicker { font: 600 11px var(--adm-mono); color: var(--adm-warn); }
+.adm-banner-meta { margin-inline-start: auto; color: var(--adm-ink-2); }
+
+/* トースト。JS が作る要素も同じクラスなので、daisyUI の alert/btn の指定を打ち消して揃える */
+.adm-toasts {
+  position: fixed; inset-block-start: 56px; inset-inline: 0; z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.adm-toasts .admin-toast-item {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px; inline-size: auto; max-inline-size: min(560px, calc(100vw - 32px));
+  padding: 10px 12px 10px 14px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg);
+  background: var(--adm-surface); color: var(--adm-ink); box-shadow: var(--adm-shadow-pop); font-size: 13px;
+  --alert-color: var(--adm-surface);
+}
+.adm-toasts .admin-toast-item[data-admin-toast-variant="success"] { border-color: var(--adm-ok); }
+.adm-toasts .admin-toast-item[data-admin-toast-variant="warning"] { border-color: var(--adm-warn); }
+.adm-toasts .admin-toast-item[data-admin-toast-variant="error"] { border-color: var(--adm-crit); }
+.adm-toasts .admin-toast-item[data-admin-toast-state="leaving"] { opacity: 0; transition: opacity 180ms; }
+.adm-toasts .admin-toast-message { flex: 1; }
+.adm-toasts .admin-toast-dismiss {
+  display: inline-grid; place-items: center; inline-size: 24px; min-inline-size: 24px; block-size: 24px; min-block-size: 24px; padding: 0;
+  border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--adm-ink-2); cursor: pointer;
+}
+.adm-toasts .admin-toast-dismiss:hover { background: var(--adm-sunken); }
+
+@media (max-width: 991.98px) {
+  .adm-shell, .adm-shell.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .adm-side {
+    position: fixed; inset-block: 0; inset-inline-start: 0; inline-size: min(280px, 86vw); padding: 0 8px 12px;
+    transform: translateX(-100%); visibility: hidden; transition: transform 160ms, visibility 160ms;
+    border-inline-end: 1px solid var(--adm-line); box-shadow: var(--adm-shadow-pop);
+  }
+  .adm-shell.is-sidebar-collapsed .adm-side { padding: 0 8px 12px; border-inline-end: 1px solid var(--adm-line); }
+  .adm-side.is-open { transform: none; visibility: visible; }
+  body.admin-mobile-nav-open { overflow: hidden; }
+  .adm-top { padding: 0 16px; }
+  .adm-tabbar { padding: 0 16px; }
+  .adm-page { padding: 12px 16px 32px; }
+}
+@media (min-width: 992px) { .adm-side-close { display: none; } .adm-backdrop { display: none; } }
+@media (max-width: 759px) {
+  .adm-page-head { flex-wrap: wrap; row-gap: 4px; }
+  .adm-page-actions { inline-size: 100%; margin: 0; }
+}

@@ -1,0 +1,22 @@
+/* 詳細画面。見出し・キー値・曲×サービスの表・関連・削除。 */
+.adm-record-head { display: flex; align-items: center; gap: 16px; padding-block: 8px 16px; flex-wrap: wrap; }
+.adm-record-head h1 { font-size: 22px; font-weight: 800; line-height: 1.3; }
+.adm-record-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-block-start: 4px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-record-sub a { color: var(--adm-accent-text); }
+.adm-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 24px; margin-block-end: 16px; }
+.adm-kv > div { display: grid; gap: 2px; min-inline-size: 0; }
+.adm-kv dt { font-size: 12px; color: var(--adm-ink-3); }
+.adm-kv dd { overflow-wrap: anywhere; }
+
+.adm-matrix thead th { position: static; }
+.adm-matrix-names th { block-size: 24px; font-weight: 400; color: var(--adm-ink-3); font-size: 11px; }
+.adm-svc-th { text-align: center; }
+.adm-matrix td { text-align: start; }
+.adm-matrix .adm-tick { display: inline-block; color: var(--adm-ok); font-weight: 800; }
+.adm-matrix td:has(.adm-tick), .adm-matrix td.adm-none { text-align: center; }
+.adm-none { color: var(--adm-ink-3); }
+
+.adm-related { display: grid; gap: 4px; margin-block-end: 12px; }
+.adm-related li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 36px; padding: 0 12px; border: 1px solid var(--adm-line); border-radius: var(--adm-r-md); background: var(--adm-surface); }
+.adm-related .button_to { margin: 0; }
+.adm-danger-zone { margin-block-start: 32px; padding-block-start: 16px; border-block-start: 1px solid var(--adm-line); }

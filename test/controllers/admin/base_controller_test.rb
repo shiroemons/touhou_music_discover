@@ -52,6 +52,13 @@ module Admin
       Rails.application.config.x.admin_auth_disabled = previous_auth_disabled
     end
 
+    test 'reads times in Japan time only while handling admin requests' do
+      zone_inside = Admin::BaseController.new.send(:use_admin_time_zone) { Time.zone.name }
+
+      assert_equal 'Asia/Tokyo', zone_inside
+      assert_equal 'UTC', Time.zone.name
+    end
+
     private
 
     def with_admin_auth_settings(overrides)

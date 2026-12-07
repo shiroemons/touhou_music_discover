@@ -10,34 +10,17 @@ module Admin
       assert_response :success
       assert_select 'h1', '管理画面'
       assert_select 'link[rel=?][type=?][href=?]', 'icon', 'image/svg+xml', '/icon.svg'
-      assert_select 'a.admin-skip-link[href=?]', '#admin-main-content', text: '本文へ移動'
+      assert_select 'a.adm-skip[href=?]', '#admin-main-content', text: '本文へ移動'
       assert_select 'main#admin-main-content[tabindex=?]', '-1'
       assert_select 'a[href=?]', '/avo', count: 0
-      assert_select 'nav.admin-nav[aria-label=?]', '管理画面ナビゲーション'
-      assert_select 'button.admin-sidebar-toggle[data-action=?][aria-controls=?][aria-expanded=?][aria-label=?]',
+      assert_select 'nav.adm-nav[aria-label=?]', '管理画面ナビゲーション'
+      assert_select 'button.adm-menu-btn[data-action=?][aria-controls=?][aria-expanded=?][aria-label=?]',
                     'admin-mobile-nav#toggle', 'admin-sidebar', 'false', 'メニュー'
-      assert_select '.admin-layout[data-admin-mobile-nav-desktop-open-label-value=?][data-admin-mobile-nav-desktop-close-label-value=?]',
+      assert_select '.adm-shell[data-admin-mobile-nav-desktop-open-label-value=?][data-admin-mobile-nav-desktop-close-label-value=?]',
                     'サイドバーを表示', 'サイドバーを隠す'
-      assert_select 'button.admin-sidebar-toggle .admin-sidebar-toggle-icon-desktop svg path', minimum: 2
-      assert_select 'button.admin-sidebar-toggle .admin-sidebar-toggle-icon-desktop svg path[d=?]', 'M9 3v18'
-      assert_select 'button.admin-sidebar-toggle .admin-sidebar-toggle-icon-mobile svg path', minimum: 3
       assert_select 'aside#admin-sidebar[data-admin-mobile-nav-target=?][aria-hidden=?]', 'drawer', 'true'
-      assert_select 'button.admin-mobile-nav-close[aria-label=?]', 'メニューを閉じる'
-      assert_select 'button.admin-mobile-nav-close .admin-sidebar-collapse-icon svg path', minimum: 2
-      assert_select 'button.admin-mobile-nav-close .admin-sidebar-collapse-icon svg path[d=?]', 'M9 3v18'
-      assert_select 'button.admin-mobile-nav-close .admin-mobile-nav-close-icon svg path', minimum: 2
-      assert_select 'button.admin-mobile-nav-backdrop[aria-label=?][hidden]', 'メニューを閉じる'
-      assert_select 'nav.admin-nav a.admin-nav-link[aria-current=?]', 'page', count: 1
-      nav_group_labels = css_select('.admin-nav .admin-nav-group').map do |group|
-        group.at_css('.admin-nav-heading').text.strip
-      end
-
-      assert_equal %w[マスタ 運用 カタログ 配信データ], nav_group_labels
-      assert_select 'nav.admin-nav a.admin-nav-link[href=?]', admin_track_original_song_assignments_path,
-                    text: '楽曲の原曲紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link[href=?]',
-                    admin_resource_action_path('tracks', 'auto_assign_original_songs'),
-                    text: '一致するアルバムから原曲を自動紐づけ'
+      assert_select 'button.adm-side-close[aria-label=?]', 'メニューを閉じる'
+      assert_select 'button.adm-backdrop[aria-label=?][hidden]', 'メニューを閉じる'
       assert_select 'details.admin-theme-switcher[data-controller=?] summary.admin-theme-trigger[aria-label=?]', 'admin-theme', '表示設定'
       assert_select 'button[data-admin-theme-mode=?][aria-label=?]', 'light', '明るいテーマ'
       assert_select 'button[data-admin-theme-mode=?][aria-label=?]', 'dark', '暗いテーマ'

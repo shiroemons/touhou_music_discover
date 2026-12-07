@@ -15,8 +15,8 @@ module Admin
 
       assert_response :success
       assert_select 'h1', '楽曲の原曲紐づけ'
-      assert_select 'nav.admin-nav a.admin-nav-link.active[href=?]', admin_track_original_song_assignments_path,
-                    text: '楽曲の原曲紐づけ'
+      assert_select 'nav.adm-nav a[aria-current=page][href=?]', admin_track_original_song_assignments_path,
+                    text: /原曲付け/
       assert_select 'a[href=?]', admin_resource_action_path('tracks', 'auto_assign_original_songs'),
                     text: '自動紐づけ候補を確認'
       assert_select 'input[type=hidden][name=?][value=?]', 'scroll', 'infinite'
