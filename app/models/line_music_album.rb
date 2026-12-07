@@ -24,6 +24,9 @@ class LineMusicAlbum < ApplicationRecord
   scope :is_touhou, -> { eager_load(:album).where(albums: { is_touhou: true }) }
   scope :non_touhou, -> { eager_load(:album).where(albums: { is_touhou: false }) }
   scope :missing_album, -> { where.missing(:album) }
+  scope :with_available_replacement, lambda {
+    where(id: LineMusicAlbumReplacementCandidate.applicable.select(:line_music_album_id))
+  }
 
   def self.default_url(line_music_id)
     LineMusicAlbumReplacement.default_url(line_music_id)

@@ -21,7 +21,9 @@ module Admin
 
     # 表示名の解決が4サービスのアルバムと曲をすでに読んでいるため、ここでは問い合わせない。
     def delivery(album)
-      StreamingService.all.to_h { |service| [service.key, album_state(candidates(album, service))] }
+      catalog_size = album.display_title_resolution.candidates.flat_map { |candidate| candidate.tracks_by_track_id.keys }.uniq.size
+
+      StreamingService.all.to_h { |service| [service.key, album_state(candidates(album, service), catalog_size)] }
     end
 
     def track_delivery(album, track)
@@ -37,10 +39,12 @@ module Admin
       album.display_title_resolution.candidates.select { |candidate| candidate.service == service.key }
     end
 
-    def album_state(candidates)
+    # サービスが申告する曲数を満たしていても、ほかのサービスにある曲が欠けていれば足りないとみなす。
+    def album_state(candidates, catalog_size)
       return :absent if candidates.empty?
 
-      candidates.any? { |candidate| candidate.tracks.size < candidate.album_record.total_tracks.to_i } ? :short : :delivered
+      short = candidates.any? { |candidate| candidate.tracks.size < [candidate.album_record.total_tracks.to_i, catalog_size].max }
+      short ? :short : :delivered
     end
 
     def album_ids = @albums.map(&:id)

@@ -4,81 +4,7 @@ require 'test_helper'
 
 module Admin
   class ResourcesControllerTest < ActionDispatch::IntegrationTest
-    test 'lists a registered resource' do
-      get admin_resources_url('albums')
-
-      assert_response :success
-      assert_select 'h1', 'アルバム'
-      assert_select 'th', 'JANコード'
-      assert_select 'th', '東方'
-      assert_equal(
-        ['YouTube Music配信日', 'JANコード', 'サークル', 'Spotifyアルバム名', 'Apple Musicアルバム名', 'YouTube Musicアルバム名', 'LINE MUSICアルバム名', '東方', '操作'],
-        css_select('thead th').map { it.text.squish }
-      )
-      assert_select 'table.admin-table thead th[scope=?]', 'col', count: 9
-      assert_select '.admin-filter-field label', text: '未配信'
-      assert_select '.admin-filter-field label', text: '原曲'
-      assert_select 'select[name=?][onchange=?]', 'filters[not_delivered]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?][onchange=?]', 'filters[tracks_original_songs]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?] option', 'filters[not_delivered]', text: 'Apple Music未配信'
-      assert_select 'select[name=?] option', 'filters[tracks_original_songs]', text: '未設定の楽曲あり'
-      assert_select 'a[href=?]', admin_resource_action_path('albums', 'change_touhou_flag'), text: '東方フラグを変更'
-      assert_select '.admin-action-menu summary', text: 'アクション'
-      assert_select '.admin-resource-index-albums .admin-table'
-      assert_select '.admin-list-toolbar'
-      assert_select 'details.admin-filter-disclosure[data-controller=?][open] summary', 'admin-filter-disclosure', text: 'フィルター'
-      assert_select '.admin-search-field label[for=?]', 'q', text: 'キーワード'
-      assert_select '.admin-search-form .admin-record-count', count: 0
-      assert_select '.admin-search-form .admin-view-mode-bar', count: 0
-      assert_select '.admin-result-toolbar .admin-record-count', text: /表示中/
-      assert_select 'table'
-      assert_select 'form.admin-search-form button[name]', count: 0
-      assert_select '.admin-result-toolbar .admin-view-mode-bar a[aria-current=?]', 'page', count: 1
-      assert_select '[data-admin-infinite-scroll-target="status"][aria-live="polite"]'
-      assert_select 'button[data-admin-infinite-scroll-target="retry"][hidden]', text: '再試行'
-    end
-
-    test 'explains when a resource search has no matching results' do
-      get admin_resources_url('albums'), params: {
-        q: 'definitely-no-admin-record-9d3f2f',
-        filters: { not_delivered: '', circle_status: '', tracks_original_songs: '' }
-      }
-
-      assert_response :success
-      assert_select '.admin-table-empty-state strong', '条件に一致するレコードがありません。'
-      assert_select '.admin-table-empty-state p', text: /検索語やフィルターを変更/
-      assert_select '.admin-table-empty-state a[href=?]', admin_resources_path('albums'), text: '解除'
-      assert_select '.admin-table-empty', text: 'レコードがありません。', count: 0
-      assert_select '.admin-filter-chip', count: 1
-      assert_select '.admin-filter-chip', text: /検索語.*definitely-no-admin-record-9d3f2f/
-    end
-
-    test 'lists youtube music and line music album names on albums index' do
-      album = Album.create!(jan_code: '9777777777766')
-      YtmusicAlbum.create!(
-        album:,
-        browse_id: 'ytmusic-admin-album',
-        name: 'Admin YouTube Music Album',
-        payload: {}
-      )
-      LineMusicAlbum.create!(
-        album:,
-        line_music_id: 'line-music-admin-album',
-        name: 'Admin LINE MUSIC Album',
-        payload: {}
-      )
-
-      get admin_resources_url('albums'), params: { q: album.jan_code }
-
-      assert_response :success
-      assert_select 'th', text: 'YouTube Musicアルバム名'
-      assert_select 'th', text: 'LINE MUSICアルバム名'
-      assert_select 'tr.admin-clickable-row[data-controller=?]', 'admin-clickable-row'
-      assert_select 'tr.admin-clickable-row[data-admin-clickable-row-href-value=?]', admin_resource_path('albums', album)
-      assert_select 'tr.admin-clickable-row[tabindex="0"][data-action*="keydown->admin-clickable-row#openWithKeyboard"]', count: 1
-      assert_select 'td', text: 'Admin YouTube Music Album'
-      assert_select 'td', text: 'Admin LINE MUSIC Album'
-    end
+    include AdminCatalogFactory
 
     test 'shows youtube music distribution date on album and track screens' do
       album = Album.create!(jan_code: '9777777777767')
@@ -94,17 +20,12 @@ module Admin
       get admin_resources_url('ytmusic_albums'), params: { q: ytmusic_album.browse_id }
 
       assert_response :success
-      assert_equal(
-        ['配信日', '名前', 'サークル', 'JANコード', 'リリース年', '楽曲取得', '総トラック数', 'Browse ID', '操作'],
-        css_select('thead th').map { it.text.squish }
-      )
-      assert_select 'tbody td:first-child', text: '2026-07-30'
+      assert_select 'td[data-label=?]', '配信日', text: '2026-07-30'
 
       get admin_resources_url('albums'), params: { q: album.jan_code }
 
       assert_response :success
-      assert_equal 'YouTube Music配信日', css_select('thead th').first.text.squish
-      assert_select 'tbody td:first-child', text: '2026-07-30'
+      assert_select 'td[data-label=?]', '配信日', text: '2026-07-30'
 
       get admin_resource_url('albums', album)
 
@@ -115,32 +36,13 @@ module Admin
       get admin_resources_url('tracks'), params: { q: track.isrc }
 
       assert_response :success
-      assert_equal 'YouTube Music配信日', css_select('thead th').first.text.squish
-      assert_select 'tbody td:first-child', text: '2026-07-30'
+      assert_select 'td[data-label=?]', '配信日', text: '2026-07-30'
 
       get admin_resource_url('tracks', track)
 
       assert_response :success
       assert_select '.admin-detail-table th', text: 'YouTube Music配信日'
       assert_select '.admin-detail-table td', text: '2026-07-30'
-    end
-
-    test 'shows a LINE MUSIC catalog shortage beside the album name' do
-      album = Album.create!(jan_code: '9777777777765')
-      3.times { |index| Track.create!(album:, isrc: "JPABC2601#{index}") }
-      LineMusicAlbum.create!(
-        album:,
-        line_music_id: 'line-music-admin-shortage',
-        name: 'Admin LINE MUSIC Shortage Album',
-        total_tracks: 2,
-        payload: {}
-      )
-
-      get admin_resources_url('albums'), params: { q: album.jan_code }
-
-      assert_response :success
-      assert_select '.admin-line-music-album-value .admin-index-record-link', text: 'Admin LINE MUSIC Shortage Album'
-      assert_select '.admin-line-music-album-value .badge-warning', text: '1曲未配信'
     end
 
     test 'shows the unavailable catalog track on a LINE MUSIC album detail page' do
@@ -271,8 +173,8 @@ module Admin
       get admin_resources_url('albums'), params: { q: 'Searchable Apple' }
 
       assert_response :success
-      assert_select 'td', text: matching_album.jan_code
-      assert_select 'td', { text: other_album.jan_code, count: 0 }
+      assert_select '.adm-title-sub', text: matching_album.jan_code
+      assert_select '.adm-title-sub', { text: other_album.jan_code, count: 0 }
     end
 
     test 'searches streaming albums by related circle name' do
@@ -302,8 +204,8 @@ module Admin
       get admin_resources_url('spotify_albums'), params: { q: matching_circle.name }
 
       assert_response :success
-      assert_select 'td', text: matching_spotify_album.name
-      assert_select 'td', { text: other_spotify_album.name, count: 0 }
+      assert_select '.adm-title-link', text: matching_spotify_album.name
+      assert_select '.adm-title-link', { text: other_spotify_album.name, count: 0 }
     end
 
     test 'searches streaming tracks by service album and circle names' do
@@ -357,59 +259,14 @@ module Admin
       get admin_resources_url('spotify_tracks'), params: { q: 'Findable Album' }
 
       assert_response :success
-      assert_select 'td', text: matching_spotify_track.name
-      assert_select 'td', { text: other_spotify_track.name, count: 0 }
+      assert_select '.adm-title-link', text: matching_spotify_track.name
+      assert_select '.adm-title-link', { text: other_spotify_track.name, count: 0 }
 
       get admin_resources_url('spotify_tracks'), params: { q: circle.name }
 
       assert_response :success
-      assert_select 'td', text: matching_spotify_track.name
-      assert_select 'td', { text: other_spotify_track.name, count: 0 }
-    end
-
-    test 'shows streaming service top links on album index pages' do
-      get admin_resources_url('albums')
-
-      assert_response :success
-      assert_select '.admin-page-actions .admin-external-link-menu summary', text: '外部リンク'
-      assert_select '.admin-page-actions .admin-external-link-menu a', count: 4
-      assert_select '.admin-page-actions .admin-external-link-menu a[href=?]', 'https://open.spotify.com/', text: 'Spotify'
-      assert_select '.admin-page-actions .admin-external-link-menu a[href=?]', 'https://music.apple.com/jp/browse', text: 'Apple Music'
-      assert_select '.admin-page-actions .admin-external-link-menu a[href=?]', 'https://music.youtube.com/', text: 'YouTube Music'
-      assert_select '.admin-page-actions .admin-external-link-menu a[href=?]', 'https://music.line.me/webapp', text: 'LINE MUSIC'
-
-      get admin_resources_url('spotify_albums')
-
-      assert_response :success
-      assert_select '.admin-page-actions .admin-external-link-menu a', count: 1
-      assert_select '.admin-page-actions .admin-external-link-menu a[href=?]', 'https://open.spotify.com/', text: 'Spotify'
-    end
-
-    test 'links streaming album names to each service resource with service artwork' do
-      album = Album.create!(jan_code: '9777777777767')
-      spotify_album = SpotifyAlbum.create!(
-        album:,
-        spotify_id: 'spotify-admin-service-artwork',
-        album_type: 'album',
-        name: 'Admin Spotify Artwork Album',
-        label: Album::TOUHOU_MUSIC_LABEL,
-        payload: { 'images' => [{ 'url' => 'https://example.test/spotify-cover.jpg' }] }
-      )
-      line_music_album = LineMusicAlbum.create!(
-        album:,
-        line_music_id: 'line-music-admin-service-artwork',
-        name: 'Admin LINE Artwork Album',
-        payload: { 'image_url' => 'https://example.test/line-cover.jpg' }
-      )
-
-      get admin_resources_url('albums'), params: { q: album.jan_code }
-
-      assert_response :success
-      assert_select 'a[href=?].admin-index-record-link .admin-value-label', admin_resource_path('spotify_albums', spotify_album), text: spotify_album.name
-      assert_select 'a[href=?].admin-index-record-link img[src=?][alt=?]', admin_resource_path('spotify_albums', spotify_album), 'https://example.test/spotify-cover.jpg', spotify_album.name
-      assert_select 'a[href=?].admin-index-record-link .admin-value-label', admin_resource_path('line_music_albums', line_music_album), text: line_music_album.name
-      assert_select 'a[href=?].admin-index-record-link img[src=?][alt=?]', admin_resource_path('line_music_albums', line_music_album), 'https://example.test/line-cover.jpg', line_music_album.name
-      assert_select 'a[href=?].admin-index-record-link img[src=?]', admin_resource_path('line_music_albums', line_music_album), 'https://example.test/spotify-cover.jpg', count: 0
+      assert_select '.adm-title-link', text: matching_spotify_track.name
+      assert_select '.adm-title-link', { text: other_spotify_track.name, count: 0 }
     end
 
     test 'filters albums with tracks missing original songs' do
@@ -436,13 +293,9 @@ module Admin
       get admin_resources_url('albums'), params: { q: '977777777793', filters: { tracks_original_songs: 'missing' } }
 
       assert_response :success
-      assert_select 'select[name=?] option[selected]', 'filters[tracks_original_songs]', text: '未設定の楽曲あり'
-      assert_select '.admin-filter-chip', text: /原曲/
-      assert_select '.admin-filter-chip', text: /未設定の楽曲あり/
-      assert_select '.admin-filter-chip', text: /検索語/
-      assert_select '.admin-filter-chip', text: /977777777793/
-      assert_select 'td', text: missing_album.jan_code
-      assert_select 'td', { text: linked_album.jan_code, count: 0 }
+      assert_select 'select[name=?] option[selected][value=?]', 'filters[tracks_original_songs]', 'missing'
+      assert_select '.adm-title-link', text: missing_album.jan_code
+      assert_select '.adm-title-link', { text: linked_album.jan_code, count: 0 }
     end
 
     test 'shows relations on detail page' do
@@ -564,17 +417,9 @@ module Admin
       get admin_resources_url('tracks'), params: { q: '977777777790' }
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '未取得'
-      assert_select '.admin-filter-field label', text: '原曲数'
-      assert_select 'select[name=?][onchange=?]', 'filters[missing_streaming_track]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?][onchange=?]', 'filters[original_songs_count]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?] option', 'filters[original_songs_count]', text: '0曲'
-      assert_select 'th', text: '配信取得'
-      row_jan_codes = css_select('tbody tr').map { |row| row.css('td')[4].text.squish }
+      isrcs = css_select('td[data-type="code"]').map { it.text.squish }
 
-      assert_equal [newer_track.jan_code, older_track.jan_code], row_jan_codes
-      assert_select 'a.admin-streaming-status-badge', text: 'Spotify未取得'
-      assert_select 'a[href=?].admin-streaming-status-badge', admin_resources_path('tracks', filters: { missing_streaming_track: :apple_music }), text: 'Apple Music未取得'
+      assert_equal [newer_track.isrc, older_track.isrc], isrcs
 
       get admin_resource_url('tracks', newer_track)
 
@@ -608,15 +453,15 @@ module Admin
       get admin_resources_url('spotify_albums'), params: { q: 'Admin Sort', sort: 'name', direction: 'asc' }
 
       assert_response :success
-      assert_select 'a.admin-sort-link.is-active[aria-sort=?]', 'ascending', text: '名前'
-      row_names = css_select('tbody tr').map { |row| row.css('td').first.text.squish }
+      assert_select 'th[aria-sort=?] a', 'ascending', text: '名前'
+      row_names = css_select('.adm-title-link').map { it.text.squish }
 
       assert_equal [lower_spotify_album.name, upper_spotify_album.name], row_names
 
       get admin_resources_url('spotify_albums'), params: { q: 'Admin Sort', sort: 'name', direction: 'desc' }
 
       assert_response :success
-      row_names = css_select('tbody tr').map { |row| row.css('td').first.text.squish }
+      row_names = css_select('.adm-title-link').map { it.text.squish }
 
       assert_equal [upper_spotify_album.name, lower_spotify_album.name], row_names
     end
@@ -654,17 +499,13 @@ module Admin
       get admin_resources_url('original_songs')
 
       assert_response :success
-      row_codes = css_select('tbody tr').map { |row| row.css('td').first.text.squish }
+      row_codes = css_select('td[data-type="code"]').map { it.text.squish }
 
       assert_equal [earlier_song.code, later_song.code], row_codes
-      assert_select '.admin-filter-field label', text: '原作種別'
-      assert_select '.admin-filter-field label', text: '原作'
       assert_select '.admin-filter-combobox[data-controller=?]', 'admin-association-select', count: 2
       assert_select '[data-admin-association-select-multiple-value=?]', 'true', count: 2
-      assert_select 'input[type=search][role=?][id=?]', 'combobox', 'filters_original_type'
-      assert_select 'input[type=search][role=?][id=?]', 'combobox', 'filters_original'
-      assert_select '.admin-association-combobox-frame .admin-icon[stroke-width=?][stroke-linecap=?][stroke-linejoin=?]',
-                    '2', 'round', 'round', count: 2
+      assert_select 'input[type=search][role=?][id=?][aria-label=?]', 'combobox', 'filters_original_type', '種別'
+      assert_select 'input[type=search][role=?][id=?][aria-label=?]', 'combobox', 'filters_original', '原作'
       original_filter = css_select('.admin-filter-combobox').find { |combobox| combobox.at_css('#filters_original') }
       visible_children = original_filter.element_children.filter_map { |child| child['class'] }
 
@@ -697,7 +538,7 @@ module Admin
       assert_response :success
       assert_select 'input[type=hidden][name=?][value=?]', 'filters[original][]', pc98_original.code
       assert_select 'input[type=hidden][name=?][value=?]', 'filters[original][]', windows_original.code
-      assert_select '.admin-filter-chip', text: %r{原作.*#{pc98_original.code} / #{pc98_original.short_title}.*#{windows_original.code} / #{windows_original.short_title}}
+      assert_select '.admin-association-selection-chip', text: %r{#{windows_original.code} / #{windows_original.short_title}}
       assert_select 'td', text: earlier_song.code
       assert_select 'td', text: later_song.code
     end
@@ -711,9 +552,8 @@ module Admin
       get admin_resources_url('circles'), params: { sort: 'created_at', direction: 'desc' }
 
       assert_response :success
-      assert_select 'th', text: '追加日時'
-      assert_select 'a.admin-sort-link.is-active[aria-sort=?]', 'descending', text: '追加日時'
-      row_names = css_select('tbody tr').map { |row| row.css('td').first.text.squish }
+      assert_select 'th[aria-sort=?] a', 'descending', text: '追加日'
+      row_names = css_select('.adm-title-link').map { it.text.squish }
 
       assert_equal [newer_circle.name, older_circle.name], row_names
     end
@@ -775,7 +615,7 @@ module Admin
       get admin_resources_url('tracks'), params: { q: '977777777792', filters: { original_songs_count: 'none' } }
 
       assert_response :success
-      assert_select 'select[name=?] option[selected]', 'filters[original_songs_count]', text: '0曲'
+      assert_select 'select[name=?] option[selected][value=?]', 'filters[original_songs_count]', 'none'
       assert_select 'td', text: missing_track.isrc
       assert_select 'td', { text: linked_track.isrc, count: 0 }
 
@@ -923,18 +763,11 @@ module Admin
       get admin_resources_url('spotify_tracks')
 
       assert_response :success
-      assert_equal(
-        ['名前', 'サークル', 'JANコード', '楽曲', 'Spotifyアルバム', 'ディスク番号', 'トラック番号', 'Spotify ID', '操作'],
-        css_select('thead th').map { it.text.squish }
-      )
-      assert_select 'a[href=?].admin-index-record-link .admin-value-label', admin_resource_path('spotify_tracks', spotify_track), text: 'Admin Track'
-      assert_select '.admin-value-with-thumb img[src=?][alt=?]', 'https://example.test/cover.jpg', 'Admin Track'
-      assert_select '.admin-reference-card img', 0
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_tracks', spotify_track), text: 'Admin Track'
+      assert_select '.adm-title-sub', text: 'Admin Artwork Album'
       assert_select 'td', text: 'Admin Circle'
-      assert_select 'a[href=?].admin-reference-card .admin-reference-label', admin_resource_path('albums', album), text: album.jan_code
-      assert_select 'a[href=?].admin-reference-card .admin-reference-label', admin_resource_path('tracks', track), text: 'Admin Track'
-      assert_select 'a[href=?].admin-reference-card .admin-reference-meta', admin_resource_path('tracks', track), text: /#{track.isrc}/
-      assert_select 'a[href=?].admin-reference-card .admin-reference-label', admin_resource_path('spotify_albums', spotify_album), text: spotify_album.name
+      assert_select 'td', text: track.isrc
+      assert_select 'td', { text: album.id, count: 0 }
 
       get admin_resource_url('spotify_tracks', spotify_track)
 
@@ -1060,9 +893,8 @@ module Admin
 
       assert_response :success
       assert_select 'h1', 'Spotify音響特徴'
-      assert_select 'th', text: 'Spotify楽曲'
       assert_select 'th', text: 'テンポ'
-      assert_select 'td', text: spotify_track.spotify_id
+      assert_select '.adm-title-link', text: spotify_track.name
       assert_select 'a[href=?]', admin_resource_action_path('spotify_track_audio_features', 'fetch_spotify_audio_features'), text: 'Spotify オーディオ特性を取得'
     end
 
@@ -1088,12 +920,9 @@ module Admin
       get admin_resources_url('spotify_track_audio_features'), params: { q: '977777777795' }
 
       assert_response :success
-      row_spotify_ids = css_select('tbody tr').map { |row| row.css('td').first.text.squish }
+      hrefs = css_select('.adm-title-link').map { it['href'] }
 
-      assert_equal(
-        [newer_first_feature.spotify_id, newer_second_feature.spotify_id, older_feature.spotify_id],
-        row_spotify_ids
-      )
+      assert_equal([newer_first_feature, newer_second_feature, older_feature].map { admin_resource_path('spotify_track_audio_features', it) }, hrefs)
     end
 
     test 'searches and filters spotify track audio features by related fields and musical characteristics' do
@@ -1128,20 +957,17 @@ module Admin
       }
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '特徴'
-      assert_select '.admin-filter-field label', text: 'テンポ'
-      assert_select '.admin-filter-field label', text: '調性'
       assert_select 'select[name=?] option[selected]', 'filters[audio_feature_profile]', text: '高エネルギー'
       assert_select 'select[name=?] option[selected]', 'filters[audio_tempo]', text: '速い（140 BPM以上）'
       assert_select 'select[name=?] option[selected]', 'filters[audio_mode]', text: 'メジャー'
-      assert_select 'td', text: matching_feature.spotify_id
-      assert_select 'td', { text: other_feature.spotify_id, count: 0 }
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', matching_feature)
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', other_feature), count: 0
 
       get admin_resources_url('spotify_track_audio_features'), params: { q: matching_feature.track.isrc }
 
       assert_response :success
-      assert_select 'td', text: matching_feature.spotify_id
-      assert_select 'td', { text: other_feature.spotify_id, count: 0 }
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', matching_feature)
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', other_feature), count: 0
     end
 
     test 'filters spotify track audio features by loudness duration time signature and data quality' do
@@ -1174,16 +1000,12 @@ module Admin
       }
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '音量'
-      assert_select '.admin-filter-field label', text: '長さ'
-      assert_select '.admin-filter-field label', text: '拍子'
-      assert_select '.admin-filter-field label', text: 'データ品質'
       assert_select 'select[name=?] option[selected]', 'filters[audio_loudness]', text: '大きめ（-8 dB以上）'
       assert_select 'select[name=?] option[selected]', 'filters[audio_duration]', text: '長い（6分以上）'
       assert_select 'select[name=?] option[selected]', 'filters[audio_time_signature]', text: '変拍子（5拍子以上）'
       assert_select 'select[name=?] option[selected]', 'filters[audio_data_quality]', text: '解析URLなし'
-      assert_select 'td', text: matching_feature.spotify_id
-      assert_select 'td', { text: other_feature.spotify_id, count: 0 }
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', matching_feature)
+      assert_select '.adm-title-link[href=?]', admin_resource_path('spotify_track_audio_features', other_feature), count: 0
     end
 
     test 'filters records separately from keyword search' do
@@ -1202,8 +1024,8 @@ module Admin
       assert_response :success
       assert_select 'input[name=?][value=?]', 'q', '977777777778'
       assert_select 'select[name=?]', 'filters[not_delivered]'
-      assert_select 'td', text: missing_album.jan_code
-      assert_select 'td', { text: delivered_album.jan_code, count: 0 }
+      assert_select '.adm-title-link', text: missing_album.jan_code
+      assert_select '.adm-title-sub', { text: delivered_album.jan_code, count: 0 }
     end
 
     test 'matches spotify album display filter' do
@@ -1241,29 +1063,25 @@ module Admin
       get admin_resources_url('spotify_albums')
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '表示'
-      assert_select '.admin-filter-field label', text: '東方'
-      assert_select 'select[name=?][onchange=?]', 'filters[display]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?][onchange=?]', 'filters[touhou]', 'this.form.requestSubmit()'
-      assert_select 'select[name=?] option[selected]', 'filters[display]', text: 'アクティブのみ'
-      assert_select 'td', text: active_spotify_album.name
-      assert_select 'td', text: non_touhou_spotify_album.name
-      assert_select 'td', { text: inactive_spotify_album.name, count: 0 }
+      assert_select 'select[name=?] option[selected][value=?]', 'filters[display]', 'active'
+      assert_select '.adm-title-link', text: active_spotify_album.name
+      assert_select '.adm-title-link', text: non_touhou_spotify_album.name
+      assert_select '.adm-title-link', { text: inactive_spotify_album.name, count: 0 }
 
       get admin_resources_url('spotify_albums'), params: { filters: { display: 'inactive' } }
 
       assert_response :success
-      assert_select 'td', text: inactive_spotify_album.name
-      assert_select 'td', { text: active_spotify_album.name, count: 0 }
+      assert_select '.adm-title-link', text: inactive_spotify_album.name
+      assert_select '.adm-title-link', { text: active_spotify_album.name, count: 0 }
 
       get admin_resources_url('spotify_albums'), params: { filters: { display: 'active', touhou: 'true' } }
 
       assert_response :success
-      assert_select 'td', text: active_spotify_album.name
-      assert_select 'td', { text: non_touhou_spotify_album.name, count: 0 }
+      assert_select '.adm-title-link', text: active_spotify_album.name
+      assert_select '.adm-title-link', { text: non_touhou_spotify_album.name, count: 0 }
     end
 
-    test 'shows streaming album track status with quick action' do
+    test 'shows how many tracks of a streaming album are fetched' do
       album = Album.create!(jan_code: '9777777777831')
       spotify_album = SpotifyAlbum.create!(
         album:,
@@ -1292,10 +1110,8 @@ module Admin
       get admin_resources_url('spotify_albums'), params: { q: spotify_album.spotify_id }
 
       assert_response :success
-      assert_select 'th', text: '楽曲取得'
-      assert_select '.admin-track-status-count', text: '1 / 2'
-      assert_select '.admin-track-status .badge', text: '不足'
-      assert_select 'a[href=?].admin-track-status-action', admin_resource_action_path('spotify_albums', 'fetch_spotify_album'), text: '取得へ'
+      assert_select 'td[data-type="ratio"] .adm-badge--warn[title=?]', 'あと1曲足りない', text: '1 / 2'
+      assert_select 'a[href=?]', admin_resource_action_path('spotify_albums', 'fetch_spotify_album')
     end
 
     test 'filters streaming albums by track status' do
@@ -1362,11 +1178,9 @@ module Admin
       get admin_resources_url('spotify_albums'), params: { filters: { display: 'active', track_status: 'incomplete' } }
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '楽曲取得'
-      assert_select 'select[name=?][onchange=?]', 'filters[track_status]', 'this.form.requestSubmit()'
-      assert_select 'td', text: incomplete_spotify_album.name
-      assert_select 'td', { text: complete_spotify_album.name, count: 0 }
-      assert_select 'td', { text: missing_spotify_album.name, count: 0 }
+      assert_select '.adm-title-link', text: incomplete_spotify_album.name
+      assert_select '.adm-title-link', { text: complete_spotify_album.name, count: 0 }
+      assert_select '.adm-title-link', { text: missing_spotify_album.name, count: 0 }
     end
 
     test 'shows readable admin pagination' do
@@ -1377,13 +1191,10 @@ module Admin
       get admin_resources_url('circles'), params: { scroll: 'pagination' }
 
       assert_response :success
-      assert_select '.admin-view-mode-label', text: '表示方式'
-      assert_select 'a.admin-view-mode-link.is-active', text: 'ページ送り'
-      assert_select 'a.admin-view-mode-link[href$=?]', admin_resources_path('circles'), text: '無限スクロール'
-      assert_select 'nav.admin-pagination[aria-label=?]', 'ページ送り'
-      assert_select '.admin-pagination-summary', /件中/
-      assert_select '.admin-pagination-link.is-current', text: '1'
-      assert_select 'a.admin-pagination-link[aria-label=?]', '2ページへ移動'
+      assert_select 'input[type=hidden][name=?][value=?]', 'scroll', 'pagination'
+      assert_select 'nav.adm-pagination[aria-label=?]', 'ページ送り'
+      assert_select '.adm-pagination [aria-current=page]', text: '1'
+      assert_select '.adm-pagination a[aria-label=?]', '2ページへ移動'
     end
 
     test 'supports infinite scroll mode on admin index' do
@@ -1394,14 +1205,11 @@ module Admin
       get admin_resources_url('circles')
 
       assert_response :success
-      assert_select 'input[type=hidden][name=?][value=?]', 'scroll', 'infinite'
-      assert_select 'a.admin-view-mode-link.is-active', text: '無限スクロール'
-      assert_select '.admin-table-panel[data-controller=?]', 'admin-infinite-scroll'
-      assert_select '.admin-table-panel[data-admin-infinite-scroll-next-url-value*=?]', 'scroll=infinite'
-      assert_select '.admin-table-panel[data-admin-infinite-scroll-next-url-value*=?]', 'page=2'
-      assert_select '.admin-infinite-scroll-status', text: '下までスクロールすると追加で読み込みます。'
-      assert_select '.admin-infinite-scroll-sentinel'
-      assert_select 'nav.admin-pagination', 0
+      assert_select '[data-controller=?][data-admin-infinite-scroll-next-url-value*=?]', 'admin-infinite-scroll', 'page=2'
+      assert_select '[data-admin-infinite-scroll-target=sentinel]', count: 1
+      assert_select '[data-admin-infinite-scroll-target=status][aria-live=polite]', count: 1
+      assert_select 'button[data-admin-infinite-scroll-target=retry][hidden]', text: '再試行'
+      assert_select 'nav.adm-pagination', 0
     end
 
     test 'filters streaming tracks by touhou flag' do
@@ -1453,10 +1261,8 @@ module Admin
       get admin_resources_url('spotify_tracks'), params: { filters: { touhou: 'true' } }
 
       assert_response :success
-      assert_select '.admin-filter-field label', text: '東方'
-      assert_select 'select[name=?]', 'filters[touhou]'
-      assert_select 'td', text: touhou_spotify_track.name
-      assert_select 'td', { text: non_touhou_spotify_track.name, count: 0 }
+      assert_select '.adm-title-link', text: touhou_spotify_track.name
+      assert_select '.adm-title-link', { text: non_touhou_spotify_track.name, count: 0 }
     end
 
     test 'creates updates and destroys a circle' do

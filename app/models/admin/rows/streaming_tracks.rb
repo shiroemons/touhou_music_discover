@@ -9,6 +9,8 @@ module Admin
 
       def isrc(service_track) = isrcs[service_track.track_id]
 
+      def external_url(service_track) = service_track.url
+
       private
 
       def service

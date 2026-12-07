@@ -16,6 +16,8 @@ module Admin
 
       def circle_name(track) = @catalog.circle_name(track.album)
 
+      def distributed_on(track) = @catalog.distributed_on(track.album)
+
       def delivery(track) = @catalog.track_delivery(track.album, track)
 
       def original_song_titles(track)

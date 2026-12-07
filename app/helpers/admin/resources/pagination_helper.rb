@@ -13,26 +13,13 @@ module Admin
       def admin_pagination(pagy)
         return if pagy.pages <= 1
 
-        tag.nav(class: 'admin-pagination', aria: { label: t('admin.pagination.aria_label') }) do
+        tag.nav(class: 'adm-pagination', aria: { label: t('admin.pagination.aria_label') }) do
           safe_join(
             [
-              tag.div(
-                t('admin.pagination.summary', from: pagy.from, to: pagy.to, count: pagy.count),
-                class: 'admin-pagination-summary'
-              ),
-              tag.div(class: 'admin-pagination-controls') do
-                safe_join(
-                  [
-                    admin_pagination_link(1, t('admin.pagination.first'), disabled: pagy.page == 1, icon: :chevron_double_left),
-                    admin_pagination_link(pagy.previous || 1, t('admin.pagination.prev'), disabled: pagy.previous.blank?, icon: :chevron_left),
-                    tag.div(class: 'admin-pagination-pages') do
-                      safe_join(admin_pagination_series(pagy).map { |item| admin_pagination_item(item, pagy.page) })
-                    end,
-                    admin_pagination_link(pagy.next || pagy.pages, t('admin.pagination.next'), disabled: pagy.next.blank?, icon: :chevron_right),
-                    admin_pagination_link(pagy.pages, t('admin.pagination.last'), disabled: pagy.page == pagy.pages, icon: :chevron_double_right)
-                  ]
-                )
-              end
+              tag.span(t('admin.pagination.summary', from: pagy.from, to: pagy.to, count: pagy.count), class: 'adm-pagination-summary'),
+              admin_pagination_step(pagy.previous, t('admin.pagination.prev'), :chevron_left),
+              *admin_pagination_series(pagy).map { |item| admin_pagination_item(item, pagy.page) },
+              admin_pagination_step(pagy.next, t('admin.pagination.next'), :chevron_right)
             ]
           )
         end
@@ -53,31 +40,16 @@ module Admin
       end
 
       def admin_pagination_item(item, current_page)
-        return tag.span('...', class: 'admin-pagination-gap', aria: { hidden: true }) if item == :gap
+        return tag.span('…', class: 'gap', aria: { hidden: true }) if item == :gap
+        return tag.span(item, aria: { current: 'page' }) if item == current_page
 
-        admin_pagination_link(item, item.to_s, current: item == current_page)
+        link_to item, admin_pagination_url(item), aria: { label: t('admin.pagination.go_to', page: item) }
       end
 
-      def admin_pagination_link(page, label, disabled: false, current: false, icon: nil)
-        classes = ['admin-pagination-link']
-        classes << 'is-current' if current
-        classes << 'is-disabled' if disabled
+      def admin_pagination_step(page, label, icon)
+        return if page.blank?
 
-        content = admin_pagination_link_content(label, icon)
-        return tag.span(content, class: classes, aria: { current: current ? 'page' : nil }) if disabled || current
-
-        link_to content, admin_pagination_url(page), class: classes, aria: { label: t('admin.pagination.go_to', page:) }
-      end
-
-      def admin_pagination_link_content(label, icon)
-        return label if icon.blank?
-
-        safe_join(
-          [
-            admin_icon(icon),
-            tag.span(label, class: 'visually-hidden')
-          ]
-        )
+        link_to admin_icon(icon), admin_pagination_url(page), aria: { label: }
       end
 
       def admin_pagination_url(page)

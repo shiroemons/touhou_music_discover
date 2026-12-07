@@ -23,12 +23,12 @@ module Admin
         tag.input(
           type: 'search',
           id: field_id,
-          class: 'input admin-input admin-association-combobox-input',
-          placeholder: t('admin.filters.search_placeholder'),
+          class: 'admin-association-combobox-input',
+          placeholder: filter[:label],
           value: filter[:multiple] ? '' : selected_label,
           autocomplete: 'off',
           role: 'combobox',
-          aria: { autocomplete: 'list', expanded: false, controls: "#{field_id}_listbox" },
+          aria: { label: filter[:label], autocomplete: 'list', expanded: false, controls: "#{field_id}_listbox" },
           data: {
             admin_association_select_target: 'input',
             action: [

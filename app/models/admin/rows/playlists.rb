@@ -5,6 +5,8 @@ module Admin
     class Playlists < Rows
       def sub(playlist) = original_titles[playlist.original_song_code]
 
+      def external_url(playlist) = playlist.spotify_url
+
       private
 
       def original_titles

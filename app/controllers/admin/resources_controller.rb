@@ -7,13 +7,14 @@ module Admin
     before_action :set_record, only: %i[show edit update destroy]
 
     def index
-      scope = @resource_config.apply_to(@resource_config.model_class.all)
-      scope = @resource_config.search(scope, params.fetch(:q, nil).to_s.strip)
+      @list = @resource_config.list
       @filters = @resource_config.filters
       @active_filters = @resource_config.normalize_filters(params.fetch(:filters, {}), filters: @filters)
+      scope = @resource_config.search(@list.scope, params.fetch(:q, nil).to_s.strip)
       scope = @resource_config.filter(scope, @active_filters, filters: @filters)
-      scope = @resource_config.sort(scope, params[:sort], params[:direction])
-      @pagy, @records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      scope = @list.sort(scope, params[:sort], params[:direction])
+      @pagy, records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
+      @rows = @list.rows(records)
     end
 
     def show; end

@@ -155,32 +155,107 @@ ja:
       retry: "再試行"
     accessibility:
       skip_to_main: "本文へ移動"
+    columns:
+      display_name: "名前"
+      name: "名前"
+      title: "名前"
+      circle_name: "サークル"
+      delivery: "配信"
+      delivery_title: "S: Spotify / A: Apple Music / Y: YouTube Music / L: LINE MUSIC"
+      tracks_count: "曲数"
+      missing_original_songs_count: "原曲"
+      distributed_on: "配信日"
+      release_date: "配信日"
+      original_song_titles: "原曲"
+      isrc: "ISRC"
+      albums_count: "アルバム"
+      latest_distributed_on: "最新の配信日"
+      original_type_label: "種別"
+      original_songs_count: "原曲"
+      code: "コード"
+      composer: "作曲"
+      arrangements_count: "アレンジ"
+      streaming_type: "サービス"
+      key: "ID"
+      tempo: "テンポ"
+      energy: "エネルギー"
+      danceability: "踊りやすさ"
+      valence: "明るさ"
+      loudness: "音量"
+      total: "曲数"
+      followers: "フォロワー"
+      synced_at: "同期日"
+      created_at: "追加日"
+      tracks_ratio: "曲数"
+      track_number: "曲番"
+      external_url: "開く"
+    delivery:
+      delivered: "%{service}: 配信あり"
+      short: "%{service}: 曲が足りない"
+      absent: "%{service}: なし"
+    lists:
+      total: "%{formatted} 件"
+      missing_original_songs: "未設定 %{count}曲"
+      assign_original_songs: "この1枚の原曲を付ける"
+      no_original_songs: "未設定"
+      more_songs: "ほか%{count}曲"
+      tracks_shortage: "あと%{count}曲足りない"
+      open_service: "サービスで開く"
+      apply_filters: "絞り込む"
+      clear_filters: "条件をすべて外す"
+      menu:
+        add: "取得と設定"
+        overwrite: "保存済みのデータを上書き"
+        services: "サービスを開く"
+      search:
+        albums: "アルバム名・サークル・JAN"
+        tracks: "曲名・アルバム名・サークル・ISRC"
+        circles: "サークル名"
+        originals: "原作名・コード"
+        original_songs: "曲名・原作名・コード"
+        master_artists: "アーティスト名・ID"
+        spotify_albums: "アルバム名・サークル・JAN"
+        spotify_tracks: "曲名・アルバム名・サークル・ISRC"
+        spotify_track_audio_features: "曲名・アルバム名・ISRC・JAN"
+        apple_music_albums: "アルバム名・サークル・JAN"
+        apple_music_tracks: "曲名・アルバム名・サークル・ISRC"
+        line_music_albums: "アルバム名・サークル・JAN"
+        line_music_tracks: "曲名・アルバム名・サークル・ISRC"
+        ytmusic_albums: "アルバム名・サークル・JAN"
+        ytmusic_tracks: "曲名・アルバム名・サークル・ISRC"
+        spotify_playlists: "プレイリスト名"
     filters:
       heading: "フィルター"
       active: "適用中の条件"
       all: "すべて"
       not_delivered:
-        label: "未配信"
+        label: "配信"
       missing_streaming_track:
-        label: "未取得"
+        label: "配信"
       original_songs_count:
-        label: "原曲数"
+        label: "原曲"
       tracks_original_songs:
         label: "原曲"
       original_type:
-        label: "原作種別"
+        label: "種別"
       original:
         label: "原作"
       remove_selected: "%{label}を解除"
       search_placeholder: "コード・名称で検索"
       circle_status:
         label: "サークル"
+      wave:
+        label: "取り込み回"
+      replacement:
+        label: "差し替え候補"
+      streaming_type:
+        label: "サービス"
       catalog_type:
-        label: "楽曲分類"
+        label: "分類"
       spotify_album_display:
-        label: "表示"
+        label: "版"
       track_status:
-        label: "楽曲取得"
+        label: "曲の取得"
       touhou:
         label: "東方"
       audio_feature_profile:

@@ -9,6 +9,8 @@ module Admin
 
       def circle_name(service_album) = circle_names[service_album.album_id]
 
+      def external_url(service_album) = service_album.url
+
       def tracks_ratio(service_album)
         [fetched_counts.fetch(service_album.id, 0), service_album.total_tracks.to_i]
       end

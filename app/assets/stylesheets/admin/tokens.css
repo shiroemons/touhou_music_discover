@@ -46,11 +46,12 @@
   font: 14px/1.5 var(--adm-font);
   -webkit-text-size-adjust: 100%;
 }
-.adm-body *, .adm-body *::before, .adm-body *::after { box-sizing: border-box; }
-.adm-body a { color: inherit; text-decoration: none; }
-.adm-body h1, .adm-body h2, .adm-body h3, .adm-body p, .adm-body dl, .adm-body dd, .adm-body ul, .adm-body ol { margin: 0; padding: 0; }
-.adm-body ul, .adm-body ol { list-style: none; }
-.adm-body button, .adm-body input, .adm-body select, .adm-body textarea { font: inherit; color: inherit; }
+:where(.adm-body) *, :where(.adm-body) *::before, :where(.adm-body) *::after { box-sizing: border-box; }
+/* 部品のクラスが必ず勝つよう、要素への指定は :where() で詳細度を上げない */
+:where(.adm-body) :where(a) { color: inherit; text-decoration: none; }
+:where(.adm-body) h1, :where(.adm-body) h2, :where(.adm-body) h3, :where(.adm-body) p, :where(.adm-body) dl, :where(.adm-body) dd, :where(.adm-body) ul, :where(.adm-body) ol { margin: 0; padding: 0; }
+:where(.adm-body) ul, :where(.adm-body) ol { list-style: none; }
+:where(.adm-body) button, :where(.adm-body) input, :where(.adm-body) select, :where(.adm-body) textarea { font: inherit; color: inherit; }
 .adm-body :focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
 .adm-body [hidden] { display: none !important; }
 .adm-body ::selection { background: var(--adm-accent-soft); }

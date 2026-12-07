@@ -25,6 +25,8 @@ module Admin
       'line_music_album_id' => :line_music_album_reference,
       'ytmusic_album_id' => :ytmusic_album_reference
     }.freeze
+    # 手で登録するのはマスタだけ。ほかは取り込みで作られるため、一覧に新規作成のボタンを置かない。
+    HAND_MADE_KEYS = %w[circles originals original_songs master_artists].freeze
 
     attr_accessor :key, :model_class_name, :index_attributes, :detail_attributes, :form_attributes,
                   :search_attributes, :search_scope, :filter_definitions, :includes, :hidden_relations,
@@ -52,6 +54,18 @@ module Admin
 
       def find_by_model_class(model_class)
         all.find { |resource| resource.model_class == model_class }
+      end
+
+      # 配信モデルの is_touhou スコープは eager_load を使い、一覧で読み込む列の指定が効かなくなるため使わない。
+      def touhou_scope(scope, value)
+        return scope unless value.in?(%w[true false])
+
+        column_names = scope.klass.column_names
+        if column_names.include?('is_touhou') then scope.where(is_touhou: value)
+        elsif column_names.include?('track_id') then scope.where(track_id: Track.where(is_touhou: value).select(:id))
+        else
+          scope.where(album_id: Album.unscoped.where(is_touhou: value).select(:id))
+        end
       end
 
       def streaming_album_track_status_scope(scope, association_name, value)
@@ -174,16 +188,7 @@ module Admin
               %w[true 東方のみ],
               %w[false 東方以外]
             ],
-            apply: lambda { |scope, value|
-              case value
-              when 'true'
-                scope.is_touhou
-              when 'false'
-                scope.non_touhou
-              else
-                scope
-              end
-            }
+            apply: ->(scope, value) { Admin::Resource.touhou_scope(scope, value) }
           }
         }
         track_status_filter = lambda { |association_name|
@@ -192,8 +197,8 @@ module Admin
             label_key: 'admin.filters.track_status.label',
             include_blank: true,
             options: [
-              %w[missing 楽曲なし],
-              %w[incomplete 不足あり],
+              %w[missing 曲が1つもない],
+              %w[incomplete 曲が足りない],
               %w[complete 取得済み]
             ],
             apply: lambda { |scope, value|
@@ -206,43 +211,88 @@ module Admin
           label_key: 'admin.filters.circle_status.label',
           include_blank: true,
           options: [
-            %w[missing 未設定],
-            %w[present 設定済み]
+            %w[missing サークル未設定],
+            %w[present サークル設定済み]
           ],
           apply: lambda { |scope, value|
             case value
             when 'missing'
               scope.missing_circles
             when 'present'
-              scope.where.associated(:circles).distinct
+              scope.where(id: CirclesAlbum.select(:album_id))
             else
               scope
             end
           }
         }
+        album_delivery_filter = {
+          key: 'not_delivered',
+          label_key: 'admin.filters.not_delivered.label',
+          include_blank: true,
+          options: [
+            %w[any 揃っていない],
+            *Admin::StreamingService.all.map { |service| [service.key.to_s, "#{service.label} にない"] }
+          ],
+          apply: lambda { |scope, value|
+            case value
+            when 'any'
+              complete_albums = Admin::StreamingService.all.reduce(Album.unscoped) do |albums, service|
+                albums.where(id: service.current_albums.select(:album_id))
+              end
+              scope.where.not(id: complete_albums.select(:id))
+            when *Admin::StreamingService.all.map { |service| service.key.to_s }
+              scope.where.not(id: Admin::StreamingService.find!(value).current_albums.select(:album_id))
+            else
+              scope
+            end
+          }
+        }
+        album_wave_filter = {
+          key: 'wave',
+          label_key: 'admin.filters.wave.label',
+          include_blank: true,
+          options: -> { Admin::ImportWaves.new.all.map { |wave| [wave.key, "#{wave.key} の回（#{wave.albums_count}枚）"] } },
+          apply: ->(scope, value) { Admin::ImportWaves.new.filter(scope, value) }
+        }
+        # 選択肢が多すぎて並べられないため、ほかの一覧の件数から開いたときだけ効く。
+        album_circle_reference_filter = {
+          key: 'circle',
+          label_key: 'admin.resources.circles.label',
+          control: :reference,
+          options: [],
+          describe: ->(value) { Circle.find_by(id: value)&.name },
+          apply: ->(scope, value) { scope.where(id: CirclesAlbum.where(circle_id: value).select(:album_id)) }
+        }
+        track_original_song_reference_filter = {
+          key: 'original_song',
+          label_key: 'admin.resources.original_songs.label',
+          control: :reference,
+          options: [],
+          describe: ->(value) { OriginalSong.find_by(code: value)&.title },
+          apply: ->(scope, value) { scope.where(id: TracksOriginalSong.where(original_song_code: value).select(:track_id)) }
+        }
+        line_music_replacement_filter = {
+          key: 'replacement',
+          label_key: 'admin.filters.replacement.label',
+          include_blank: true,
+          options: [%w[available 差し替えられる]],
+          apply: ->(scope, value) { value == 'available' ? scope.merge(LineMusicAlbum.unscoped.with_available_replacement) : scope }
+        }
+        artist_service_filter = {
+          key: 'streaming_type',
+          label_key: 'admin.filters.streaming_type.label',
+          include_blank: true,
+          options: MasterArtist.streaming_types.keys.map { |key| [key, Admin::StreamingService.find!(key).label] },
+          apply: ->(scope, value) { MasterArtist.streaming_types.key?(value) ? scope.where(streaming_type: value) : scope }
+        }
         missing_streaming_track_filter = {
           key: 'missing_streaming_track',
           label_key: 'admin.filters.missing_streaming_track.label',
           include_blank: true,
-          options: [
-            ['spotify', 'Spotify未取得'],
-            ['apple_music', 'Apple Music未取得'],
-            ['line_music', 'LINE MUSIC未取得'],
-            ['ytmusic', 'YouTube Music未取得']
-          ],
+          options: Admin::StreamingService.all.map { |service| [service.key.to_s, "#{service.label} にない"] },
           apply: lambda { |scope, value|
-            case value
-            when 'spotify'
-              scope.missing_spotify_tracks
-            when 'apple_music'
-              scope.missing_apple_music_tracks
-            when 'line_music'
-              scope.missing_line_music_tracks
-            when 'ytmusic'
-              scope.missing_ytmusic_tracks
-            else
-              scope
-            end
+            service = Admin::StreamingService.all.find { |candidate| candidate.key.to_s == value }
+            service ? scope.where.missing(service.track_association) : scope
           }
         }
         original_songs_count_filter = {
@@ -250,9 +300,9 @@ module Admin
           label_key: 'admin.filters.original_songs_count.label',
           include_blank: true,
           options: [
-            %w[none 0曲],
-            %w[present 1曲以上],
-            %w[multiple 2曲以上]
+            %w[none 原曲未設定],
+            %w[present 原曲1曲以上],
+            %w[multiple 原曲2曲以上]
           ],
           apply: lambda { |scope, value|
             Admin::Resource.track_original_songs_count_scope(scope, value)
@@ -271,7 +321,9 @@ module Admin
             end.uniq
             next scope if values.empty?
 
-            scope.joins(:original).where(originals: { original_type: values })
+            next scope.where(original_type: values) if scope.klass == Original
+
+            scope.where(original_code: Original.where(original_type: values).select(:code))
           }
         }
         original_filter = {
@@ -311,7 +363,7 @@ module Admin
             when 'original_or_other'
               scope.original_or_other
             when 'touhou_arrangement'
-              scope.touhou_arrangements
+              scope.where(id: Track.touhou_arrangements.select(:id))
             else
               scope
             end
@@ -518,33 +570,12 @@ module Admin
             form_attributes: %i[jan_code is_touhou title_source_override],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.albums(scope, pattern) },
             filter_definitions: [
-              {
-                key: 'not_delivered',
-                label_key: 'admin.filters.not_delivered.label',
-                include_blank: true,
-                options: [
-                  ['apple_music', 'Apple Music未配信'],
-                  ['spotify', 'Spotify未配信'],
-                  ['line_music', 'LINE MUSIC未配信'],
-                  ['ytmusic', 'YouTube Music未配信']
-                ],
-                apply: lambda { |scope, value|
-                  case value
-                  when 'apple_music'
-                    scope.missing_apple_music_album
-                  when 'spotify'
-                    scope.missing_spotify_album
-                  when 'line_music'
-                    scope.missing_line_music_album
-                  when 'ytmusic'
-                    scope.missing_ytmusic_album
-                  else
-                    scope
-                  end
-                }
-              },
+              album_delivery_filter,
+              album_original_songs_filter,
               album_circle_filter,
-              album_original_songs_filter
+              album_wave_filter,
+              touhou_filter.call,
+              album_circle_reference_filter
             ],
             includes: album_index_includes,
             action_class_names: %w[BulkRetrieval ChangeTouhouFlag SetCircles]
@@ -557,7 +588,13 @@ module Admin
             detail_attributes: %i[id ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count created_at updated_at],
             form_attributes: %i[jan_code isrc is_touhou],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.tracks(scope, pattern) },
-            filter_definitions: [missing_streaming_track_filter, original_songs_count_filter, track_catalog_type_filter],
+            filter_definitions: [
+              original_songs_count_filter,
+              missing_streaming_track_filter,
+              track_catalog_type_filter,
+              touhou_filter.call,
+              track_original_song_reference_filter
+            ],
             includes: track_preview_includes,
             hidden_relations: %i[tracks_original_songs],
             default_order: ->(scope) { scope.order(jan_code: :desc, id: :asc) },
@@ -576,7 +613,8 @@ module Admin
             model_class_name: 'Original',
             index_attributes: %i[code title short_title original_type series_order],
             form_attributes: %i[code title short_title original_type series_order],
-            search_attributes: %i[code title short_title original_type]
+            search_attributes: %i[code title short_title],
+            filter_definitions: [original_type_filter]
           ),
           new(
             key: 'original_songs',
@@ -584,7 +622,14 @@ module Admin
             identifier_attributes: %i[code title],
             index_attributes: %i[code original_code title composer track_number is_duplicate],
             form_attributes: %i[code original_code title composer track_number is_duplicate],
-            search_attributes: %i[code original_code title composer],
+            search_scope: lambda { |scope, pattern|
+              Admin::Resource.associated_search(
+                scope,
+                pattern,
+                associations: %i[original],
+                columns: [%i[original_songs code], %i[original_songs title], %i[original_songs composer], %i[originals title], %i[originals short_title]]
+              )
+            },
             filter_definitions: [original_type_filter, original_filter],
             includes: :original,
             hidden_relations: %i[tracks_original_songs],
@@ -595,7 +640,8 @@ module Admin
             model_class_name: 'MasterArtist',
             index_attributes: %i[name key streaming_type],
             form_attributes: %i[name key streaming_type],
-            search_attributes: %i[name key streaming_type]
+            search_attributes: %i[name key],
+            filter_definitions: [artist_service_filter]
           ),
           new(
             key: 'spotify_albums',
@@ -622,11 +668,11 @@ module Admin
                 label_key: 'admin.filters.spotify_album_display.label',
                 default: 'active',
                 options: [
-                  ['active', 'アクティブのみ'],
-                  ['duplicated_active', '重複あり（アクティブ）'],
-                  ['duplicated_all', '重複あり（全履歴）'],
-                  ['inactive', '非アクティブ'],
-                  ['all', 'すべて']
+                  %w[active 今の版],
+                  %w[duplicated_active 今の版（重複あり）],
+                  %w[duplicated_all 今の版と旧版（重複あり）],
+                  %w[inactive 旧版],
+                  %w[all すべての版]
                 ],
                 apply: lambda { |scope, value|
                   duplicate_album_ids = SpotifyAlbum.unscoped
@@ -790,7 +836,7 @@ module Admin
                 ]
               )
             },
-            filter_definitions: [track_status_filter.call(:line_music_tracks), touhou_filter.call],
+            filter_definitions: [track_status_filter.call(:line_music_tracks), line_music_replacement_filter, touhou_filter.call],
             includes: [
               :line_music_tracks,
               {
@@ -914,6 +960,14 @@ module Admin
       key.singularize
     end
 
+    def list
+      @list ||= ResourceList.for(self)
+    end
+
+    def creatable_from_list?
+      key.in?(HAND_MADE_KEYS)
+    end
+
     def label
       I18n.t("admin.resources.#{key}.label")
     end
@@ -1013,6 +1067,7 @@ module Admin
           control: definition.fetch(:control, :select),
           include_blank: definition.fetch(:include_blank, false),
           multiple:,
+          describe: definition[:describe],
           default:
         }
       end

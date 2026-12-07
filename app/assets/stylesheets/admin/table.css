@@ -25,8 +25,8 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-col-fill { inline-size: auto; }
 
 .adm-table [data-type="number"], .adm-table [data-type="ratio"] { text-align: end; font-variant-numeric: tabular-nums; }
-.adm-table [data-type="code"] { font: 12px var(--adm-mono); color: var(--adm-ink-3); }
-.adm-table [data-type="date"] { font-variant-numeric: tabular-nums; color: var(--adm-ink-2); }
+.adm-table td[data-type="code"] { font: 12px var(--adm-mono); color: var(--adm-ink-3); }
+.adm-table td[data-type="date"] { font-variant-numeric: tabular-nums; color: var(--adm-ink-2); }
 .adm-table [data-type="link"] a { color: var(--adm-accent-text); }
 .adm-table [data-type="link"] a:hover { text-decoration: underline; }
 .adm-end { text-align: end; }
@@ -40,7 +40,7 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 .adm-title-copy { display: grid; min-inline-size: 0; line-height: 1.3; }
 .adm-title-link { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .adm-title-link:hover { color: var(--adm-accent-text); text-decoration: underline; }
-.adm-title-sub { overflow: hidden; text-overflow: ellipsis; color: var(--adm-ink-3); font: 11px var(--adm-mono); }
+.adm-title-sub { overflow: hidden; text-overflow: ellipsis; color: var(--adm-ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 
 .adm-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-block: 12px; font-size: 13px; color: var(--adm-ink-2); }
 .adm-pagination a, .adm-pagination span[aria-current], .adm-pagination .gap {
@@ -48,7 +48,7 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 }
 .adm-pagination a:hover { background: var(--adm-sunken); }
 .adm-pagination [aria-current] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
-.adm-pagination [aria-disabled="true"] { opacity: 0.4; }
+.adm-pagination-summary { margin-inline-end: auto; }
 
 /* 無限スクロールの状態表示（文言は JS が入れる） */
 .adm-loadmore { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: var(--adm-ink-3); font-size: 12px; }
@@ -56,6 +56,16 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 @media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {
   .adm-table [data-hide="sm"] { display: none; }
+  .adm-page-head:has(+ .adm-toolbar) .adm-page-actions { inline-size: auto; margin-inline-start: auto; }
+  /* 絞り込みは折り返さず横に流し、最初の行を画面の上に残す */
+  .adm-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; margin-block-end: 8px; padding: 3px 16px; }
+  .adm-toolbar > * { flex: none; }
+  .adm-toolbar .adm-search { flex: none; inline-size: min(260px, 70vw); }
+  /* 候補を開く絞り込みは、横に流すと候補の一覧が切り取られる */
+  .adm-toolbar:has(.admin-filter-combobox) { flex-wrap: wrap; overflow: visible; }
+  .adm-toolbar:has(.admin-filter-combobox) .adm-search,
+  .adm-toolbar .admin-filter-combobox.admin-filter-combobox,
+  .adm-toolbar .admin-filter-combobox .admin-association-combobox-frame { inline-size: 100%; max-inline-size: none; }
   .adm-table, .adm-table tbody { display: block; border: 0; background: none; }
   .adm-table colgroup, .adm-table thead { display: none; }
   .adm-table tbody tr {
@@ -64,6 +74,7 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
   }
   .adm-table tbody td { display: block; block-size: auto; padding: 0; border: 0; white-space: normal; }
   .adm-row:hover td { background: none; }
+  .adm-table tbody td:empty { display: none; }
   .adm-table td[data-type="title"] { grid-column: 1; }
   .adm-table td[data-type="delivery"] { grid-column: 2; grid-row: 1; align-self: start; }
   .adm-table td[data-type="text"] { grid-column: 1 / -1; color: var(--adm-ink-2); }
@@ -75,3 +86,29 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 
 /* 配信チップ 4 つが列幅に収まるよう、この列だけ左右の余白を詰めて省略しない */
 .adm-table [data-type="delivery"] { padding-inline: 8px; overflow: visible; }
+
+/* 一覧の絞り込み。選んだ値がそのまま見えるので、適用中の札を別に並べない */
+.adm-filter-select {
+  appearance: none; field-sizing: content; max-inline-size: 220px; block-size: 32px; padding: 0 26px 0 10px;
+  border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); background: var(--adm-surface) no-repeat right 9px center / 10px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--adm-ink-3) 50%), linear-gradient(-45deg, transparent 50%, var(--adm-ink-3) 50%);
+  background-position: right 14px center, right 10px center; background-size: 4px 4px;
+  color: var(--adm-ink-2); font-size: 13px; text-overflow: ellipsis; cursor: pointer;
+}
+.adm-filter-select:hover { border-color: var(--adm-ink-3); color: var(--adm-ink); }
+.adm-filter-select[data-active="true"] { border-color: var(--adm-accent); background-color: var(--adm-accent-soft); color: var(--adm-ink); font-weight: 600; }
+.adm-toolbar .admin-filter-combobox { display: flex; flex: none; inline-size: auto; min-inline-size: 0; align-items: center; flex-wrap: wrap; gap: 6px; }
+.adm-toolbar .admin-association-combobox-frame { inline-size: 160px; }
+.adm-toolbar .admin-association-combobox-frame > svg { display: none; }
+.adm-toolbar .admin-association-combobox-input {
+  inline-size: 100%; block-size: 32px; min-block-size: 0; padding: 0 10px; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md);
+  background: var(--adm-surface); box-shadow: none; font-size: 13px;
+}
+.adm-toolbar .admin-association-combobox-input:focus { outline: 2px solid var(--adm-accent); outline-offset: 0; }
+.adm-toolbar .admin-association-listbox { inline-size: max-content; min-inline-size: 100%; max-inline-size: min(360px, 90vw); inset-inline-end: auto; }
+.adm-toolbar .admin-association-selected { margin: 0; }
+.adm-menu-heading { padding: 8px 8px 2px; color: var(--adm-ink-3); font-size: 11px; font-weight: 600; }
+.adm-menu-heading:first-child { padding-block-start: 4px; }
+.adm-menu-list svg { inline-size: 12px; block-size: 12px; }
+.adm-link { color: var(--adm-accent-text); }
+.adm-link:hover { text-decoration: underline; }

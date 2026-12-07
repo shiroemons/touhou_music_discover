@@ -11,7 +11,10 @@ module Admin
         @catalog = AlbumCatalog.new(@records)
       end
 
-      def sub(album) = album.jan_code
+      # どのサービスにも名前がないアルバムは、JAN が名前の代わりに出ている。
+      def sub(album)
+        album.jan_code unless album.display_name == album.jan_code
+      end
 
       def tracks_count(album)
         tracks_counts.fetch(album.jan_code, 0)
