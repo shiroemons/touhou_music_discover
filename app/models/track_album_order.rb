@@ -13,8 +13,8 @@ module TrackAlbumOrder
 
       [
         tracks[:jan_code].desc,
-        Arel.sql("#{position_sql(:disc_number, DISC_NUMBER_MODELS, default: 1)} ASC"),
-        Arel.sql("#{position_sql(:track_number, TRACK_NUMBER_MODELS, default: LAST_POSITION)} ASC"),
+        position(:disc_number, DISC_NUMBER_MODELS, default: 1).asc,
+        position(:track_number, TRACK_NUMBER_MODELS, default: LAST_POSITION).asc,
         tracks[:isrc].asc,
         tracks[:id].asc
       ]
@@ -22,22 +22,17 @@ module TrackAlbumOrder
 
     private
 
-    def position_sql(column, model_names, default:)
-      candidates = [active_spotify_position_sql(column)]
-      candidates.concat(model_names.map { |name| streaming_position_sql(name.constantize, column) })
+    def position(column, model_names, default:)
+      relations = [active_spotify_positions(column), *model_names.map { |name| streaming_positions(name.constantize, column) }]
+      candidates = relations.map { |relation| Arel::Nodes::Grouping.new(relation.arel.ast) }
 
-      "COALESCE(#{candidates.map { |sql| "(#{sql})" }.join(', ')}, #{default})"
+      Arel::Nodes::NamedFunction.new('COALESCE', [*candidates, Arel::Nodes.build_quoted(default)])
     end
 
-    def active_spotify_position_sql(column)
+    def active_spotify_positions(column)
       streaming_positions(SpotifyTrack, column)
         .joins('INNER JOIN spotify_albums ON spotify_albums.id = spotify_tracks.spotify_album_id')
         .where('spotify_albums.active = TRUE')
-        .to_sql
-    end
-
-    def streaming_position_sql(model_class, column)
-      streaming_positions(model_class, column).to_sql
     end
 
     def streaming_positions(model_class, column)
