@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+<head>
+  <title><%= t('root.index.heading') %> - <%= t('root.brand') %></title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <%# 更新の状態を出す画面なので、戻ってきたときに前の表示を使い回さない %>
+  <meta name="turbo-cache-control" content="no-cache">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <%= render 'admin/shared/theme_init' %>
+  <%# 管理画面と同じタグにして、行き来したときに Turbo が画面全体を読み込み直さないようにする %>
+  <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+  <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
+</head>
+
+<body class="adm-body adm-body--root" data-controller="reload-on-restore" data-action="pageshow@window->reload-on-restore#reload">
+  <a class="adm-skip" href="#main-content"><%= t('admin.accessibility.skip_to_main') %></a>
+
+  <header class="adm-top adm-top--root">
+    <%= link_to root_path, class: 'adm-brand' do %>
+      <i aria-hidden="true">T</i><span><%= t('root.brand') %></span>
+    <% end %>
+    <span class="adm-grow"></span>
+    <%# 先読みすると、Basic 認証が有効なときにマウスを乗せただけで認証を求められる %>
+    <%= link_to t('root.admin'), admin_root_path, class: 'adm-btn adm-btn--quiet', data: { turbo_prefetch: false } %>
+    <%= render 'admin/shared/theme_switcher' %>
+  </header>
+
+  <main class="adm-page adm-page--narrow" id="main-content" tabindex="-1">
+    <%= yield %>
+  </main>
+</body>
+</html>

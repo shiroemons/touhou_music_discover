@@ -1,0 +1,39 @@
+<% name = root_target_name(target.type) %>
+<% title_id = "update-confirm-#{target.type}" %>
+<li class="adm-upd">
+  <span class="adm-upd-name"><b><%= name %></b></span>
+  <span class="adm-upd-meta">
+    <span class="adm-upd-record adm-num"><%= root_record_text(target.last_update) if target.last_update %></span>
+    <span class="adm-upd-count adm-num"><%= t('root.index.targets.songs', number: number_with_delimiter(target.songs_count)) %></span>
+  </span>
+  <% unless overview.last_update&.running? %>
+    <% button = target.retry? ? 'retry' : 'update' %>
+    <%= form_with url: spotify_playlists_create_path(update_type: target.type), method: :post, data: { controller: 'admin-action-confirm' } do %>
+      <%# submit にすると、JS が動く前に押したときに、確認なしで上書きが始まる %>
+      <%# Spotify の制限中は待つしかないので、やり直しを主役にしない %>
+      <button type="button"
+              class="<%= class_names('adm-btn', 'adm-btn--primary': target.retry? && overview.rate_limit.nil?) %>"
+              data-action="admin-action-confirm#submit"
+              aria-haspopup="dialog"
+              aria-label="<%= t("root.index.targets.#{button}_label", target: name) %>"><%= t("root.index.targets.#{button}") %></button>
+      <dialog class="adm-modal" aria-labelledby="<%= title_id %>" data-admin-action-confirm-target="modal">
+        <header class="adm-modal-head">
+          <h2 id="<%= title_id %>"><%= t('root.index.confirm.heading', target: name) %></h2>
+          <button type="button" class="adm-icon-btn" data-action="admin-action-confirm#cancel" aria-label="<%= t('admin.actions.confirm_modal.close') %>"><%= admin_icon(:x) %></button>
+        </header>
+        <div class="adm-modal-body">
+          <p><%= t('root.index.confirm.body', name: root_account_name(overview.user), number: number_with_delimiter(target.songs_count)) %></p>
+          <ul class="adm-checklist">
+            <% root_confirm_warnings(overview).each do |warning| %>
+              <li class="is-warning"><%= warning %></li>
+            <% end %>
+          </ul>
+        </div>
+        <footer class="adm-modal-foot">
+          <button type="button" class="adm-btn" data-action="admin-action-confirm#cancel"><%= t('root.index.confirm.cancel') %></button>
+          <button type="button" class="adm-btn adm-btn--primary" data-action="admin-action-confirm#confirm"><%= t('root.index.confirm.submit') %></button>
+        </footer>
+      </dialog>
+    <% end %>
+  <% end %>
+</li>

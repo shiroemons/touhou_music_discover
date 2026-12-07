@@ -22,6 +22,7 @@ import CountdownController from "./countdown_controller"
 import HelloController from "./hello_controller"
 import PlaylistRefreshPollingController from "./playlist_refresh_polling_controller"
 import ProgressPollingController from "./progress_polling_controller"
+import ReloadOnRestoreController from "./reload_on_restore_controller"
 
 application.register("admin-association-select", AdminAssociationSelectController)
 application.register("admin-action-progress", AdminActionProgressController)
@@ -41,3 +42,4 @@ application.register("countdown", CountdownController)
 application.register("hello", HelloController)
 application.register("playlist-refresh-polling", PlaylistRefreshPollingController)
 application.register("progress-polling", ProgressPollingController)
+application.register("reload-on-restore", ReloadOnRestoreController)
