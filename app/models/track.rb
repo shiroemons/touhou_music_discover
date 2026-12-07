@@ -4,8 +4,8 @@ class Track < ApplicationRecord
   ORIGINAL_OR_OTHER_TITLES = %w[オリジナル その他].freeze
 
   has_many :tracks_original_songs, dependent: :destroy
-  # 外した紐づけは行ごと消える。公開データに反映していない変更として見つけられるよう、曲の更新日時に残す。
-  has_many :original_songs, through: :tracks_original_songs, after_remove: ->(track, _original_song) { track.update!(updated_at: Time.current) }
+  # 消すのは紐づけだけで、原曲は残る。既定の delete_all では、紐づけを外した記録（TracksOriginalSong の after_destroy）が残らない。
+  has_many :original_songs, through: :tracks_original_songs, dependent: :destroy
 
   has_many :apple_music_tracks, dependent: :destroy
   has_many :line_music_tracks, dependent: :destroy

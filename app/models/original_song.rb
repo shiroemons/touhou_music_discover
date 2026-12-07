@@ -5,7 +5,7 @@ class OriginalSong < ApplicationRecord
 
   has_many :tracks_original_songs, foreign_key: :original_song_code, inverse_of: :original_song, dependent: :destroy
   # 理由は Track の original_songs と同じ
-  has_many :tracks, through: :tracks_original_songs, after_remove: ->(_original_song, track) { track.update!(updated_at: Time.current) }
+  has_many :tracks, through: :tracks_original_songs, dependent: :destroy
   has_many :apple_music_tracks, through: :tracks
   has_many :spotify_tracks, through: :tracks
 

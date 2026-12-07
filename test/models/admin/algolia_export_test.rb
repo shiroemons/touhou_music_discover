@@ -47,8 +47,13 @@ module Admin
       assert_equal [album.jan_code], AlgoliaExport.new.pending_jans
     end
 
-    test 'waits again when one of the original songs is removed from either side' do
-      removals = [->(track, song) { track.original_songs.delete(song) }, ->(track, song) { song.tracks.delete(track) }]
+    test 'waits again however one of the original songs is removed' do
+      removals = [
+        ->(track, song) { track.original_songs.delete(song) },
+        ->(track, song) { track.original_songs = track.original_songs - [song] },
+        ->(track, song) { song.tracks.delete(track) },
+        ->(_track, song) { song.destroy! }
+      ]
       removals.each.with_index(1) do |remove, index|
         album = register_finished_album("979500000001#{index}", assigned_at: 2.days.ago)
         assign_original_songs(album, assigned_at: 2.days.ago, title: 'Wrong Song')
@@ -56,6 +61,7 @@ module Admin
         remove.call(album.tracks.first, OriginalSong.find_by!(title: 'Wrong Song', code: album.tracks.first.original_songs.pluck(:code)))
 
         assert_equal [album.jan_code], AlgoliaExport.new.pending_jans
+        assert_equal 1, album.tracks.first.reload.original_songs.count
       end
     end
 
