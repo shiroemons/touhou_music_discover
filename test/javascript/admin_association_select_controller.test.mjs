@@ -119,6 +119,7 @@ function buildTypingController({ value, loadedQuery, multiple = false }) {
   controller.selectOption = (option) => { controller.chosen = option.dataset.value }
   controller.inputTarget.value = value
   controller.inputTarget.setAttribute = () => {}
+  controller.inputTarget.select = () => { controller.textSelected = true }
   controller.listboxTarget.hidden = false
   Object.defineProperty(controller, "element", { value: { classList: { add() {}, remove() {} } } })
   return controller
@@ -188,8 +189,10 @@ test("submits the form with Enter only when nothing is left to choose", () => {
 
 test("gives up the search with Escape and goes back to what is selected", (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] })
+  context.after(() => { delete globalThis.document })
   for (const [multiple, settled] of [[false, "Album 0"], [true, ""]]) {
     const controller = buildTypingController({ value: "new", loadedQuery: "old", multiple })
+    globalThis.document = { activeElement: controller.inputTarget }
     controller.loadOptions = () => { controller.searched = true }
     controller.filter()
 
@@ -198,27 +201,93 @@ test("gives up the search with Escape and goes back to what is selected", (conte
 
     assert.equal(controller.inputTarget.value, settled)
     assert.equal(controller.listboxTarget.hidden, true)
+    assert.equal(controller.textSelected, true)
     assert.equal(controller.searched, undefined)
     assert.equal(pressEnter(controller), false)
     assert.equal(controller.chosen, undefined)
   }
 })
 
+test("selects the chosen name so that the next typing replaces it", (context) => {
+  context.after(() => { delete globalThis.document })
+  const choose = ({ focused }) => {
+    const controller = buildTypingController({ value: "new", loadedQuery: "new" })
+    delete controller.selectOption
+    controller.hiddenTarget = {}
+    controller.syncSelectedState = () => {}
+    globalThis.document = { activeElement: focused ? controller.inputTarget : null }
+    pressEnter(controller)
+    return controller
+  }
+
+  const controller = choose({ focused: true })
+  assert.equal(controller.hiddenTarget.value, "album-1")
+  assert.equal(controller.inputTarget.value, "Album 1")
+  assert.equal(controller.textSelected, true)
+  assert.equal(choose({ focused: false }).textSelected, undefined)
+})
+
+test("does not submit the form while reopened candidates are still on the way", async (context) => {
+  let respond
+  context.mock.method(globalThis, "fetch", () => new Promise((resolve) => { respond = resolve }))
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { delete globalThis.window })
+  const controller = buildTypingController({ value: "Album 0", loadedQuery: "old" })
+  controller.activeIndex = -1
+  controller.listboxTarget.hidden = true
+
+  press(controller, "ArrowDown")
+  assert.equal(pressEnter(controller), true)
+  assert.equal(controller.chosen, undefined)
+
+  respond({ ok: false, status: 503 })
+  await new Promise((resolve) => { setImmediate(resolve) })
+  assert.equal(controller.errorShown, true)
+  assert.equal(pressEnter(controller), false)
+})
+
 test("makes the first candidate ready for Enter only when it fits what was typed", (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] })
-  const ready = ({ value, firstValue, multiple }) => {
+  const ready = ({ value, multiple }) => {
     const controller = buildTypingController({ value, loadedQuery: "old", multiple })
-    controller.optionTargets = [{ dataset: { value: firstValue } }]
     controller.loadOptions = (_query, { activateFirst }) => { controller.ready = activateFirst }
     controller.filter()
     context.mock.timers.tick(150)
     return controller.ready
   }
 
-  assert.equal(ready({ value: "new", firstValue: "album-1" }), true)
-  assert.equal(ready({ value: "", firstValue: "album-1" }), false)
-  assert.equal(ready({ value: "", firstValue: "" }), true)
-  assert.equal(ready({ value: "", firstValue: "", multiple: true }), false)
+  assert.equal(ready({ value: "new" }), true)
+  assert.equal(ready({ value: " " }), false)
+  assert.equal(ready({ value: "" }), false)
+  assert.equal(ready({ value: "", multiple: true }), false)
+})
+
+test("says so when no candidate fits, and only then", (context) => {
+  globalThis.document = { createElement: () => ({ setAttribute() {}, remove() { this.removed = true } }) }
+  context.after(() => { delete globalThis.document })
+  const controller = buildController()
+  const children = []
+  delete controller.visibleOptions
+  controller.hasUrlValue = false
+  controller.emptyTextValue = "候補がありません"
+  controller.optionTargets = [{ dataset: { label: "Album 1" }, closest: () => null }]
+  Object.assign(controller.listboxTarget, {
+    append: (child) => children.push(child),
+    querySelector: () => children.find((child) => !child.removed) || null,
+    querySelectorAll: () => []
+  })
+  const messages = () => children.filter((child) => !child.removed).map((child) => child.textContent)
+
+  controller.loadOptions("album", { activateFirst: true })
+  assert.deepEqual(messages(), [])
+
+  controller.loadOptions("no match", { activateFirst: true })
+  controller.loadOptions("no match at all", { activateFirst: true })
+  assert.deepEqual(messages(), ["候補がありません"])
+  assert.equal(controller.activeIndex, -1)
+
+  controller.loadOptions("album", { activateFirst: true })
+  assert.deepEqual(messages(), [])
 })
 
 test("searches again after a failure even when the text goes back to the last loaded one", async (context) => {

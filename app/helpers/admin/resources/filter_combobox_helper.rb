@@ -33,7 +33,8 @@ module Admin
         {
           controller: 'admin-association-select',
           admin_association_select_input_name_value: "filters[#{filter[:attribute]}]#{'[]' if filter[:multiple]}",
-          admin_association_select_remove_label_value: t('admin.search.clear')
+          admin_association_select_remove_label_value: t('admin.search.clear'),
+          admin_association_select_empty_text_value: t('admin.form.association_empty')
         }.merge(
           filter[:multiple] ? { admin_association_select_multiple_value: true } : {}
         )

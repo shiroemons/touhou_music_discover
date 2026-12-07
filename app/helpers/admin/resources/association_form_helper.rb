@@ -16,7 +16,8 @@ module Admin
             controller: 'admin-association-select',
             admin_association_select_url_value: admin_resource_association_options_path(resource_config.key, association.foreign_key),
             admin_association_select_error_text_value: t('admin.form.association_load_error'),
-            admin_association_select_retry_text_value: t('admin.form.association_retry')
+            admin_association_select_retry_text_value: t('admin.form.association_retry'),
+            admin_association_select_empty_text_value: t('admin.form.association_empty')
           }
         ) do
           safe_join(
