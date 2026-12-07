@@ -146,6 +146,21 @@
   .adm-page:not(.adm-page--narrow) { container: page / inline-size; max-inline-size: none; }
   .adm-banner-meta { margin-inline-start: 0; }
 }
+/* 作業台（ホームと 1 枚ずつの原曲付け）のほかは、同じ幅で中央に置く。画面を移っても、見出しと表の位置が変わらない。
+   幅は、列の合計が最も大きい楽曲一覧（1242px）に少し余りが出る 1600px。上のバーの切り替えで、画面いっぱいにもできる。
+   差がわずかな画面では切り替えも出さず、いつも画面いっぱいに使う。 */
+.adm-top .adm-page-width { display: none; }
+@media (min-width: 2000px) {
+  .adm-top .adm-page-width { display: inline-flex; }
+  .adm-top .adm-page-width button { gap: 6px; block-size: 30px; border: 0; cursor: pointer; }
+  .adm-page-width svg { inline-size: 16px; block-size: 16px; }
+  /* 全体検索の画面は上の検索欄を出さないので、その分（260px と間の 12px）を空けて、ほかの画面と同じ位置に置く */
+  .adm-main > .adm-top:not(:has(.adm-top-search)) .adm-page-width { margin-inline-end: 272px; }
+  :root[data-admin-page-width="center"] .adm-main:not(.adm-main--workspace) {
+    > .adm-page { inline-size: 100%; max-inline-size: 1648px; margin-inline: auto; }
+    > .adm-tabbar { padding-inline: calc((100% - 1600px) / 2); }
+  }
+}
 @media (max-width: 759px) {
   .adm-top-search { display: none; }
   .adm-top .adm-top-search-link { display: inline-grid; flex: none; }

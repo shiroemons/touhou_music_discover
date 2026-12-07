@@ -1,4 +1,5 @@
 <% content_for :admin_title, @album.display_name %>
+<% content_for :admin_workspace, 'true' %>
 <% content_for :admin_breadcrumb do %>
   <%= link_to t('admin.original_song_assignments.title'), admin_track_original_song_assignments_path %>
   <span aria-current="page"><%= t('admin.original_song_assignments.album_mode') %></span>

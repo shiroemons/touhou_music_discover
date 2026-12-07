@@ -43,7 +43,7 @@
 <% end %>
 
 <%# 続きの URL には今の見せ方を必ず入れる。別のタブで切り替えると、読み足した分だけ違う見せ方になるため %>
-<div class="<%= class_names('adm-list', 'adm-list--narrow': @list.narrow?) %>"
+<div class="adm-list"
      data-controller="<%= 'admin-infinite-scroll' if admin_infinite_scroll? %>"
      data-admin-infinite-scroll-enabled-value="<%= admin_infinite_scroll? %>"
      data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy, view: (@view if @list.views.many?)) %>">
@@ -55,7 +55,7 @@
     <table class="adm-table" data-resource="<%= @resource_config.key %>">
       <colgroup>
         <% @list.columns.each do |column| %>
-          <col class="adm-col-<%= column.size %>" data-hide="<%= column.hide %>">
+          <col class="adm-col-<%= column.size %>" data-type="<%= column.type %>" data-hide="<%= column.hide %>">
         <% end %>
       </colgroup>
       <thead>

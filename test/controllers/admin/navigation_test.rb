@@ -4,6 +4,8 @@ require 'test_helper'
 
 module Admin
   class NavigationControllerTest < ActionDispatch::IntegrationTest
+    include AdminCatalogFactory
+
     test 'opens from the top page without a permanent redirect' do
       get root_url
 
@@ -19,6 +21,25 @@ module Admin
       assert_select 'nav#admin-navigation a[aria-current=?]', 'page', count: 1
       assert_select 'nav#admin-navigation a[aria-current=?][href=?]', 'page', admin_root_path
       assert_select '.adm-side-foot a[href=?]', spotify_playlist_updates_path, text: 'プレイリスト更新'
+    end
+
+    test 'lets every screen but the two workspaces switch between the centered and the full width' do
+      album = create_catalog_album('9796000000010')
+
+      [admin_resources_url('albums'), admin_resource_url('albums', album), admin_edit_resource_url('albums', album),
+       admin_track_original_song_assignments_url, admin_original_usage_url, admin_search_url].each do |url|
+        get url
+
+        assert_select '.adm-main:not(.adm-main--workspace)', count: 1
+        assert_select '.adm-page-width[role=group][aria-label="本文の幅"] button', count: 2
+      end
+
+      [admin_root_url, admin_track_original_song_assignments_url(album: album.jan_code)].each do |url|
+        get url
+
+        assert_select '.adm-main--workspace', count: 1
+        assert_select '.adm-page-width', count: 0
+      end
     end
 
     test 'marks the album list as current without tabs' do

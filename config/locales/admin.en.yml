@@ -192,6 +192,14 @@ en:
         light: "Light theme"
         dark: "Dark theme"
         system: "Use system setting"
+    page_width:
+      label: "Content width"
+      options:
+        center: "Centered"
+        full: "Full"
+      titles:
+        center: "Center the content at a readable width"
+        full: "Use the full width"
     toast:
       region_label: "Notifications"
       dismiss: "Dismiss notification"

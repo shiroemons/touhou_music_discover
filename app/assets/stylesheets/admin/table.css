@@ -59,8 +59,14 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 /* 余った幅を名前の列だけに渡すと、隣の列が離れて行を目で追えない。全部の列に幅を決めて、同じ割合で広げる。
    境目は、列の合計が最も大きい楽曲一覧（1242px）が収まる幅にする。 */
 @container page (min-width: 1280px) { .adm-list .adm-col-fill { inline-size: 400px; } }
-/* 見出しの右のボタンが表の端から離れないように、表でなく本文ごと止める */
-@media (min-width: 1441px) { .adm-page:has(> .adm-list--narrow) { max-inline-size: 1648px; } }
+/* 列が少ない表では、均等に配ると名前の列が広すぎて、隣の数字が離れる。名前と数字の列は幅を止めて近づけ、余りをほかの列に渡す。
+   最後が数字の列なら、その列だけが右端に離れてしまうので、全部の列に配るままにする。 */
+@container page (min-width: 1280px) {
+  .adm-list .adm-table:is(:not(:has(.adm-col-lg)), :not(:has(col:nth-child(5)))):has(col:last-child:not([data-type="number"])) {
+    .adm-col-fill { inline-size: 480px; }
+    col:not(.adm-col-fill, [data-type="number"]) { inline-size: auto; }
+  }
+}
 @media (max-width: 1439px) { .adm-col-lg { inline-size: 192px; } }
 @media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {

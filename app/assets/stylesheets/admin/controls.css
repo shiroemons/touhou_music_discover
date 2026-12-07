@@ -132,11 +132,11 @@
 
 /* 同じ内容の見せ方を切り替える、リンクの並び */
 .adm-seg { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); }
-.adm-seg a { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
-.adm-seg a + a { border-inline-start: 1px solid var(--adm-line); }
-.adm-seg a:hover { background: var(--adm-sunken); }
-.adm-seg a[aria-current="page"] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
-.adm-seg a:focus-visible { outline-offset: -3px; }
+.adm-seg :is(a, button) { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
+.adm-seg :is(a, button) + :is(a, button) { border-inline-start: 1px solid var(--adm-line); }
+.adm-seg :is(a, button):hover { background: var(--adm-sunken); }
+.adm-seg :is([aria-current="page"], [aria-pressed="true"]) { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
+.adm-seg :is(a, button):focus-visible { outline-offset: -3px; }
 
 /* バッジ・通知・フォーム・ダイアログ */
 .adm-badge--ok { background: var(--adm-ok-soft); color: var(--adm-ok); }

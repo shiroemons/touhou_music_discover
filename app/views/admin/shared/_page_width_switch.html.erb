@@ -1,0 +1,6 @@
+<div class="adm-seg adm-page-width" role="group" aria-label="<%= t('admin.page_width.label') %>" data-controller="admin-page-width">
+  <% { 'center' => :width_center, 'full' => :width_full }.each do |width, icon| %>
+    <button type="button" value="<%= width %>" aria-pressed="false" title="<%= t("admin.page_width.titles.#{width}") %>"
+            data-admin-page-width-target="button" data-action="admin-page-width#set"><%= admin_icon(icon) %><%= t("admin.page_width.options.#{width}") %></button>
+  <% end %>
+</div>

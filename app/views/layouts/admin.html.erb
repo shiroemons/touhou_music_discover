@@ -20,6 +20,7 @@
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%= render 'admin/shared/theme_init' %>
+  <%= render 'admin/shared/page_width_init' %>
   <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
   <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
 </head>
@@ -104,7 +105,9 @@
       </div>
     </aside>
 
-    <div class="adm-main">
+    <%# ホームと 1 枚ずつの原曲付けは、広いほど多く見える作業台なので、いつも画面いっぱいに使う %>
+    <% workspace = content_for?(:admin_workspace) %>
+    <div class="<%= class_names('adm-main', 'adm-main--workspace': workspace) %>">
       <header class="adm-top">
         <button type="button"
                 class="adm-icon-btn adm-menu-btn"
@@ -122,6 +125,8 @@
         </nav>
 
         <span class="adm-grow"></span>
+        <%# 検索欄の左に置き、ない画面でも検索欄の位置が変わらないようにする %>
+        <%= render 'admin/shared/page_width_switch' unless workspace %>
         <% unless controller_name == 'searches' %>
           <%= render 'admin/shared/top_search' %>
         <% end %>

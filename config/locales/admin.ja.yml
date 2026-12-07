@@ -192,6 +192,14 @@ ja:
         light: "明るいテーマ"
         dark: "暗いテーマ"
         system: "システム設定に合わせる"
+    page_width:
+      label: "本文の幅"
+      options:
+        center: "中央"
+        full: "全幅"
+      titles:
+        center: "読みやすい幅で中央に表示"
+        full: "画面いっぱいに表示"
     toast:
       region_label: "通知"
       dismiss: "通知を閉じる"
