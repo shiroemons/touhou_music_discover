@@ -25,7 +25,7 @@ module Admin
 
     test 'every number matches the list it opens' do
       prepare_usage
-      links = [{}, { by: 'songs' }].flat_map do |params|
+      links = [{}, { by: 'songs' }, { by: 'songs', order: 'original' }].flat_map do |params|
         get admin_original_usage_url, params: params
 
         assert_response :success
@@ -64,11 +64,41 @@ module Admin
 
       get admin_original_usage_url, params: { by: 'songs' }
 
-      assert_select '.adm-seg a[aria-current=page]', count: 1, text: '原曲ごと'
+      assert_equal %w[原曲ごと 多い順], selected_switches
       assert_select 'h2', '上位3曲'
-      assert_equal(['Song 1 W-1', 'Song 2 W-1', 'Song 5 P-1'], css_select('.adm-usage-top .adm-usage-name').map { it.text.squish })
+      assert_equal(['Song 1 W-1', 'Song 2 W-1', 'Song 5 P-1'], css_select('.adm-usage-songs .adm-usage-name').map { it.text.squish })
       assert_select 'a[href=?]', admin_resources_path('original_songs', sort: 'arrangements_count', direction: 'desc'), text: 'すべての原曲を一覧で見る'
       assert_select '.adm-usage-unspecified a', count: 1, text: 'オリジナル 1曲'
+    end
+
+    test 'switches to the original order without changing the grouping' do
+      prepare_usage
+      OriginalSong.find('USAGE-2').tracks << Track.where(isrc: %w[9795100000000-2 9795100000000-3 9795100000000-5])
+
+      get admin_original_usage_url
+
+      assert_equal %w[原作ごと 多い順], selected_switches
+      assert_equal(['Song 2', 'Song 1', 'Song 3'], opened_song_names)
+
+      get switch_link('原曲順')
+
+      assert_equal %w[原作ごと 原曲順], selected_switches
+      assert_equal(['Song 1', 'Song 2', 'Song 3'], opened_song_names)
+
+      get switch_link('原曲ごと')
+
+      assert_equal %w[原曲ごと 原曲順], selected_switches
+      assert_equal(['W-1', 'W-2 重複のみ', 'P-1'], css_select('.adm-usage-songs h3').map { it.text.squish })
+      assert_equal(['Song 1', 'Song 2', 'Song 3', 'Song 5'], css_select('.adm-usage-songs .adm-usage-name').map(&:text))
+
+      get switch_link('多い順')
+
+      assert_equal %w[原曲ごと 多い順], selected_switches
+      assert_equal admin_original_usage_path, switch_link('原作ごと')
+
+      get admin_original_usage_url, params: { by: 'unknown', order: { original: '1' } }
+
+      assert_equal %w[原作ごと 多い順], selected_switches
     end
 
     test 'opens even when a work has an unknown type or no songs' do
@@ -97,6 +127,12 @@ module Admin
     end
 
     private
+
+    def selected_switches = css_select('.adm-usage .adm-seg a[aria-current=page]').map(&:text)
+
+    def switch_link(label) = css_select('.adm-usage .adm-seg a').find { it.text == label }['href']
+
+    def opened_song_names = css_select('.adm-usage details').first.css('.adm-usage-detail .adm-usage-name').map(&:text)
 
     def prepare_usage
       tracks = create_catalog_album('9795100000000', tracks: 5).tracks.order(:isrc).to_a

@@ -4,6 +4,24 @@ module Admin
   module OriginalUsagesHelper
     def usage_tracks(list_count) = t('admin.usage.tracks', number: number_with_delimiter(list_count.count))
 
+    # 片方を切り替えても、もう片方の選び方は変えない。初期表示の値は URL に入れない。
+    def usage_switch(name, selected)
+      choices = OriginalUsagesController::CHOICES
+      links = choices.fetch(name).map do |value|
+        query = selected.merge(name => value).reject { |key, chosen| chosen == choices.fetch(key).first }
+        link_to t("admin.usage.#{name}.#{value}"), admin_original_usage_path(query), aria: { current: ('page' if selected[name] == value) }
+      end
+
+      tag.nav(safe_join(links), class: 'adm-seg', aria: { label: t("admin.usage.#{name}.heading") })
+    end
+
+    # 上位だけを原曲順に並べても、抜けた曲があって順番に見られない。原曲順では全部の原曲を出す。
+    def usage_chart(selected)
+      return 'works' if selected[:by] == :works
+
+      selected[:order] == :original ? 'all_songs' : 'top_songs'
+    end
+
     # 行き先の一覧の件数と必ず一致する数字。一致をテストで確かめられるように、数を属性にも持たせる。
     def usage_count_link(list_count, **, &)
       link_to(list_count.href, data: { usage_count: list_count.count }, **, &)

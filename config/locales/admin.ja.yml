@@ -155,6 +155,10 @@ ja:
       tracks: "%{number}曲"
       note: "曲数は重複なし。複数の原曲がある曲は、それぞれで数えます。"
       empty: "原曲の付いた楽曲はまだありません。"
+      order:
+        heading: "並べ替え"
+        ranked: "多い順"
+        original: "原曲順"
       by:
         heading: "まとめ方"
         works: "原作ごと"

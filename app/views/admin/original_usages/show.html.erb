@@ -5,12 +5,7 @@
 <div class="adm-usage" data-turbo-prefetch="false">
   <div class="adm-page-head">
     <h1><%= t('admin.usage.title') %></h1>
-    <div class="adm-page-actions">
-      <nav class="adm-seg adm-usage-by" aria-label="<%= t('admin.usage.by.heading') %>">
-        <%= link_to t('admin.usage.by.works'), admin_original_usage_path, aria: { current: ('page' if @by == :works) } %>
-        <%= link_to t('admin.usage.by.songs'), admin_original_usage_path(by: 'songs'), aria: { current: ('page' if @by == :songs) } %>
-      </nav>
-    </div>
+    <div class="adm-page-actions"><%= usage_switch(:by, @selected) %></div>
   </div>
 
   <ul class="adm-usage-totals">
@@ -27,8 +22,14 @@
   <% if @usage.empty? %>
     <p class="adm-panel adm-empty"><%= t('admin.usage.empty') %></p>
   <% else %>
-    <p class="adm-usage-note"><%= t('admin.usage.note') %></p>
-    <%= render @by == :songs ? 'songs' : 'works', usage: @usage %>
+    <div class="adm-usage-guide">
+      <div>
+        <p class="adm-usage-note"><%= t('admin.usage.note') %></p>
+        <%= render 'legend' if @selected[:by] == :works %>
+      </div>
+      <%= usage_switch(:order, @selected) %>
+    </div>
+    <%= render usage_chart(@selected), usage: @usage %>
   <% end %>
 
   <% if @usage.unspecified_songs.any? %>

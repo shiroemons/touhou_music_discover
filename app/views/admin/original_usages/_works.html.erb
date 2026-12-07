@@ -1,11 +1,4 @@
 <%# locals: (usage:) -%>
-<div class="adm-usage-legend" aria-hidden="true">
-  <span><%= t('admin.usage.legend.heading') %></span>
-  <% usage_level_labels.each_with_index do |label, level| %>
-    <span class="adm-num"><i data-level="<%= level %>"></i><%= label %></span>
-  <% end %>
-</div>
-
 <% usage.groups.each do |group| %>
   <section class="adm-usage-group">
     <h2><%= usage_type_label(group.type) %></h2>
@@ -26,7 +19,7 @@
                   <% end %>
                 </p>
                 <ol>
-                  <%= render partial: 'song', collection: work.ranked_songs, locals: { largest: usage.largest_song, with_work: false } %>
+                  <%= render partial: 'song', collection: usage.arrange(work.songs), locals: { largest: usage.largest_song, with_work: false } %>
                 </ol>
               </div>
             </details>

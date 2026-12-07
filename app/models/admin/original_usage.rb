@@ -13,8 +13,6 @@ module Admin
     end
 
     Work = Data.define(:record, :tracks, :songs, :omitted_count) do
-      def ranked_songs = songs.sort_by(&RANK)
-
       def duplicates_only? = songs.empty? && omitted_count.positive?
     end
 
@@ -27,6 +25,13 @@ module Admin
         short_title
       end
     end
+
+    def initialize(order: :ranked)
+      @order = order
+    end
+
+    # 原作はコード順（シリーズ順）、原曲は曲番順に読み込んでいるので、原曲順ではそのまま使う。
+    def arrange(items) = @order == :original ? items : items.sort_by(&RANK)
 
     # 全楽曲を重なりなく 3 つに分ける。
     def totals
@@ -47,7 +52,7 @@ module Admin
     def top_songs = songs.select { it.tracks.any? }.sort_by(&RANK).first(TOP_SONGS_LIMIT)
 
     # 特定の原曲を指さない項目。項目だけを抜くと、原作の曲数が押した先の件数と合わなくなるため、原作ごと分ける。
-    def unspecified_songs = partitioned_works.last.flat_map(&:ranked_songs).select { it.tracks.any? }
+    def unspecified_songs = partitioned_works.last.flat_map(&:songs).select { it.tracks.any? }.sort_by(&RANK)
 
     def largest_work = works.map { it.tracks.count }.max.to_i
 
@@ -62,14 +67,14 @@ module Admin
     def songs = works.flat_map(&:songs)
 
     def partitioned_works
-      @partitioned_works ||= all_works.sort_by(&RANK).partition do |work|
+      @partitioned_works ||= arrange(all_works).partition do |work|
         work.songs.none? { it.record.title.in?(Track::ORIGINAL_OR_OTHER_TITLES) }
       end
     end
 
     def all_works
       records = OriginalSong.order(:track_number, :code).group_by(&:original_code)
-      Original.all.map { |original| build_work(original, records.fetch(original.code, [])) }
+      Original.order(:code).map { |original| build_work(original, records.fetch(original.code, [])) }
     end
 
     # 重複扱いの原曲も、紐づけがあれば原作の曲数に入る。紐づけがないときだけ省く。

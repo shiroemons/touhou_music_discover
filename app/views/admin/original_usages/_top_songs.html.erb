@@ -1,7 +1,7 @@
 <%# locals: (usage:) -%>
 <section class="adm-usage-group">
   <h2><%= t('admin.usage.top_songs', number: usage.top_songs.size) %></h2>
-  <ol class="adm-panel adm-usage-top">
+  <ol class="adm-panel adm-usage-songs">
     <%= render partial: 'song', collection: usage.top_songs, locals: { largest: usage.largest_song, with_work: true } %>
   </ol>
   <p class="adm-usage-note">

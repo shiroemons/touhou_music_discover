@@ -36,6 +36,21 @@ module Admin
       assert_equal([%w[W-3 W-1 W-2], %w[P-1], %w[U-1]], groups.map { |group| group.works.map { it.record.code } })
     end
 
+    test 'keeps works and songs in their original order when asked' do
+      _first, second, = create_songs('W-1', 'W-1-3', 'W-1-1', 'W-1-2')
+      create_songs('W-2', 'W-2-1').first.tracks << create_tracks(3)
+      create_songs('P-1', 'P-1-1', type: 'pc98')
+      second.tracks << create_tracks(1)
+
+      usage = OriginalUsage.new(order: :original)
+      works = usage.groups.map(&:works)
+
+      assert_equal([%w[W-1 W-2], %w[P-1]], works.map { |members| members.map { it.record.code } })
+      # コードと曲番が食い違うときは、曲番を優先する
+      assert_equal(%w[W-1-3 W-1-1 W-1-2], usage.arrange(works.first.first.songs).map { it.record.code })
+      assert_equal(%w[W-2-1 W-1-1], usage.top_songs.map { it.record.code })
+    end
+
     test 'names works by their full title only where the short title is shared' do
       { 'W-1' => ['Series Vol.1', 'Series'], 'W-2' => ['Series Vol.2', 'Series'], 'W-3' => ['Single Work', 'Single'], 'W-4' => ['Untitled Work', ''] }
         .each { |code, (title, short_title)| create_songs(code, "#{code}-1").first.original.update!(title:, short_title:) }
@@ -56,7 +71,7 @@ module Admin
       works = works_by_code
 
       assert_equal(%w[W-1-1 W-1-2], works['W-1'].songs.map { it.record.code })
-      assert_equal(%w[W-1-2 W-1-1], works['W-1'].ranked_songs.map { it.record.code })
+      assert_equal(%w[W-1-2 W-1-1], OriginalUsage.new.arrange(works['W-1'].songs).map { it.record.code })
       assert_equal({ 'W-1' => 1, 'W-2' => 1, 'W-3' => 0 }, works.transform_values(&:omitted_count))
       assert_equal({ 'W-1' => false, 'W-2' => true, 'W-3' => false }, works.transform_values(&:duplicates_only?))
     end

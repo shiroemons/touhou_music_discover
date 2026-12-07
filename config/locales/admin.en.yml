@@ -155,6 +155,10 @@ en:
       tracks: "%{number}"
       note: "Each track is counted once. Tracks with several original songs count toward each of them."
       empty: "No tracks have original songs yet."
+      order:
+        heading: "Sort"
+        ranked: "Most tracks"
+        original: "Original order"
       by:
         heading: "Group by"
         works: "By work"
