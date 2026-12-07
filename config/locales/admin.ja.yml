@@ -456,6 +456,8 @@ ja:
       edit: "編集"
       save: "保存"
       cancel: "キャンセル"
+      original_song:
+        duplicate: "重複"
       destroy: "削除"
       run: "実行"
       new_record: "新規作成"

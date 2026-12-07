@@ -73,7 +73,7 @@ module Admin
     private
 
     def assignment_scope
-      order_assignment_scope(filtered_assignment_scope)
+      filtered_assignment_scope.in_album_order
     end
 
     def filtered_assignment_scope
@@ -107,65 +107,6 @@ module Admin
       else
         scope
       end
-    end
-
-    def order_assignment_scope(scope)
-      scope.reorder(
-        Arel.sql("#{Track.quoted_table_name}.#{Track.connection.quote_column_name(:jan_code)} DESC"),
-        Arel.sql("#{assignment_disc_number_sql} ASC"),
-        Arel.sql("#{assignment_track_number_sql} ASC"),
-        Arel.sql("#{Track.quoted_table_name}.#{Track.connection.quote_column_name(:isrc)} ASC")
-      )
-    end
-
-    def assignment_disc_number_sql
-      <<~SQL.squish
-        COALESCE(
-          (#{active_spotify_track_position_sql(:disc_number)}),
-          (#{streaming_track_position_sql(AppleMusicTrack, :disc_number)}),
-          (#{streaming_track_position_sql(LineMusicTrack, :disc_number)}),
-          (#{streaming_track_position_sql(SpotifyTrack, :disc_number)}),
-          1
-        )
-      SQL
-    end
-
-    def assignment_track_number_sql
-      <<~SQL.squish
-        COALESCE(
-          (#{active_spotify_track_position_sql(:track_number)}),
-          (#{streaming_track_position_sql(AppleMusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(LineMusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(YtmusicTrack, :track_number)}),
-          (#{streaming_track_position_sql(SpotifyTrack, :track_number)}),
-          2147483647
-        )
-      SQL
-    end
-
-    def active_spotify_track_position_sql(column)
-      spotify_tracks_table = SpotifyTrack.quoted_table_name
-      spotify_albums_table = SpotifyAlbum.quoted_table_name
-      <<~SQL.squish
-        SELECT MIN(#{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(column)})
-        FROM #{spotify_tracks_table}
-        INNER JOIN #{spotify_albums_table}
-          ON #{spotify_albums_table}.#{SpotifyAlbum.connection.quote_column_name(:id)}
-           = #{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(:spotify_album_id)}
-        WHERE #{spotify_tracks_table}.#{SpotifyTrack.connection.quote_column_name(:track_id)}
-          = #{Track.quoted_table_name}.#{Track.connection.quote_column_name(:id)}
-          AND #{spotify_albums_table}.#{SpotifyAlbum.connection.quote_column_name(:active)} = TRUE
-      SQL
-    end
-
-    def streaming_track_position_sql(model_class, column)
-      table = model_class.quoted_table_name
-      <<~SQL.squish
-        SELECT MIN(#{table}.#{model_class.connection.quote_column_name(column)})
-        FROM #{table}
-        WHERE #{table}.#{model_class.connection.quote_column_name(:track_id)}
-          = #{Track.quoted_table_name}.#{Track.connection.quote_column_name(:id)}
-      SQL
     end
 
     def normalized_status

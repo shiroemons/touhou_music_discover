@@ -41,6 +41,12 @@ class Album < ApplicationRecord
     where(jan_code: Track.missing_original_songs.select(:jan_code))
   }
 
+  # 一覧で display_name を1枚ずつ解決すると問い合わせが枚数に比例するため、まとめて解決しておく。
+  def self.preload_display_titles(albums)
+    resolutions = AlbumTitleResolver.for_many(albums)
+    albums.each { |album| album.cache_display_title_resolution(resolutions.fetch(album.id)) }
+  end
+
   def circle_name
     circles&.map(&:name)&.join(' / ')
   end
@@ -53,8 +59,11 @@ class Album < ApplicationRecord
     cache_key = [title_source_override, updated_at&.to_f]
     return @display_title_resolution_cache.last if @display_title_resolution_cache&.first == cache_key
 
-    resolution = AlbumTitleResolver.for(self)
-    @display_title_resolution_cache = [cache_key, resolution]
+    cache_display_title_resolution(AlbumTitleResolver.for(self))
+  end
+
+  def cache_display_title_resolution(resolution)
+    @display_title_resolution_cache = [[title_source_override, updated_at&.to_f], resolution]
     resolution
   end
 

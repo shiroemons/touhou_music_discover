@@ -25,6 +25,7 @@ class Track < ApplicationRecord
   scope :non_touhou, -> { where(is_touhou: false) }
   scope :jan, ->(jan) { where(jan_code: jan) }
   scope :isrc, ->(isrc) { find_by(isrc:) }
+  scope :in_album_order, -> { reorder(*TrackAlbumOrder.orderings) }
 
   delegate :circle_name, :ytmusic_album_distributed_on, to: :album
 

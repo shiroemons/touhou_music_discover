@@ -393,6 +393,8 @@ en:
         title: "Run this action?"
         close: "Close"
       index: "Index"
+      original_song:
+        duplicate: "Duplicate"
       show: "Show"
       edit: "Edit"
       save: "Save"
