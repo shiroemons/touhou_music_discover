@@ -177,6 +177,32 @@ module Admin
       assert_select '[aria-label=急がない確認]', count: 0
     end
 
+    test 'shows when the next release is expected' do
+      release_dates = (0..4).map { Date.new(2026, 1, 1) + (it * 90) }
+      release_dates.each_with_index { |date, index| register_release(date, "97990001#{index}") }
+
+      { 10 => '予測 · あと80日', 90 => '予測 · そろそろの時期', 91 => '予測より遅れています' }.each do |days, timing|
+        travel_to(release_dates.last.in_time_zone('Asia/Tokyo') + days.days + 12.hours) { get admin_root_url }
+
+        assert_select 'details[data-step=take_in] .adm-step-st', %r{次の予測 3/27 ごろ}
+        assert_select '.adm-wave [data-forecast=?]', '2027-03-27' do
+          assert_select 'text', text: '3/27 ごろ'
+          assert_select 'text', text: timing
+        end
+        assert_select 'details[data-step=take_in] p', %r{早ければ 3/27、遅ければ 3/27}
+      end
+    end
+
+    test 'does not guess the next release from a few of them' do
+      register_finished_album('9799000000010')
+
+      get admin_root_url
+
+      assert_response :success
+      assert_select '[data-forecast]', count: 0
+      assert_select 'details[data-step=take_in] .adm-step-st', text: /予測/, count: 0
+    end
+
     test 'links the top bar to the running action on every page' do
       run = start_action_run('albums', 'bulk_retrieval')
 

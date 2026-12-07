@@ -26,8 +26,15 @@ module Admin
     end
 
     # 古い回から順に返す。
-    def waves(limit: 12)
+    def waves(limit: 10)
       import_waves.recent(limit).reverse
+    end
+
+    # 次の追加配信の見込み。実績が足りないときは nil。
+    def release_forecast
+      return @release_forecast if defined?(@release_forecast)
+
+      @release_forecast = ReleaseForecast.new.forecast
     end
 
     def latest_wave = import_waves.latest

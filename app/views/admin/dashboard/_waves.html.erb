@@ -56,6 +56,19 @@
           <text class="adm-axis-text" x="<%= idle_center %>" y="<%= idle_y - 12 %>"><%= t('admin.home.waves.idle') %></text>
           <text class="adm-bar-date" x="<%= idle_center %>" y="<%= Admin::WaveChart::BASELINE + 17 %>"><%= t('admin.home.waves.today', date: home_date(Time.zone.today)) %></text>
         <% end %>
+        <% if forecast %>
+          <% forecast_center = chart.forecast_x + (Admin::WaveChart::FORECAST_WIDTH / 2) %>
+          <g data-forecast="<%= forecast.expected_on.iso8601 %>">
+            <title><%= home_forecast_reason(forecast) %></title>
+            <rect class="adm-forecast" x="<%= chart.forecast_x + 2 %>" y="<%= Admin::WaveChart::TOP %>" width="<%= Admin::WaveChart::FORECAST_WIDTH - 4 %>" height="<%= Admin::WaveChart::BASELINE - Admin::WaveChart::TOP %>" rx="6"></rect>
+            <text class="adm-axis-text" x="<%= forecast_center %>" y="104"><%= t('admin.home.forecast.heading') %></text>
+            <text class="adm-forecast-date" x="<%= forecast_center %>" y="128"><%= t('admin.home.forecast.around', date: home_date(forecast.expected_on)) %></text>
+            <text class="adm-axis-text" x="<%= forecast_center %>" y="148"><%= home_forecast_timing(forecast) %></text>
+            <text class="adm-bar-date" x="<%= forecast_center %>" y="<%= Admin::WaveChart::BASELINE + 17 %>">
+              <%= t('admin.home.forecast.range', from: home_date(forecast.earliest_on), to: home_date(forecast.latest_on)) %>
+            </text>
+          </g>
+        <% end %>
       </svg>
     </div>
     <p class="adm-legend">

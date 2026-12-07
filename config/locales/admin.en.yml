@@ -29,6 +29,7 @@ en:
         title: "Import"
         none: "Nothing imported yet"
         last_import: "Last import %{date} (%{ago})"
+        next_release: "next expected around %{date}"
         description: "Finds new albums on the four services and registers them."
         failed: "Stopped at %{time}. Run it again to continue."
         failed_run: "View the stopped run"
@@ -67,6 +68,14 @@ en:
         record_success: "Marked as exported."
         record_failure: "Could not mark as exported. Reload the home page and try again."
         record_unavailable: "Could not mark as exported because Redis is unavailable. Check the services and try again."
+      forecast:
+        heading: "Next release"
+        around: "~%{date}"
+        days_left: "forecast · %{number} days"
+        due: "forecast · any day"
+        overdue: "later than expected"
+        range: "%{from}–%{to}"
+        reason: "The next release is expected around %{date} (%{from} at the earliest, %{to} at the latest), based on the last %{count} intervals."
       waves:
         heading: "Imports"
         description: "Albums in the last %{count} imports"

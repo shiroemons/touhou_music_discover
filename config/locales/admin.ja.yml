@@ -29,6 +29,7 @@ ja:
         title: "取り込む"
         none: "まだ取り込みがありません"
         last_import: "最後の新譜 %{date}（%{ago}）"
+        next_release: "次の予測 %{date} ごろ"
         description: "新しいアルバムを4つのサービスから探して登録します。"
         failed: "%{time} に止まりました。続きからもう一度探します。"
         failed_run: "止まった処理を見る"
@@ -67,6 +68,14 @@ ja:
         record_success: "出力済みにしました。"
         record_failure: "出力済みにできませんでした。ホームを開き直して、もう一度押してください。"
         record_unavailable: "Redis につながらず、出力済みにできませんでした。サービスの状態を確かめてから、もう一度押してください。"
+      forecast:
+        heading: "次の追加配信"
+        around: "%{date} ごろ"
+        days_left: "予測 · あと%{number}日"
+        due: "予測 · そろそろの時期"
+        overdue: "予測より遅れています"
+        range: "%{from}〜%{to}"
+        reason: "次の追加配信は %{date} ごろの予測です（早ければ %{from}、遅ければ %{to}）。直近%{count}回の間隔から計算しています。"
       waves:
         heading: "取り込みの波"
         description: "直近%{count}回の枚数"

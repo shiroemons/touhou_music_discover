@@ -31,6 +31,13 @@ module Admin
       assert_equal 0, WaveChart.new([]).idle_days
     end
 
+    test 'keeps the forecast inside the chart next to the latest wave' do
+      full = chart_for(*Array.new(10) { |index| wave((Date.new(2026, 1, 1) + (index * 30)).iso8601, 1) })
+
+      assert_operator full.forecast_x + WaveChart::FORECAST_WIDTH, :<=, WaveChart::WIDTH
+      assert_equal WaveChart::LEFT + WaveChart::SLOT_WIDTH, chart_for(wave('2026-12-07', 36)).forecast_x
+    end
+
     test 'labels the year only where it changes' do
       chart = chart_for(wave('2025-12-04', 7), wave('2026-01-12', 75), wave('2026-01-20', 5))
 

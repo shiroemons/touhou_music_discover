@@ -46,6 +46,19 @@ module Admin
       [t("admin.active_runs.states.#{run['job_state']}"), progress].compact.join(' · ')
     end
 
+    def home_forecast_timing(forecast)
+      days_left = forecast.days_left(Time.zone.today)
+      return t('admin.home.forecast.days_left', number: home_number(days_left)) if days_left.positive?
+
+      t("admin.home.forecast.#{forecast.phase(Time.zone.today)}")
+    end
+
+    # 見込みの根拠と幅。日付だけでは、決まった予定のように読めるため。
+    def home_forecast_reason(forecast)
+      t('admin.home.forecast.reason', count: forecast.intervals_count, date: home_date(forecast.expected_on),
+                                      from: home_date(forecast.earliest_on), to: home_date(forecast.latest_on))
+    end
+
     def home_unfinished_waves(waves)
       named = waves.first(NAMED_WAVES_LIMIT).map do |wave|
         t('admin.home.waves.wave', date: home_date(wave.starts_on), number: home_number(wave.missing_albums_count))
@@ -65,7 +78,7 @@ module Admin
 
     def home_finished_status(step, overview:, export:)
       case [step.key, step.state]
-      in [:take_in, :done] then home_last_import(overview)
+      in [:take_in, :done] then home_import_status(overview)
       in [:take_in, _] then t('admin.home.take_in.none')
       in [:complete, _] then home_complete_status(step)
       in [:originals, :idle] then t('admin.home.originals.after_import', number: home_number(step.counts[:albums].count))
@@ -75,9 +88,12 @@ module Admin
       end
     end
 
-    def home_last_import(overview)
+    def home_import_status(overview)
       imported_on = overview.latest_wave.ends_at.in_time_zone.to_date
-      t('admin.home.take_in.last_import', date: home_date(imported_on), ago: t('admin.home.days_ago', count: (Time.zone.today - imported_on).to_i))
+      forecast = overview.release_forecast
+      parts = [t('admin.home.take_in.last_import', date: home_date(imported_on), ago: t('admin.home.days_ago', count: (Time.zone.today - imported_on).to_i))]
+      parts << t('admin.home.take_in.next_release', date: home_date(forecast.expected_on)) if forecast
+      safe_join(parts.map { tag.span(it) }, ' · ')
     end
 
     def home_complete_status(step)

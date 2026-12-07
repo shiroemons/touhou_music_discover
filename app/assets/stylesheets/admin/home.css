@@ -19,6 +19,7 @@
 }
 .adm-step[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .adm-step-st { margin-inline-start: auto; color: var(--adm-ink-2); font-size: 13px; font-variant-numeric: tabular-nums; text-align: end; }
+.adm-step-st > span { display: inline-block; }
 .adm-dot {
   display: grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%;
   border: 2px solid var(--adm-line-2); font-size: 12px; font-weight: 700; color: var(--adm-ink-2);
@@ -86,6 +87,8 @@
 .adm-wave-link:focus-visible > .adm-hit { stroke: var(--adm-accent); stroke-width: 2; }
 .adm-quiet { stroke: var(--adm-line-2); stroke-width: 1; stroke-dasharray: 2 4; }
 .adm-gap { stroke: var(--adm-ink-3); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.adm-forecast { fill: var(--adm-canvas); stroke: var(--adm-ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.adm-forecast-date { fill: var(--adm-ink); font: 800 17px var(--adm-font); text-anchor: middle; }
 .adm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; padding: 0 16px 10px; color: var(--adm-ink-2); font-size: 12px; }
 .adm-key { display: inline-block; inline-size: 10px; block-size: 10px; margin-inline-end: 6px; border-radius: 2px; }
 .adm-key--done { background: var(--adm-done); }

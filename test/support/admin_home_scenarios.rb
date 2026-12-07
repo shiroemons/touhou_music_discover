@@ -24,6 +24,13 @@ module AdminHomeScenarios
     album.tracks.reload.each { |track| TracksOriginalSong.create!(track:, original_song:, created_at: assigned_at) }
   end
 
+  # 新譜の回とみなされる枚数を、同じ日に配信する。
+  def register_release(date, jan_prefix)
+    Admin::ReleaseForecast::MIN_ALBUMS.times do |index|
+      create_catalog_album(format('%<prefix>s%<index>05d', prefix: jan_prefix, index:), services: %i[ytmusic]).ytmusic_album.update!(distributed_on: date)
+    end
+  end
+
   def start_action_run(resource_key, action_key, enqueued_at: Time.current)
     SecureRandom.uuid.tap do |run_id|
       travel_to(enqueued_at) do

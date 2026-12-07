@@ -5,7 +5,12 @@
   <p class="adm-step-error"><%= truncate(step.run['result_message'], length: 160) %></p>
   <%= link_to t('admin.home.take_in.failed_run'), step.run['run_path'], class: 'adm-btn' if step.run['run_path'] %>
 <% else %>
-  <p><%= t('admin.home.take_in.description') %></p>
+  <p>
+    <%= t('admin.home.take_in.description') %>
+    <% if overview.release_forecast %>
+      <br><%= home_forecast_reason(overview.release_forecast) %>
+    <% end %>
+  </p>
 <% end %>
 <% actions.each do |action| %>
   <%= render 'admin/dashboard/action', action:, primary: false, export: %>
