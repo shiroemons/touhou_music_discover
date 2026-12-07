@@ -38,7 +38,7 @@ module Admin
 
       # 当てはまる相手がいないキーを入れたときも、Rails は「入力してください」と伝える。
       def admin_error_reason(error, field)
-        unknown_key = field != error.attribute.to_s && error.base[field].present?
+        unknown_key = error.type == :blank && field != error.attribute.to_s && error.base[field].present?
         unknown_key ? t('admin.form.association_not_found') : error.message
       end
 
