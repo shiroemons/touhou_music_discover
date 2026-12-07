@@ -99,7 +99,6 @@
   scroll-margin-block: 150px 240px;
 }
 .adm-body .admin-original-song-search-input:focus-visible { outline: 0; }
-.admin-original-song-search-input::placeholder { color: var(--adm-ink-3); opacity: 1; }
 .admin-original-song-chip {
   display: inline-flex; align-items: center; gap: 2px; min-inline-size: 0; max-inline-size: 100%; min-block-size: 26px; padding: 0 3px 0 10px; border: 0; border-radius: 13px;
   background: var(--adm-accent-soft); color: var(--adm-accent-text); font-size: 13px; font-weight: 600; line-height: 1.4;
@@ -201,8 +200,6 @@
 }
 
 @media (max-width: 759px) {
-  /* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大する */
-  .admin-original-song-search-input, .admin-original-song-missing-input { font-size: 16px; }
   .admin-original-song-paste-hint { display: none; }
 
   .adm-asg-toolbar { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }

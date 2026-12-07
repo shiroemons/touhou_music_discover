@@ -54,6 +54,7 @@
 :where(.adm-body) button, :where(.adm-body) input, :where(.adm-body) select, :where(.adm-body) textarea { font: inherit; color: inherit; }
 .adm-body :focus-visible { outline: 2px solid var(--adm-accent); outline-offset: 2px; }
 .adm-body [hidden] { display: none !important; }
+.adm-body ::placeholder { color: var(--adm-ink-3); opacity: 1; }
 .adm-body ::selection { background: var(--adm-accent-soft); }
 
 /* 数値・ID・補助テキストの共通部品 */
