@@ -152,7 +152,7 @@
 .adm-danger-zone p { margin-block: 4px 12px; font-size: 13px; }
 .adm-danger-zone form { display: inline; }
 
-.adm-modal { inline-size: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg); background: var(--adm-surface); color: var(--adm-ink); box-shadow: var(--adm-shadow-pop); }
+.adm-modal { margin: auto; inline-size: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-lg); background: var(--adm-surface); color: var(--adm-ink); box-shadow: var(--adm-shadow-pop); }
 .adm-modal::backdrop { background: rgb(0 0 0 / 0.5); }
 .adm-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-block-end: 1px solid var(--adm-line); }
 .adm-modal-head h2 { font-size: 15px; }

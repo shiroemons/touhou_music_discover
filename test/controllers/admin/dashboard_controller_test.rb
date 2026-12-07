@@ -187,6 +187,15 @@ module Admin
       assert_select '.adm-top-status-slot .adm-menu-list a', count: 2
     end
 
+    test 'leaves the run being watched out of the top bar' do
+      run = start_action_run('albums', 'bulk_retrieval')
+
+      while_running(run) { get admin_resource_action_run_url('albums', 'bulk_retrieval', run) }
+
+      assert_response :success
+      assert_select '.adm-top-status-slot', count: 0
+    end
+
     test 'hides the top bar status while nothing runs' do
       get admin_root_url
 

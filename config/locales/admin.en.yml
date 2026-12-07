@@ -582,7 +582,7 @@ en:
       primary: "Primary actions"
       default_description: "Run this admin action in the background."
       completed: "Completed."
-      confirmation: "This action may update data or call external APIs. Review the details before running it."
+      confirmation: "Review the details before running it."
       no_targets: "There are no targets to process."
       preview_required: "Submit the input to review the external API matching result before running the update."
       preview_button: "Review match"

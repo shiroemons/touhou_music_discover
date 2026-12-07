@@ -144,7 +144,8 @@
         <% unless controller_name == 'searches' %>
           <%= render 'admin/shared/top_search' %>
         <% end %>
-        <% active_runs = Admin::ActionRunMonitor.new.active %>
+        <%# 進捗の画面では、その実行だけが自動で更新される。ここにも出すと、終わっても「実行中」のまま残る %>
+        <% active_runs = Admin::ActionRunMonitor.new.active.reject { |run| run['id'] == @action_run&.fetch('id') } %>
         <% if active_runs.any? %>
           <div class="adm-top-status-slot"><%= render 'admin/shared/active_runs', runs: active_runs %></div>
         <% end %>

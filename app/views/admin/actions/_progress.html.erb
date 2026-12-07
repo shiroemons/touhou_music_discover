@@ -44,7 +44,7 @@
     </div>
 
     <div class="adm-progress-text admin-action-progress-meta">
-      <% unless queued || progress_not_started %>
+      <% if total.positive? %>
         <span class="adm-num"><%= t('admin.actions.progress.count', current:, total:) %></span>
       <% end %>
       <% if active_status && action_run['message'].present? %>

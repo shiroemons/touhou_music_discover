@@ -601,7 +601,7 @@ ja:
       primary: "主要操作"
       default_description: "管理画面のアクションをバックグラウンドで実行します。"
       completed: "完了しました。"
-      confirmation: "このアクションはデータ更新や外部API通信を行う可能性があります。内容を確認してから実行してください。"
+      confirmation: "内容を確認してから実行してください。"
       no_targets: "実行対象がありません。"
       preview_required: "入力内容を送信して、外部APIとの照合結果を確認してください。"
       preview_button: "照合結果を表示"
