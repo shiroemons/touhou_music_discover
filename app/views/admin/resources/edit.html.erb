@@ -15,9 +15,9 @@
 <% deletion_impact = admin_deletion_impact(@record) %>
 <div class="adm-danger-zone">
   <h2><%= t('admin.record.danger_heading') %></h2>
-  <p class="adm-faint"><%= deletion_impact %><%= t('admin.record.danger_description') %></p>
+  <p class="adm-faint"><%= t('admin.record.danger_impact', impact: deletion_impact) if deletion_impact %><%= t('admin.record.danger_description') %></p>
   <%= button_to t('admin.actions.destroy'), admin_resource_path(@resource_config.key, @record),
                 method: :delete,
                 class: 'adm-btn adm-btn--danger',
-                form: { data: { turbo_confirm: t('admin.confirm.destroy_with_target', resource: @resource_config.label, record: admin_record_label(@record), impact: deletion_impact) } } %>
+                form: { data: { turbo_confirm: t('admin.confirm.destroy_with_target', resource: @resource_config.label, record: record_title, impact: deletion_impact) } } %>
 </div>
