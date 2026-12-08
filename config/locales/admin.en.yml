@@ -149,6 +149,8 @@ en:
         original_songs: "Songs"
         originals: "Works"
         original_usage: "Arrangements"
+        circles: "Circles"
+        circle_totals: "Albums and tracks"
         spotify: "Spotify"
         apple_music: "Apple Music"
         ytmusic: "YouTube Music"
@@ -186,6 +188,30 @@ en:
       top_songs: "Top %{number}"
       all_songs: "View all original songs as a list"
       unspecified: "Tracks without a specific original song"
+    circle_totals:
+      title: "Albums and tracks"
+      note: "An album by several circles counts toward each of them. Album bars and track bars each use the largest circle as full length."
+      empty: "No circles have albums yet."
+      circles: "%{number} circles"
+      without_albums: "Circles without albums"
+      unnamed: "(no name)"
+      order:
+        heading: "Sort"
+        albums: "Most albums"
+        tracks: "Most tracks"
+      totals:
+        circles: "Circles"
+        albums: "Albums"
+        tracks: "Tracks"
+        missing_circles: "Albums without a circle"
+      units:
+        circles: "%{number}"
+        albums: "%{number}"
+        tracks: "%{number}"
+        missing_circles: "%{number}"
+      ranges:
+        between: "%{from}–%{to}"
+        over: "%{from}+"
     titles:
       new: "New %{resource}"
       edit: "Edit %{resource}"

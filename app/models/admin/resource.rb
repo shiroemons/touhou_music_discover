@@ -263,6 +263,11 @@ module Admin
           describe: ->(value) { Circle.find_by(id: value)&.name },
           apply: ->(scope, value) { scope.where(id: CirclesAlbum.where(circle_id: value).select(:album_id)) }
         }
+        track_circle_reference_filter = album_circle_reference_filter.merge(
+          apply: lambda { |scope, value|
+            scope.where(jan_code: Album.unscoped.where(id: CirclesAlbum.where(circle_id: value).select(:album_id)).select(:jan_code))
+          }
+        )
         track_original_song_reference_filter = {
           key: 'original_song',
           label_key: 'admin.resources.original_songs.label',
@@ -606,7 +611,8 @@ module Admin
               track_catalog_type_filter,
               touhou_filter.call,
               track_original_song_reference_filter,
-              track_original_reference_filter
+              track_original_reference_filter,
+              track_circle_reference_filter
             ],
             includes: track_preview_includes,
             hidden_relations: %i[tracks_original_songs],

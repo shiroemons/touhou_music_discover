@@ -1,0 +1,56 @@
+<% content_for :admin_title, t('admin.circle_totals.title') %>
+<% content_for :admin_breadcrumb, tag.span(t('admin.circle_totals.title')) %>
+
+<%# リンクが数百並ぶ。触れただけで先読みすると、動かした先の一覧を次々に読み込む %>
+<div class="adm-usage" data-turbo-prefetch="false">
+  <div class="adm-page-head">
+    <h1><%= t('admin.circle_totals.title') %></h1>
+    <div class="adm-page-actions"><%= circle_totals_switch(@order) %></div>
+  </div>
+
+  <ul class="adm-usage-totals">
+    <% @totals.totals.each do |total| %>
+      <li>
+        <%= usage_count_link(total) do %>
+          <span><%= t("admin.circle_totals.totals.#{total.key}") %></span>
+          <b class="adm-num"><%= circle_totals_number(total.key, total.count) %></b>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% if @totals.empty? %>
+    <p class="adm-panel adm-empty"><%= t('admin.circle_totals.empty') %></p>
+  <% else %>
+    <p class="adm-usage-note"><%= t('admin.circle_totals.note') %></p>
+    <% largest = { albums: @totals.largest(:albums), tracks: @totals.largest(:tracks) } %>
+    <% @totals.groups.each do |group| %>
+      <section class="adm-usage-group">
+        <h2><%= circle_totals_heading(group, @order) %> <small><%= t('admin.circle_totals.circles', number: group.entries.size) %></small></h2>
+        <ol class="adm-panel adm-usage-circles">
+          <% group.entries.each do |entry| %>
+            <li class="adm-usage-circle">
+              <span class="adm-usage-rank adm-num"><%= @totals.rank(entry) %></span>
+              <%= link_to circle_totals_name(entry.record), admin_resource_path('circles', entry.record), class: 'adm-usage-name' %>
+              <% [entry.albums, entry.tracks].each do |list_count| %>
+                <%= usage_count_link(list_count, class: class_names('adm-usage-measure', 'is-ranked': list_count.key == @order)) do %>
+                  <%= usage_bar(list_count, largest.fetch(list_count.key)) %>
+                  <span class="adm-usage-count adm-num"><%= circle_totals_number(list_count.key, list_count.count) %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      </section>
+    <% end %>
+  <% end %>
+
+  <% if @totals.without_albums.any? %>
+    <p class="adm-usage-note adm-usage-unspecified">
+      <span><%= t('admin.circle_totals.without_albums') %></span>
+      <% @totals.without_albums.each do |circle| %>
+        <%= link_to circle_totals_name(circle), admin_resource_path('circles', circle), class: 'adm-link' %>
+      <% end %>
+    </p>
+  <% end %>
+</div>
