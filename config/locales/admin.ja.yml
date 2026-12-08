@@ -149,6 +149,8 @@ ja:
         original_songs: "原曲"
         originals: "原作"
         original_usage: "アレンジ数"
+        circles: "サークル"
+        circle_totals: "アルバム数・楽曲数"
         spotify: "Spotify"
         apple_music: "Apple Music"
         ytmusic: "YouTube Music"
@@ -186,6 +188,30 @@ ja:
       top_songs: "上位%{number}曲"
       all_songs: "すべての原曲を一覧で見る"
       unspecified: "特定の原曲がない曲"
+    circle_totals:
+      title: "アルバム数・楽曲数"
+      note: "複数のサークルのアルバムは、それぞれのサークルで数えます。棒の長さは、アルバム・楽曲のそれぞれで、いちばん多いサークルを基準にしています。"
+      empty: "アルバムのあるサークルはまだありません。"
+      circles: "%{number}サークル"
+      without_albums: "アルバムのないサークル"
+      unnamed: "（名前なし）"
+      order:
+        heading: "並べ替え"
+        albums: "アルバムの多い順"
+        tracks: "楽曲の多い順"
+      totals:
+        circles: "サークル"
+        albums: "アルバム"
+        tracks: "楽曲"
+        missing_circles: "サークル未設定"
+      units:
+        circles: "%{number}"
+        albums: "%{number}枚"
+        tracks: "%{number}曲"
+        missing_circles: "%{number}枚"
+      ranges:
+        between: "%{from}〜%{to}"
+        over: "%{from}以上"
     titles:
       new: "%{resource} 新規作成"
       edit: "%{resource} 編集"

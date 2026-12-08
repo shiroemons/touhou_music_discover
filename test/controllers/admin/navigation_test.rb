@@ -27,7 +27,7 @@ module Admin
       album = create_catalog_album('9796000000010')
 
       [admin_resources_url('albums'), admin_resource_url('albums', album), admin_edit_resource_url('albums', album),
-       admin_track_original_song_assignments_url, admin_original_usage_url, admin_search_url].each do |url|
+       admin_track_original_song_assignments_url, admin_original_usage_url, admin_circle_totals_url, admin_search_url].each do |url|
         get url
 
         assert_select '.adm-main:not(.adm-main--workspace)', count: 1

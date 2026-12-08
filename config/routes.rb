@@ -17,6 +17,7 @@ Rails.application.routes.draw do
     get 'track_original_song_assignments/options', to: 'original_song_assignments#options', as: :track_original_song_assignment_options
     get 'track_original_song_assignments/resolve', to: 'original_song_assignments#resolve', as: :resolve_track_original_song_assignments
     get 'original_usage', to: 'original_usages#show', as: :original_usage
+    get 'circle_totals', to: 'circle_totals#show', as: :circle_totals
     post 'algolia_export', to: 'dashboard#record_algolia_export', as: :algolia_export
 
     constraints resource: Admin::Resource.route_constraint do

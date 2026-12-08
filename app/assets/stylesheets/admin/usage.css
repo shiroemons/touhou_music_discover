@@ -1,4 +1,4 @@
-/* アレンジ数。棒の長さを行どうしで比べるので、どの行でも棒の列の幅を同じにする（中身に合わせて伸び縮みさせない）。
+/* アレンジ数と、サークルごとのアルバム数・楽曲数。棒の長さを行どうしで比べるので、どの行でも棒の列の幅を同じにする（中身に合わせて伸び縮みさせない）。
    濃淡の 5 色は、dataviz の検証スクリプトを順序のある配色としてライト/ダークで通したもの。 */
 .adm-usage {
   --adm-level-1: light-dark(#9bb7e3, #344f74);
@@ -90,3 +90,25 @@ a.adm-usage-song:focus-visible { outline-offset: -2px; }
 }
 /* リンクの押せる範囲を外に広げると、すぐ上の行に重なり、閉じるつもりで一覧に移ってしまう。行の高さごと広げる */
 @media (max-width: 759px) { .adm-usage-detail .adm-link { margin-block: 0; padding-block: 8px; } }
+
+/* サークルごとのアルバム数と楽曲数。行の幅がそろっているので、棒の幅もどの行でも同じになる */
+.adm-usage-group h2 small { margin-inline-start: 4px; color: var(--adm-ink-2); font-size: 12px; font-weight: 400; }
+.adm-usage-circles { column-gap: 33px; column-rule: 1px solid var(--adm-line); }
+.adm-usage-circle { display: grid; grid-template-columns: 24px repeat(3, minmax(0, 1fr)); align-items: center; column-gap: 20px; padding-inline: 12px; break-inside: avoid; }
+.adm-usage-circle:hover { background: var(--adm-sunken); }
+.adm-usage-circle:hover .adm-meter { background: var(--adm-line); }
+.adm-usage-circle a { padding-block: 5px; line-height: 18px; }
+.adm-usage-circle a:hover { color: var(--adm-accent-text); text-decoration: underline; }
+.adm-usage-rank { margin-inline-end: -10px; color: var(--adm-ink-3); font-size: 12px; text-align: end; }
+.adm-usage-measure { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
+/* 並べ替えに使っていないほうの数は、控えめにする */
+.adm-usage-measure:not(.is-ranked) .adm-meter i { background: var(--adm-level-2); }
+.adm-usage-measure:not(.is-ranked, :hover) .adm-usage-count { color: var(--adm-ink-2); }
+.adm-usage-measure:not(.is-ranked) .adm-usage-count { font-weight: 400; }
+@container (min-width: 1100px) { .adm-usage-circles { columns: 2; } }
+@container (min-width: 2000px) { .adm-usage-circles { columns: 3; } }
+@container (max-width: 559px) {
+  .adm-usage-circle { grid-template-columns: 24px repeat(2, minmax(0, 1fr)); padding-block: 4px; }
+  .adm-usage-circle .adm-usage-name { grid-column: 2 / -1; }
+  .adm-usage-circle .adm-usage-name + .adm-usage-measure { grid-column: 2; }
+}

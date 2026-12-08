@@ -7,10 +7,11 @@ module Admin
     Item = Data.define(:key, :label_key, :path, :current, :badge)
     Tab = Data.define(:key, :label_key, :path, :current)
 
-    ORIGINAL_TABS = [
-      { key: :original_songs, label_key: 'admin.navigation.tabs.original_songs', resource: 'original_songs' },
-      { key: :originals, label_key: 'admin.navigation.tabs.originals', resource: 'originals' }
-    ].freeze
+    # 一覧のタブの後ろに、同じものをグラフで見るタブを置くセクション。
+    CHART_SECTIONS = {
+      circles: { resources: %w[circles], chart: :circle_totals, controller: 'circle_totals' },
+      originals: { resources: %w[original_songs originals], chart: :original_usage, controller: 'original_usages' }
+    }.freeze
 
     # 配信データの 1 段目はサービス、2 段目はそのサービスのリソース。
     STREAMING_TABS = [
@@ -57,7 +58,6 @@ module Admin
 
     ASSIGNMENT_CONTROLLER = 'original_song_assignments'
     ASSIGNMENT_ACTION_KEYS = %w[auto_assign_original_songs].freeze
-    ORIGINAL_USAGE_CONTROLLER = 'original_usages'
 
     def initialize(controller_name:, resource_key: nil, action_key: nil, original_song_count: 0)
       @controller_name = controller_name.to_s
@@ -72,8 +72,8 @@ module Admin
                      :home
                    elsif @controller_name == ASSIGNMENT_CONTROLLER || assignment_action?
                      :assignments
-                   elsif @controller_name == ORIGINAL_USAGE_CONTROLLER
-                     :originals
+                   elsif chart_section
+                     chart_section
                    elsif @resource_key
                      RESOURCE_SECTIONS.fetch(@resource_key, :streaming)
                    end
@@ -99,13 +99,13 @@ module Admin
     # 画面上部の 1 段目のタブ。タブを持たないセクションでは空。
     def tabs
       case section
-      when :originals
-        usage = @controller_name == ORIGINAL_USAGE_CONTROLLER
-        lists = ORIGINAL_TABS.map do |tab|
-          Tab.new(key: tab[:key], label_key: tab[:label_key], path: resource_path(tab[:resource]),
-                  current: !usage && @resource_key == tab[:resource])
+      when *CHART_SECTIONS.keys
+        resources, chart = CHART_SECTIONS.fetch(section).values_at(:resources, :chart)
+        lists = resources.map do |resource|
+          Tab.new(key: resource.to_sym, label_key: "admin.navigation.tabs.#{resource}", path: resource_path(resource),
+                  current: !chart_section && @resource_key == resource)
         end
-        [*lists, Tab.new(key: :original_usage, label_key: 'admin.navigation.tabs.original_usage', path: routes.admin_original_usage_path, current: usage)]
+        [*lists, Tab.new(key: chart, label_key: "admin.navigation.tabs.#{chart}", path: routes.public_send(:"admin_#{chart}_path"), current: chart_section.present?)]
       when :streaming
         STREAMING_TABS.map do |tab|
           Tab.new(key: tab[:key], label_key: tab[:label_key], path: resource_path(tab[:resources].values.first),
@@ -134,6 +134,9 @@ module Admin
     def item(key, label_key, path, badge: nil)
       Item.new(key:, label_key:, path:, current: section == key, badge:)
     end
+
+    # グラフの画面を開いているときの、そのセクション。
+    def chart_section = CHART_SECTIONS.find { |_section, tabs| tabs[:controller] == @controller_name }&.first
 
     def assignment_action?
       @resource_key == 'tracks' && ASSIGNMENT_ACTION_KEYS.include?(@action_key)

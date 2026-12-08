@@ -37,6 +37,16 @@ module Admin
       assert_empty navigation.sub_tabs
     end
 
+    test 'puts the chart tab after the circle list' do
+      list = build(resource_key: 'circles')
+      chart = build(controller_name: 'circle_totals', resource_key: 'circles')
+
+      assert_equal %i[circles circle_totals], list.tabs.map(&:key)
+      assert_equal [:circles], list.tabs.select(&:current).map(&:key)
+      assert_equal :circles, chart.section
+      assert_equal [:circle_totals], chart.tabs.select(&:current).map(&:key)
+    end
+
     test 'shows service tabs and second level tabs for streaming resources' do
       navigation = build(resource_key: 'spotify_track_audio_features')
 
