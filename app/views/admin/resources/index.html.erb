@@ -55,7 +55,7 @@
     <table class="adm-table" data-resource="<%= @resource_config.key %>">
       <colgroup>
         <% @list.columns.each do |column| %>
-          <col class="adm-col-<%= column.size %>" data-hide="<%= column.hide %>">
+          <col class="adm-col-<%= column.size %>" data-type="<%= column.type %>" data-hide="<%= column.hide %>">
         <% end %>
       </colgroup>
       <thead>

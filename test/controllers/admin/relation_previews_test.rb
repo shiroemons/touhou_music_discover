@@ -15,7 +15,8 @@ module Admin
 
       assert_response :success
       assert_select 'h1', 'Preview Circle'
-      assert_select '.admin-relation-record-label', count: RelationSection::PREVIEW_LIMIT
+      assert_select '.adm-related--covers > li:not(.adm-roomy) .admin-relation-record-label', count: RelationSection::PREVIEW_LIMIT
+      assert_select '.adm-related--covers > li.adm-roomy .admin-relation-record-label', count: 1
       assert_select '.admin-relation-record-label', text: "Preview #{codes.last}"
       assert_select '.admin-relation-record-meta', text: codes.last
 

@@ -100,9 +100,40 @@ module Spotify
       assert_equal 2, overview.playlists_count
     end
 
+    test 'groups the fetched playlists by type and original in the order of the games' do
+      add_playlists('TEST_P1', :pc98, 'PC-98 の 1 作目', 1, %w[靈異伝])
+      add_playlists('TEST_W2', :windows, 'Windows の 2 作目', 2, %w[妖々夢])
+      add_playlists('TEST_W1', :windows, 'Windows の 1 作目', 1, %w[紅魔郷の2曲目 紅魔郷の1曲目])
+      add_playlists('TEST_O1', :other, '更新の対象外', 1, %w[対象外])
+      SpotifyPlaylist.create!(spotify_id: 'PL_OTHERS', name: '紅魔郷の1曲目', spotify_user_id: 'someone-else', original_song_code: 'TEST_W1-1')
+
+      assert_queries_count(1) do
+        grouped = overview.playlists_by_type.transform_values { |originals| originals.transform_values { |playlists| playlists.map(&:name) } }
+
+        assert_equal [
+          ['windows', { 'Windows の 1 作目' => %w[紅魔郷の1曲目 紅魔郷の2曲目], 'Windows の 2 作目' => %w[妖々夢] }],
+          ['pc98', { 'PC-98 の 1 作目' => %w[靈異伝] }]
+        ], grouped.to_a
+      end
+    end
+
+    test 'has no playlists to show without a usable login' do
+      assert_empty PlaylistOverview.new(nil).playlists_by_type
+    end
+
     private
 
     def overview = PlaylistOverview.new(@user.id)
+
+    # 名前は曲順の逆に渡す。登録した順に並ぶだけでは通らないようにするため。
+    def add_playlists(code, original_type, title, series_order, names)
+      original = Original.create!(code:, title:, short_title: title, original_type:, series_order:)
+      names.each_with_index do |name, index|
+        track_number = names.size - index
+        song = OriginalSong.create!(code: "#{code}-#{track_number}", original:, title: name, track_number:, is_duplicate: false)
+        SpotifyPlaylist.create!(spotify_id: "PL-#{song.code}", name:, spotify_user_id: 'playlist-user', original_song: song)
+      end
+    end
 
     # 更新の対象は、重複を除いた 5 種別の原曲だけ。
     def create_original_songs

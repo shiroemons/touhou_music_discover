@@ -1,13 +1,6 @@
 <ul class="adm-next" aria-label="<%= t('admin.home.originals.next_albums') %>">
   <% next_albums.each_with_index do |item, index| %>
-    <li>
-      <%= link_to admin_track_original_song_assignments_path(album: item.jan_code), class: class_names('adm-next-item', 'is-first': index.zero?), title: item.name do %>
-        <%= admin_jacket(item.image_url, size: :lg) %>
-        <strong><%= item.name %></strong>
-        <small><%= item.circle_name %></small>
-        <small class="adm-num"><%= t('admin.home.originals.missing_tracks', number: item.missing_tracks_count) %></small>
-      <% end %>
-    </li>
+    <li><%= render 'admin/dashboard/next_album', item:, first: index.zero? %></li>
   <% end %>
   <% if remaining_count.positive? %>
     <li>

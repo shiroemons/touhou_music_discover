@@ -112,6 +112,14 @@ en:
         missing_circles: "%{number} albums without circles"
         ytmusic_tracks: "%{number} YouTube Music albums missing tracks"
         line_music_replacements: "%{number} replaceable LINE MUSIC albums"
+      remaining:
+        heading: "Albums left to finish"
+        originals: "%{number} without original songs"
+        notes:
+          missing_circles: "No circle"
+          ytmusic_tracks: "YouTube Music tracks missing"
+          line_music_replacements: "LINE MUSIC replaceable"
+          undelivered: "Not on %{services}"
     active_runs:
       count: "Running: %{count}"
       states:
@@ -192,6 +200,14 @@ en:
         light: "Light theme"
         dark: "Dark theme"
         system: "Use system setting"
+    page_width:
+      label: "Content width"
+      options:
+        center: "Centered"
+        full: "Full"
+      titles:
+        center: "Center the content at a readable width"
+        full: "Use the full width"
     toast:
       region_label: "Notifications"
       dismiss: "Dismiss notification"
@@ -431,6 +447,8 @@ en:
       missing_tracks: "%{count} missing"
       skip: "Skip"
       save_and_next: "Save and next"
+      save_all_and_next: "Save %{count} albums and next"
+      next_albums: "Up next"
       all_tracks: "All tracks"
       only_missing: "Missing only"
       album_detail: "Album details"

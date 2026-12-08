@@ -29,7 +29,7 @@
       </div>
       <%= usage_switch(:order, @selected) %>
     </div>
-    <%= render usage_chart(@selected), usage: @usage %>
+    <div class="adm-usage-groups"><%= render usage_chart(@selected), usage: @usage %></div>
   <% end %>
 
   <% if @usage.unspecified_songs.any? %>

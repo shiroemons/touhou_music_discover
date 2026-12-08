@@ -1,0 +1,12 @@
+<%# 描画の後に当てると、開くたびに本文が横へ動く %>
+<script>
+  (() => {
+    let width = null;
+    try {
+      width = localStorage.getItem("touhou-admin-page-width");
+    } catch (_error) {
+      // 読めないときは中央に置く。
+    }
+    document.documentElement.dataset.adminPageWidth = width === "full" ? "full" : "center";
+  })();
+</script>

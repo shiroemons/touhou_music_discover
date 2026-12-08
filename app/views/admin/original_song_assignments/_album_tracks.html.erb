@@ -1,5 +1,5 @@
-<%# locals: (rows:, show_identifiers:, autofocus_track: nil) -%>
-<% if rows.records.empty? %>
+<%# locals: (rows:, show_identifiers:, tracks: rows.records, autofocus_track: nil) -%>
+<% if tracks.empty? %>
   <div class="admin-original-song-album-empty"><%= t('admin.original_song_assignments.album_empty') %></div>
 <% else %>
   <table class="admin-original-song-assignment-table admin-original-song-album-track-table-inner adm-asg-table adm-asg-table--compact">
@@ -23,7 +23,7 @@
     </thead>
     <tbody>
       <%= render partial: 'admin/original_song_assignments/track_row',
-                 collection: rows.records,
+                 collection: tracks,
                  as: :track,
                  locals: { rows:, show_identifiers:, autofocus_track:, compact: true } %>
     </tbody>

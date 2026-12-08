@@ -1,0 +1,6 @@
+<%# locals: (item:, first:, show_identifiers: nil) -%>
+<%= render 'admin/dashboard/album_card',
+           item:, first:,
+           href: admin_track_original_song_assignments_path(album: item.jan_code, show_identifiers:),
+           sub: item.circle_name,
+           note: t('admin.home.originals.missing_tracks', number: item.missing_tracks_count) %>

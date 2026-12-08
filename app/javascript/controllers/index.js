@@ -9,12 +9,14 @@ import AdminActionProgressController from "./admin_action_progress_controller"
 import AdminActionConfirmController from "./admin_action_confirm_controller"
 import AdminClickableRowController from "./admin_clickable_row_controller"
 import AdminClipboardController from "./admin_clipboard_controller"
+import AdminFoldController from "./admin_fold_controller"
 import AdminInfiniteScrollController from "./admin_infinite_scroll_controller"
 import AdminMenuController from "./admin_menu_controller"
 import AdminMobileNavController from "./admin_mobile_nav_controller"
 import AdminOriginalSongAlbumController from "./admin_original_song_album_controller"
 import AdminOriginalSongLeaveController from "./admin_original_song_leave_controller"
 import AdminOriginalSongPickerController from "./admin_original_song_picker_controller"
+import AdminPageWidthController from "./admin_page_width_controller"
 import AdminSearchShortcutController from "./admin_search_shortcut_controller"
 import AdminThemeController from "./admin_theme_controller"
 import AdminToastController from "./admin_toast_controller.mjs"
@@ -29,12 +31,14 @@ application.register("admin-action-progress", AdminActionProgressController)
 application.register("admin-action-confirm", AdminActionConfirmController)
 application.register("admin-clickable-row", AdminClickableRowController)
 application.register("admin-clipboard", AdminClipboardController)
+application.register("admin-fold", AdminFoldController)
 application.register("admin-infinite-scroll", AdminInfiniteScrollController)
 application.register("admin-menu", AdminMenuController)
 application.register("admin-mobile-nav", AdminMobileNavController)
 application.register("admin-original-song-album", AdminOriginalSongAlbumController)
 application.register("admin-original-song-leave", AdminOriginalSongLeaveController)
 application.register("admin-original-song-picker", AdminOriginalSongPickerController)
+application.register("admin-page-width", AdminPageWidthController)
 application.register("admin-search-shortcut", AdminSearchShortcutController)
 application.register("admin-theme", AdminThemeController)
 application.register("admin-toast", AdminToastController)

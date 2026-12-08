@@ -7,7 +7,7 @@
 .adm-record-head .adm-page-actions { align-self: flex-start; flex-wrap: wrap; }
 .adm-action-bar, .adm-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 12px; font-size: 12px; }
 .adm-links { padding-block-start: 12px; }
-.adm-record-head + .adm-panel, .adm-record-head + .adm-links, .adm-panel + .adm-panel, .adm-panel + .adm-relations, .adm-section-title { margin-block-start: 16px; }
+.adm-record-head + :is(.adm-panel, .adm-record-cols, .adm-links),.adm-panel + .adm-panel, .adm-panel + .adm-relations, .adm-section-title { margin-block-start: 16px; }
 .adm-section-title { font-size: 14px; font-weight: 700; }
 .adm-subhead { margin-block: 16px 8px; font-size: 13px; font-weight: 700; color: var(--adm-ink-2); }
 .adm-danger-zone { margin-block-start: 32px; padding-block-start: 16px; border-block-start: 1px solid var(--adm-line); }
@@ -85,6 +85,30 @@
 .admin-unavailable-track-alternate-titles dt { color: var(--adm-ink-3); }
 .admin-unavailable-track-metadata { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--adm-ink-3); }
 .admin-unavailable-track-action { justify-self: start; }
+
+/* 見出しの高さを、一覧や編集の画面とそろえる */
+@media (min-width: 1441px) { .adm-record-head { padding-block-start: 0; } }
+
+/* 広い画面。1 件ずつが横に伸びて、名前と右端のボタンが離れるのを防ぐ */
+@container page (min-width: 1600px) {
+  .adm-related { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 4px 12px; }
+  .adm-relation-form { max-inline-size: 640px; }
+}
+/* サークルのアルバムは、広い画面ではジャケットで見分ける */
+.adm-related .adm-jk--cover { display: none; }
+@container page (min-width: 1600px) {
+  .adm-related--covers { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+  .adm-related--covers > li { display: grid; grid-template-rows: auto 1fr auto; gap: 2px; padding: 6px; }
+  .adm-related--covers .adm-jk--cover { display: block; margin-block-end: 4px; }
+  .adm-related--covers .admin-relation-record-copy { align-content: start; font-size: 12px; line-height: 1.35; white-space: nowrap; }
+  .adm-related--covers .adm-related-actions { justify-content: space-between; }
+}
+/* アルバムは曲の表、楽曲は原曲を左に置き、配信などを右に並べる */
+@container page (min-width: 2000px) {
+  .adm-record-cols { display: grid; grid-template-columns: minmax(0, 1fr) min(40%, 960px); grid-template-rows: auto 1fr; gap: 16px; align-items: start; }
+  .adm-record-cols > .adm-panel { margin-block-start: 0; }
+  .adm-record-cols > .adm-matrix-panel { grid-area: 1 / 1 / span 2; }
+}
 
 @media (max-width: 759px) {
   .adm-detail th { inline-size: 40%; }

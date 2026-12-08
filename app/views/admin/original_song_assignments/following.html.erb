@@ -1,0 +1,15 @@
+<%= turbo_frame_tag 'following-albums' do %>
+  <% tracks = @rows.records.group_by(&:jan_code) %>
+  <% @albums.each do |album| %>
+    <section aria-labelledby="following-<%= album.jan_code %>">
+      <header class="adm-asg-more">
+        <%= admin_jacket(@rows.catalog.image_url(album), size: :lg) %>
+        <div class="adm-asg-heading">
+          <h2 id="following-<%= album.jan_code %>"><%= admin_assignment_copy_button(album.display_name, label: t('admin.original_song_assignments.album_name')) %></h2>
+          <%= render 'album_meta', album:, circle_name: @rows.catalog.circle_name(album), missing_track_count: @missing_track_counts.fetch(album.jan_code, 0) %>
+        </div>
+      </header>
+      <%= render 'album_tracks', rows: @rows, tracks: tracks.fetch(album.jan_code), show_identifiers: @show_identifiers %>
+    </section>
+  <% end %>
+<% end %>

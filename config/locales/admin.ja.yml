@@ -112,6 +112,14 @@ ja:
         missing_circles: "サークル未設定 %{number}枚"
         ytmusic_tracks: "YouTube Music の曲が足りない %{number}枚"
         line_music_replacements: "LINE MUSIC を差し替えられる %{number}枚"
+      remaining:
+        heading: "残っているアルバム"
+        originals: "原曲を付ける %{number}枚"
+        notes:
+          missing_circles: "サークル未設定"
+          ytmusic_tracks: "YouTube Music の曲不足"
+          line_music_replacements: "LINE MUSIC を差し替え"
+          undelivered: "%{services} にない"
     active_runs:
       count: "実行中 %{count}件"
       states:
@@ -192,6 +200,14 @@ ja:
         light: "明るいテーマ"
         dark: "暗いテーマ"
         system: "システム設定に合わせる"
+    page_width:
+      label: "本文の幅"
+      options:
+        center: "中央"
+        full: "全幅"
+      titles:
+        center: "読みやすい幅で中央に表示"
+        full: "画面いっぱいに表示"
     toast:
       region_label: "通知"
       dismiss: "通知を閉じる"
@@ -433,6 +449,8 @@ ja:
       missing_tracks: "未設定 %{count}曲"
       skip: "とばす"
       save_and_next: "保存して次へ"
+      save_all_and_next: "%{count}枚を保存して次へ"
+      next_albums: "このあとのアルバム"
       all_tracks: "全曲"
       only_missing: "未設定だけ"
       album_detail: "アルバムの詳細"

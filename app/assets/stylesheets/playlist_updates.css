@@ -7,7 +7,7 @@
 .adm-page--narrow { max-inline-size: 768px; margin-inline: auto; word-break: auto-phrase; }
 .adm-page--narrow .adm-home > * { margin: 0; }
 .adm-page--narrow .adm-page-actions { min-inline-size: 0; font-size: 13px; }
-.adm-page--narrow .adm-alert > .adm-progress-bar { margin-block: 4px; background: var(--adm-surface); }
+.adm-page--narrow .adm-alert > .adm-progress-bar { max-inline-size: 960px; margin-block: 4px; background: var(--adm-surface); }
 .adm-account { min-inline-size: 0; overflow: hidden; color: var(--adm-ink-2); text-overflow: ellipsis; white-space: nowrap; }
 /* 青は次に押す 1 つだけに使うので、いつでもある移動とログアウトは文字の色で置く */
 .adm-btn--quiet { padding-inline: 8px; border-color: transparent; background: none; color: var(--adm-ink-2); }
@@ -32,6 +32,48 @@
 .adm-upd--tool { grid-template-columns: minmax(0, 1fr) 88px; }
 .adm-upd--tool:first-child { border-block-start: 0; }
 
+/* 広い画面では、5 つの種別を 1 段のカードにする。行のまま伸ばすと、名前と右端のボタンが離れる。
+   ログイン前は、ボタン 1 つの案内なので中央の 1 列のままにする。
+   4 段目の高さを決めておくのは、更新中にボタンが消えても、カードの高さが変わらないようにするため。 */
+@media (min-width: 1648px) {
+  .adm-page--narrow:has(.adm-upds) { max-inline-size: none; }
+  .adm-upds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 4px 16px 16px; }
+  .adm-upds > .adm-upd {
+    grid-template: auto auto minmax(20px, auto) 40px / minmax(0, 1fr); align-items: start; gap: 4px;
+    padding: 12px 16px 16px; border: 1px solid var(--adm-line); border-radius: var(--adm-r-lg); background: var(--adm-canvas);
+  }
+  .adm-upds .adm-upd-meta { text-align: start; }
+  .adm-upds .adm-upd-count { grid-area: 2 / 1; }
+  .adm-upds .adm-upd-record { grid-area: 3 / 1; }
+  .adm-upds .adm-upd > form > .adm-btn { grid-area: 4 / 1; place-self: end start; }
+  /* 下の 2 つをカードにすると右の 3 列が空くので、1 本の帯に続けて並べる */
+  .adm-upds.adm-panel { display: flex; gap: 48px; padding-block: 0; }
+  .adm-upds > .adm-upd--tool { display: flex; align-items: center; gap: 16px; padding: 10px 0; border: 0; background: none; }
+}
+/* 管理画面の一覧と同じ幅で中央に置き、上のバーの切り替えで画面いっぱいにもできる */
+@media (min-width: 2000px) { :root[data-admin-page-width="center"] .adm-page--narrow:has(.adm-upds) { max-inline-size: 1648px; } }
+
+/* 取得済みのプレイリスト。狭い画面では長くなりすぎるので出さない。同じものは「プレイリスト一覧」で見られる。 */
+.adm-pls { display: none; }
+@media (min-width: 1648px) { .adm-page--narrow .adm-pls { display: block; } }
+.adm-pls-types { padding: 0 16px 4px; font-size: 13px; }
+.adm-pls-type { columns: 280px; column-gap: 32px; }
+.adm-pls h3 { column-span: all; margin-block-end: 8px; padding-block-end: 4px; border-block-end: 1px solid var(--adm-line-2); break-after: avoid; font-size: 14px; font-weight: 700; }
+.adm-pls h3 small { color: var(--adm-ink-2); font-size: 12px; font-weight: 400; }
+.adm-pls-original { padding-block-end: 12px; break-inside: avoid; }
+.adm-pls h4 { color: var(--adm-ink-2); font-size: 12px; font-weight: 600; }
+.adm-pls li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 1px; }
+.adm-pls li a { min-inline-size: 0; overflow-wrap: anywhere; }
+.adm-pls li a:hover { color: var(--adm-accent-text); text-decoration: underline; }
+.adm-pls li span { flex: none; color: var(--adm-ink-2); }
+/* 画面いっぱいでは列が増え、種別ごとに区切ると、件数の少ない種別の右が空く。区切らずに続けて流す */
+@media (min-width: 2000px) {
+  :root[data-admin-page-width="full"] {
+    .adm-pls-types { columns: 280px; column-gap: 32px; }
+    .adm-pls-type { columns: auto; }
+    .adm-pls h3 { column-span: none; }
+  }
+}
 @media (min-width: 992px) { .adm-top--single { padding-inline-end: 24px; } }
 @media (max-width: 759px) {
   .adm-upd { grid-template-columns: minmax(0, 1fr) 88px; gap: 2px 12px; }

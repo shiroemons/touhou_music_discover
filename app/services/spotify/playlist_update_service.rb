@@ -127,6 +127,7 @@ module Spotify
 
       current_count + 1
     rescue SpotifyApi::QuotaExceededError
+      save_sync_result(find_playlist(original_song.title), synced_at: nil)
       # クォータ超過は待っても回復しないため、握りつぶさず処理全体を止める。
       raise
     rescue StandardError => e
@@ -136,6 +137,7 @@ module Spotify
       @failed_count += 1
       @last_error_message = "#{e.class}: #{e.message}"
       record_failure(original_song, selection, e)
+      save_sync_result(find_playlist(original_song.title), synced_at: nil)
       current_count + 1
     end
 
@@ -148,12 +150,20 @@ module Spotify
       # id が無いレスポンスをそのまま渡すと playlists//tracks へ PUT してしまう。
       raise SpotifyApi::ApiError, 'Spotify playlist response did not include an id' unless playlist&.[]('id')
 
-      PlaylistTrackWriter.call(session: spotify_session, playlist_id: playlist['id'],
-                               spotify_tracks:,
-                               source: 'Spotify::PlaylistUpdateService',
-                               verify: true)
+      total = PlaylistTrackWriter.call(session: spotify_session, playlist_id: playlist['id'],
+                                       spotify_tracks:,
+                                       source: 'Spotify::PlaylistUpdateService',
+                                       verify: true)
+      save_sync_result(playlist, total:, synced_at: Time.current)
 
       playlist
+    end
+
+    # 1 件ずつの同期（PlaylistsController#sync_single）と同じ記録を残す。残さないと、一覧の曲数が更新前のままになる。
+    # 失敗したら synced_at を落として、途中までしか書けていないかもしれないことを残す。
+    # まだ一覧を取得していないプレイリストは、次に取得したときに入る。
+    def save_sync_result(playlist, **attributes)
+      SpotifyPlaylist.find_by(spotify_id: playlist['id'])&.update!(attributes) if playlist
     end
 
     # 作成直後に GET /playlists/{id} で取り直していたが、

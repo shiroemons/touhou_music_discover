@@ -50,9 +50,13 @@ module Admin
     def checks
       @checks ||= [
         older_missing_circles,
-        ListCount.for('ytmusic_albums', { track_status: 'incomplete' }, key: :ytmusic_tracks),
-        ListCount.for('line_music_albums', { replacement: 'available' }, key: :line_music_replacements)
+        RemainingAlbums::SOURCES.fetch(:ytmusic_tracks).count,
+        RemainingAlbums::SOURCES.fetch(:line_music_replacements).count
       ].compact.select(&:any?)
+    end
+
+    def remaining_albums
+      @remaining_albums ||= RemainingAlbums.new(queue: next_queue).items
     end
 
     def next_queue = @next_queue ||= OriginalSongQueue.ready(active_runs:)
@@ -145,7 +149,7 @@ module Admin
     def older_missing_circles
       return if bulk_run
 
-      all = ListCount.for('albums', { circle_status: 'missing', touhou: 'true' }, key: :missing_circles)
+      all = RemainingAlbums::SOURCES.fetch(:missing_circles).count
       all if all.count > missing_circles.count
     end
 

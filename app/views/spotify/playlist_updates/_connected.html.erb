@@ -11,13 +11,13 @@
     <h2 id="targets-heading"><%= t('spotify.playlist_updates.index.targets.heading') %></h2>
   </header>
   <p class="adm-note"><%= playlist_update_targets_note(last_update) %></p>
-  <ul>
+  <ul class="adm-upds">
     <%= render partial: 'spotify/playlist_updates/target', collection: overview.targets, locals: { overview: } %>
   </ul>
 </section>
 
 <%# どちらも Spotify に取りに行くことがあるので、マウスを乗せただけで始まる Turbo の先読みを止める %>
-<ul class="adm-panel">
+<ul class="adm-panel adm-upds">
   <li class="adm-upd adm-upd--tool">
     <span class="adm-upd-name">
       <b><%= t('spotify.playlist_updates.index.playlists.title') %></b>
@@ -35,3 +35,7 @@
                 class: 'adm-btn', aria: { label: t('spotify.playlist_updates.index.json.save_label') }, data: { turbo: false } %>
   </li>
 </ul>
+
+<% if overview.playlists_by_type.any? %>
+  <%= render 'spotify/playlist_updates/playlists', playlists_by_type: overview.playlists_by_type %>
+<% end %>

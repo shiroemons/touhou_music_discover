@@ -106,6 +106,10 @@ module Spotify
                        query: { 'limit' => '100', 'offset' => '0' })
     end
 
+    def create_playlist_record(**)
+      SpotifyPlaylist.create!(spotify_id: 'PL_EXISTING', name: @song.title, spotify_user_id: 'test-user', **)
+    end
+
     def call_service
       PlaylistUpdateService.call(update_type: 'windows', spotify_session: @session, user_id: @user_id)
     end
@@ -145,6 +149,33 @@ module Spotify
 
       assert_requested put_stub
       assert_not_requested :post, "#{SpotifyApiStubs::API_BASE}/me/playlists"
+    end
+
+    test 'records how many tracks it wrote and when' do
+      record = create_playlist_record(total: 0, synced_at: nil)
+      stub_me_playlists([playlist_item('PL_EXISTING', @song.title)])
+      stub_spotify_put('playlists/PL_EXISTING/tracks', body: { 'snapshot_id' => 'snap' })
+      stub_playlist_items('PL_EXISTING', ['SVCTRACK1'])
+
+      freeze_time do
+        call_service
+
+        assert_equal [1, Time.current], [record.reload.total, record.synced_at]
+      end
+    end
+
+    # 途中まで書けているかもしれないので、曲数は前のまま残し、同期済みの印だけを外す。
+    test 'clears the sync time of a playlist it could not write, even when the quota stops the run' do
+      { 403 => {}, 429 => { reason: 'QUOTA_EXCEEDED' } }.each do |status, error|
+        record = create_playlist_record(total: 5, synced_at: 1.day.ago)
+        stub_me_playlists([playlist_item('PL_EXISTING', @song.title)])
+        stub_spotify_put('playlists/PL_EXISTING/tracks', status:, body: { error: { status:, message: 'failed', **error } })
+
+        status == 429 ? assert_raises(SpotifyApi::QuotaExceededError) { call_service } : call_service
+
+        assert_equal [5, nil], [record.reload.total, record.synced_at], status
+        record.destroy!
+      end
     end
 
     # /me/playlists にはフォロー中・共同編集のプレイリストも含まれるため、原曲名と

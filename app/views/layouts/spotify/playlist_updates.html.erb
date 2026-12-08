@@ -10,6 +10,7 @@
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%= render 'admin/shared/theme_init' %>
+  <%= render 'admin/shared/page_width_init' %>
   <%# 管理画面と同じタグにして、行き来したときに Turbo が画面全体を読み込み直さないようにする %>
   <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
   <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
@@ -24,6 +25,8 @@
       <i aria-hidden="true">T</i><span><%= t('site_name') %></span>
     <% end %>
     <span class="adm-grow"></span>
+    <%# ログイン前は、ボタン 1 つの案内だけなので、幅は変わらない %>
+    <%= render 'admin/shared/page_width_switch' if @overview.connected? %>
     <%= link_to t('spotify.playlist_updates.admin'), admin_root_path, class: 'adm-btn adm-btn--quiet', data: { turbo_prefetch: false } %>
     <%= render 'admin/shared/theme_switcher' %>
   </header>

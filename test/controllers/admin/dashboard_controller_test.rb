@@ -37,7 +37,7 @@ module Admin
 
       assert_empty other_numbers
       assert_equal expected_number_paths.sort, numbers.map(&:first).sort
-      assert_equal css_select('a.adm-next-item').size + more['data-home-more'].to_i,
+      assert_equal css_select('.adm-next a.adm-next-item').size + more['data-home-more'].to_i,
                    numbers.to_h.fetch(albums_path(tracks_original_songs: 'missing'))
       numbers.each do |href, count|
         get href
@@ -66,13 +66,37 @@ module Admin
 
       assert_home_step 'originals', 'now', '要対応 · 5曲 / 2枚', primary: '原曲を付ける'
       assert_select '.adm-steps-primary a[href=?]', admin_track_original_song_assignments_path(album: '9799000000020')
-      assert_select 'a.adm-next-item', count: 2
-      assert_select 'a.adm-next-item.is-first[href=?]', admin_track_original_song_assignments_path(album: '9799000000020') do
+      assert_select '.adm-next a.adm-next-item', count: 2
+      assert_select '.adm-next a.adm-next-item.is-first[href=?]', admin_track_original_song_assignments_path(album: '9799000000020') do
         assert_select 'strong', 'Next Album'
         assert_select 'small', 'Next Circle'
         assert_select 'small', '未設定 3曲'
       end
       assert_select 'a.adm-next-more', count: 0
+    end
+
+    test 'lists the remaining albums with what each of them needs' do
+      register_album('9799000000030', tracks: 3, name: 'Next Album', circle: 'Next Circle')
+      register_finished_album('9799000000020', name: 'Partly Delivered', services: %i[spotify apple_music])
+      register_finished_album('9799000000010')
+
+      get admin_root_url
+
+      cards = css_select('.adm-remaining a.adm-next-item').map { |card| [card['href'], card.at_css('strong').text, card.css('small').map(&:text)] }
+
+      assert_equal [
+        [admin_track_original_song_assignments_path(album: '9799000000030'), 'Next Album', ['Next Circle', '未設定 3曲']],
+        [admin_resource_path('albums', Album.find_by!(jan_code: '9799000000020')), 'Partly Delivered', ['Circle 9799000000020', 'YouTube Music・LINE MUSIC にない']]
+      ], cards
+      assert_select '.adm-remaining[data-turbo-prefetch=false] a[data-home-count="1"]', text: '原曲を付ける 1枚'
+    end
+
+    test 'has no wall of albums when nothing remains' do
+      register_finished_album('9799000000010')
+
+      get admin_root_url
+
+      assert_select '.adm-remaining', count: 0
     end
 
     test 'keeps new albums out of the next ones while an import runs' do
@@ -87,7 +111,7 @@ module Admin
       assert_select 'details[data-step=take_in][data-state=running] .adm-step-st', '実行中 · 3 / 7'
       assert_select 'details[data-step=complete][data-state=running] .adm-step-st', '実行中 · 3 / 7'
       assert_select 'details[data-step=take_in]', /YouTube Music トラックを取得しています/
-      assert_select 'a.adm-next-item', count: 1
+      assert_select '.adm-next a.adm-next-item', count: 1
       assert_select '.adm-lead', '取り込み中のアルバムは、終わってから付けます。'
     end
 
@@ -99,7 +123,7 @@ module Admin
 
       assert_home_step 'take_in', 'running', '実行中', primary: '進捗を見る'
       assert_select 'details[data-step=originals][data-state=later] .adm-step-st', '取り込みが終わってから · 1枚'
-      assert_select 'a.adm-next-item', count: 0
+      assert_select '.adm-next a.adm-next-item', count: 0
     end
 
     test 'shows why the last import stopped and how to continue' do

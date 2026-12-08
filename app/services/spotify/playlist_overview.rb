@@ -15,6 +15,8 @@ module Spotify
       def retry? = last_update.present? && last_update.stopped?
     end
 
+    Playlist = Data.define(:type, :original_title, :name, :url, :total)
+
     def initialize(user_id)
       @user_id = user_id
     end
@@ -49,6 +51,14 @@ module Spotify
       @playlists_count ||= connected? ? SpotifyPlaylist.for_user(@spotify_user_id).count : 0
     end
 
+    # 取得済みのプレイリストを、更新する種別の順に、原作ごとにまとめたもの。曲数は、最後に更新か取得をしたときの数。
+    def playlists_by_type
+      return {} unless connected?
+
+      @playlists_by_type ||= read_playlists.group_by(&:type).slice(*PlaylistUpdateService::UPDATE_TYPES)
+                                           .transform_values { it.group_by(&:original_title) }
+    end
+
     # バナー・行のボタン・確認の 3 か所で食い違わないよう、1 回だけ読む。
     def rate_limit
       return @rate_limit if defined?(@rate_limit)
@@ -57,6 +67,13 @@ module Spotify
     end
 
     private
+
+    def read_playlists
+      SpotifyPlaylist.for_user(@spotify_user_id).joins(original_song: :original)
+                     .order('originals.series_order', 'original_songs.track_number', :name)
+                     .pluck('originals.original_type', 'originals.short_title', :name, :spotify_url, :total)
+                     .map { |type, original_title, name, url, total| Playlist.new(type:, original_title:, name:, url:, total:) }
+    end
 
     # アクセストークンの期限は見ない。1 時間で切れるのが普通で、使うときに更新される。
     def read_connection

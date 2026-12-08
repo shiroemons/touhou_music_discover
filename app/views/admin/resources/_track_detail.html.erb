@@ -12,40 +12,42 @@
              tag.span(track.isrc, class: 'adm-mono')
            ]) %>
 
-<% if originals_section %>
-  <%= render 'relation_section', section: originals_section %>
-<% end %>
+<div class="adm-record-cols">
+  <% if originals_section %>
+    <%= render 'relation_section', section: originals_section %>
+  <% end %>
 
-<section class="adm-panel adm-services">
-  <header class="adm-panel-head"><h2><%= t('admin.record.services_heading') %></h2></header>
-  <ul class="adm-service-list">
-    <% Admin::StreamingService.all.each do |service| %>
-      <% records = track.public_send(service.track_association).to_a %>
-      <% if records.empty? %>
-        <li class="adm-service-row" data-state="absent">
-          <%= admin_service_chip(service, :absent, large: true) %>
-          <strong><%= service.label %></strong>
-          <span class="adm-faint adm-service-none"><%= t('admin.record.none') %></span>
-        </li>
-      <% else %>
-        <% records.each do |record| %>
-          <li class="adm-service-row" data-state="delivered">
-            <%= admin_service_chip(service, :delivered, large: true) %>
+  <section class="adm-panel adm-services">
+    <header class="adm-panel-head"><h2><%= t('admin.record.services_heading') %></h2></header>
+    <ul class="adm-service-list">
+      <% Admin::StreamingService.all.each do |service| %>
+        <% records = track.public_send(service.track_association).to_a %>
+        <% if records.empty? %>
+          <li class="adm-service-row" data-state="absent">
+            <%= admin_service_chip(service, :absent, large: true) %>
             <strong><%= service.label %></strong>
-            <span class="adm-service-name"><%= record.name %></span>
-            <span class="adm-num adm-faint adm-service-count"><%= [record.try(:disc_number), record.try(:track_number)].compact.join('-') %></span>
-            <span class="adm-service-links">
-              <%= admin_record_external_link(record.try(:url).to_s.start_with?('http') ? record.url : nil) %>
-              <%= admin_service_record_detail_link(service, record, kind: :track) %>
-            </span>
+            <span class="adm-faint adm-service-none"><%= t('admin.record.none') %></span>
           </li>
+        <% else %>
+          <% records.each do |record| %>
+            <li class="adm-service-row" data-state="delivered">
+              <%= admin_service_chip(service, :delivered, large: true) %>
+              <strong><%= service.label %></strong>
+              <span class="adm-service-name"><%= record.name %></span>
+              <span class="adm-num adm-faint adm-service-count"><%= [record.try(:disc_number), record.try(:track_number)].compact.join('-') %></span>
+              <span class="adm-service-links">
+                <%= admin_record_external_link(record.try(:url).to_s.start_with?('http') ? record.url : nil) %>
+                <%= admin_service_record_detail_link(service, record, kind: :track) %>
+              </span>
+            </li>
+          <% end %>
         <% end %>
       <% end %>
-    <% end %>
-  </ul>
-</section>
+    </ul>
+  </section>
+</div>
 
-<details class="adm-fold adm-record-fold">
+<details class="adm-fold adm-record-fold" data-controller="admin-fold">
   <summary><%= t('admin.record.audio_fold') %></summary>
   <div class="adm-fold-body">
     <%= render 'detail_fields', attributes: @resource_config.attributes_for_detail %>

@@ -104,6 +104,8 @@
 .adm-fold { border-block-start: 1px solid var(--adm-line); }
 .adm-fold > summary { padding: 10px 0; cursor: pointer; color: var(--adm-ink-2); font-size: 13px; }
 .adm-fold-body { padding-block-end: 12px; }
+/* 下が空くほど大きい画面でだけ見せる続き。境目は admin_fold_controller と揃える */
+@media (max-width: 2255px), (max-height: 1199px) { .adm-body .adm-roomy { display: none; } }
 
 /* 関連の追加欄などの検索候補（JS が admin-association-* を作る） */
 .admin-association-combobox { position: relative; }
@@ -120,7 +122,15 @@
 }
 .admin-association-option.is-active, .admin-association-option:hover { background: var(--adm-accent-soft); }
 .admin-association-option.is-selected { font-weight: 700; }
-.admin-association-option-group-label { padding: 6px 8px 2px; border: 0; background: none; box-shadow: none; font-size: 11px; color: var(--adm-ink-3); }
+/* 種別ごとに分かれた候補。1つの種別が枠の高さより長いので、見出しを上に残す */
+.admin-association-listbox:has(> .admin-association-option-group) { max-block-size: min(480px, 60dvh); padding-block: 0; scroll-padding-block: 36px 4px; }
+.admin-association-listbox:has(> .admin-association-option-group) > .admin-association-option { margin-block: 4px; }
+.admin-association-option-group { padding-block-end: 4px; }
+.admin-association-option-group > .admin-association-option { padding-inline-start: 20px; }
+.admin-association-option-group-label {
+  position: sticky; inset-block-start: 0; margin: 0 -4px 4px; padding: 6px 12px; border-block: 1px solid var(--adm-line);
+  background: var(--adm-sunken); color: var(--adm-ink-2); font-size: 12px; font-weight: 700; line-height: 18px;
+}
 .admin-association-option-empty { padding: 8px; color: var(--adm-ink-3); font-size: 13px; }
 .admin-association-option-error { display: flex; align-items: center; gap: 8px; padding: 8px; color: var(--adm-crit); font-size: 13px; }
 .admin-association-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
@@ -132,11 +142,11 @@
 
 /* 同じ内容の見せ方を切り替える、リンクの並び */
 .adm-seg { display: inline-flex; flex: none; overflow: hidden; border: 1px solid var(--adm-line-2); border-radius: var(--adm-r-md); }
-.adm-seg a { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
-.adm-seg a + a { border-inline-start: 1px solid var(--adm-line); }
-.adm-seg a:hover { background: var(--adm-sunken); }
-.adm-seg a[aria-current="page"] { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
-.adm-seg a:focus-visible { outline-offset: -3px; }
+.adm-seg :is(a, button) { display: inline-flex; align-items: center; block-size: 26px; padding: 0 12px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 12px; white-space: nowrap; }
+.adm-seg :is(a, button) + :is(a, button) { border-inline-start: 1px solid var(--adm-line); }
+.adm-seg :is(a, button):hover { background: var(--adm-sunken); }
+.adm-seg :is([aria-current="page"], [aria-pressed="true"]) { background: var(--adm-ink); color: var(--adm-canvas); font-weight: 700; }
+.adm-seg :is(a, button):focus-visible { outline-offset: -3px; }
 
 /* バッジ・通知・フォーム・ダイアログ */
 .adm-badge--ok { background: var(--adm-ok-soft); color: var(--adm-ok); }

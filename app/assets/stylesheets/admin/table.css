@@ -56,6 +56,17 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
 /* 無限スクロールの状態表示（文言は JS が入れる） */
 .adm-loadmore { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 16px; color: var(--adm-ink-3); font-size: 12px; }
 
+/* 余った幅を名前の列だけに渡すと、隣の列が離れて行を目で追えない。全部の列に幅を決めて、同じ割合で広げる。
+   境目は、列の合計が最も大きい楽曲一覧（1242px）が収まる幅にする。 */
+@container page (min-width: 1280px) { .adm-list .adm-col-fill { inline-size: 400px; } }
+/* 列が少ない表では、均等に配ると名前の列が広すぎて、隣の数字が離れる。名前と数字の列は幅を止めて近づけ、余りをほかの列に渡す。
+   最後が数字の列なら、その列だけが右端に離れてしまうので、全部の列に配るままにする。 */
+@container page (min-width: 1280px) {
+  .adm-list .adm-table:is(:not(:has(.adm-col-lg)), :not(:has(col:nth-child(5)))):has(col:last-child:not([data-type="number"])) {
+    .adm-col-fill { inline-size: 480px; }
+    col:not(.adm-col-fill, [data-type="number"]) { inline-size: auto; }
+  }
+}
 @media (max-width: 1439px) { .adm-col-lg { inline-size: 192px; } }
 @media (max-width: 1279px) { .adm-table [data-hide="md"] { display: none; } }
 @media (max-width: 759px) {
@@ -138,5 +149,29 @@ th[aria-sort="descending"] .adm-sort::after { content: " ▼"; font-size: 9px; }
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-auto-flow: dense;
     > * { grid-column: 1; }
     > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 2; }
+  }
+}
+/* 一覧と同じく、名前の列だけが広がらないようにする。境目は、横に並べたアルバムの表（768px）が列からはみ出さない幅 */
+@container page (min-width: 1320px) { .adm-found > :is([data-resource="albums"], [data-resource="tracks"]) .adm-col-fill { inline-size: 400px; } }
+/* 大きい画面でだけ続く行との境目に、表の最後の行で消している線を戻す */
+@media (min-width: 2256px) and (min-height: 1200px) { .adm-found tbody:has(+ .adm-roomy) > tr:last-child > td { border-block-end: 1px solid var(--adm-line); } }
+/* 縦に積んだまま広げると名前と隣の列が離れるので、アルバムと楽曲も横に並べる。見つかった種類が 1 つだけなら全幅に置く */
+@container page (min-width: 1600px) {
+  .adm-found { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-found > :only-child { grid-column: 1 / -1; }
+}
+/* 大きい画面では続きの行も見せるので、2 段に積むと、件数の少ないサークルの下が空く。中央に置いた幅でも 3 列にする */
+@media (min-width: 2256px) and (min-height: 1200px) {
+  @container page (min-width: 1600px) {
+    .adm-found:has([data-resource="albums"]):has([data-resource="tracks"]):has([data-resource="circles"], [data-resource="original_songs"]) {
+      grid-template: auto 1fr / minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+      > :is([data-resource="albums"], [data-resource="tracks"]) { grid-row: 1 / span 2; }
+      > [data-resource="tracks"] { grid-column: 2; }
+      > :is([data-resource="circles"], [data-resource="original_songs"]) { grid-column: 3; }
+    }
+  }
+  @container page (1600px <= width < 2000px) {
+    .adm-found > :is([data-resource="albums"], [data-resource="tracks"]) .adm-col-fill { inline-size: auto; }
+    .adm-found > [data-resource="albums"] .adm-col-lg { inline-size: 168px; }
   }
 }

@@ -1,0 +1,7 @@
+<%# locals: (href:, item:, sub:, note:, first: false) -%>
+<%= link_to href, class: class_names('adm-next-item', 'is-first': first), title: item.name do %>
+  <%= admin_jacket(item.image_url, size: :lg) %>
+  <strong><%= item.name %></strong>
+  <small><%= sub %></small>
+  <small class="adm-num"><%= note %></small>
+<% end %>

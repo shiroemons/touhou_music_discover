@@ -52,6 +52,25 @@ module Spotify
       assert_select '.adm-note', text: '原曲ごとのプレイリストの中身を、登録済みの曲に入れ替えます。'
     end
 
+    test 'lists the fetched playlists with their track counts, each opening in Spotify' do
+      add_playlist(url: 'https://open.spotify.com/playlist/PL1', total: 1234)
+
+      %i[ja en].each do |locale|
+        I18n.with_locale(locale) { visit_signed_in }
+
+        assert_no_missing_translations
+        assert_select '.adm-pls h4', text: 'テスト作品'
+        assert_select '.adm-pls li', text: /一覧の原曲\s*1,234/
+        assert_select '.adm-pls li a[href=?][target=_blank][rel=noopener]', 'https://open.spotify.com/playlist/PL1'
+      end
+    end
+
+    test 'has no playlist panel before the first fetch' do
+      visit_signed_in
+
+      assert_select '.adm-pls', count: 0
+    end
+
     test 'keeps working when the user row is gone but the Spotify login remains' do
       log_in
       @user.delete
@@ -215,6 +234,16 @@ module Spotify
       assert_equal admin, updates
     end
 
+    test 'offers the same width switch as the admin once signed in' do
+      get spotify_playlist_updates_path
+
+      assert_select '.adm-page-width', count: 0
+
+      visit_signed_in
+
+      assert_select '.adm-top .adm-page-width button', count: 2
+    end
+
     test 'is never restored from a cache' do
       visit_signed_in
 
@@ -240,6 +269,12 @@ module Spotify
     def visit_signed_in
       log_in
       get spotify_playlist_updates_path
+    end
+
+    def add_playlist(url:, total:)
+      original = Original.create!(code: 'TEST_PLU', title: 'テスト作品', short_title: 'テスト作品', original_type: :windows, series_order: 9990)
+      original_song = OriginalSong.create!(code: 'TEST_PLU-1', original:, title: '一覧の原曲', track_number: 1, is_duplicate: false)
+      SpotifyPlaylist.create!(spotify_id: 'PL1', name: original_song.title, spotify_url: url, total:, spotify_user_id: 'playlist-user', original_song:)
     end
 
     def assert_page(forms:, primary:, links: %w[/spotify/playlists /spotify/playlists/original_songs])
