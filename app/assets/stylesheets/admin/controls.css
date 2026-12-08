@@ -122,7 +122,15 @@
 }
 .admin-association-option.is-active, .admin-association-option:hover { background: var(--adm-accent-soft); }
 .admin-association-option.is-selected { font-weight: 700; }
-.admin-association-option-group-label { padding: 6px 8px 2px; border: 0; background: none; box-shadow: none; font-size: 11px; color: var(--adm-ink-3); }
+/* 種別ごとに分かれた候補。1つの種別が枠の高さより長いので、見出しを上に残す */
+.admin-association-listbox:has(> .admin-association-option-group) { max-block-size: min(480px, 60dvh); padding-block: 0; scroll-padding-block: 36px 4px; }
+.admin-association-listbox:has(> .admin-association-option-group) > .admin-association-option { margin-block: 4px; }
+.admin-association-option-group { padding-block-end: 4px; }
+.admin-association-option-group > .admin-association-option { padding-inline-start: 20px; }
+.admin-association-option-group-label {
+  position: sticky; inset-block-start: 0; margin: 0 -4px 4px; padding: 6px 12px; border-block: 1px solid var(--adm-line);
+  background: var(--adm-sunken); color: var(--adm-ink-2); font-size: 12px; font-weight: 700; line-height: 18px;
+}
 .admin-association-option-empty { padding: 8px; color: var(--adm-ink-3); font-size: 13px; }
 .admin-association-option-error { display: flex; align-items: center; gap: 8px; padding: 8px; color: var(--adm-crit); font-size: 13px; }
 .admin-association-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
