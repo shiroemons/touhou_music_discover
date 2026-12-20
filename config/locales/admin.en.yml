@@ -610,7 +610,8 @@ en:
       danger_impact: "%{impact}"
       deletion_refused:
         delete_restriction_error: "Could not delete it because other data, such as a replacement history, must be kept."
-        invalid_foreign_key: "Could not delete it because other data still uses it. Search each service other than Spotify by JAN code for more than one album."
+        multiple_editions: "Multiple editions are linked to this album. Check the streaming edition history before deleting."
+        invalid_foreign_key: "Could not delete it because other data still uses it."
       assign_one_by_one: "Assign one album at a time instead"
     attributes:
       common:
@@ -681,6 +682,9 @@ en:
         unavailable_catalog_tracks: "Tracks unavailable on LINE MUSIC"
         total_tracks: "Total tracks"
         active: "Active"
+        selection_status: "Edition status"
+        selection_reason: "Review reason"
+        reviewed_at: "Reviewed at"
         artist_name: "Artist name"
         composer_name: "Composer name"
         duration_ms: "Duration (ms)"
@@ -876,6 +880,26 @@ en:
         name: "Import new releases"
         hint: "Imports from four services, assigns circles and looks up YouTube Music release dates"
         description: "Fetches missing data from Spotify, Apple Music, YouTube Music and LINE MUSIC, assigns circles, then looks up unconfirmed YouTube Music release dates for both new and existing albums."
+      review_streaming_album:
+        name: "Review edition"
+        hint: "Select, hold or reject an edition and record your reason"
+        description: "Selecting an edition puts the previous one on hold. Held and rejected editions and their tracks are excluded from searches and exports. Spotify only allows switching editions."
+        selected: "Selected"
+        candidate: "On hold"
+        rejected: "Rejected"
+        history: "Streaming editions and review history"
+        tracks:
+          one: "1 track"
+          other: "%{count} tracks"
+        confirmation: "Apply these edition changes to JAN %{jan}?"
+        no_targets: "Check the edition and reason, then preview the latest data again."
+        success: "Updated the edition status for JAN %{jan}."
+        fields:
+          status:
+            label: "Edition status"
+          reason:
+            label: "Reason"
+            help: "Record the evidence you checked, such as artists, track order or release date."
       fetch_apple_music_album_by_id:
         name: "Fetch one album by ID"
         hint: "Enter an album ID; its tracks are saved too"

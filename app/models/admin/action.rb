@@ -10,6 +10,11 @@ module Admin
       'FetchAppleMusicAlbumById' => [
         Field.new(:album_id, :text, true, 'Apple MusicのアルバムIDを入力してください')
       ],
+      'ReviewStreamingAlbum' => [
+        Field.new(:status, :edition_status, true, nil),
+        Field.new(:reason, :text, true, nil),
+        Field.new(:expected, :hidden, true, nil)
+      ],
       'ReplaceLineMusicAlbum' => [
         Field.new(:new_line_music_id, :text, true, nil),
         Field.new(:new_url, :text, false, nil),
@@ -21,6 +26,7 @@ module Admin
     }.freeze
 
     MEMBER_ACTIONS = %w[
+      ReviewStreamingAlbum
       UpdateYtmusicAlbumPayload
       FetchYtmusicAlbumDistributionDate
       ReplaceLineMusicAlbum
@@ -137,6 +143,7 @@ module Admin
       action = action_class.new
       attach_progress_recorder(action)
       payload = { fields: fields_for_action(fields, record), action_run_id: }
+      payload[:models] = [record] if record.present?
 
       if action.class.instance_method(:handle).parameters.any? { |type, _name| type == :keyrest }
         action.handle(**payload)

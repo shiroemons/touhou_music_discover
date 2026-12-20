@@ -1,0 +1,22 @@
+<section class="adm-preview">
+  <p><%= @action.description %></p>
+  <p>JAN <%= @record.jan_code %></p>
+  <% if preview&.ready? %>
+    <p><%= t('admin.actions.review_streaming_album.fields.reason.label') %> · <%= preview.reason %></p>
+    <dl class="adm-kv">
+      <% preview.before.each do |id, row| %>
+        <div>
+          <dt><%= row.fetch('name') %> · <code><%= id %></code> · <%= t('admin.actions.review_streaming_album.tracks', count: row.fetch('tracks').size) %></dt>
+          <dd>
+            <%= t("admin.actions.review_streaming_album.#{row.fetch('status')}") %>
+            <% if preview.statuses.key?(id) %>
+              → <strong><%= t("admin.actions.review_streaming_album.#{preview.statuses.fetch(id)}") %></strong>
+            <% end %>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  <% elsif preview %>
+    <p class="adm-alert adm-alert--warn"><%= @action.not_runnable_message %></p>
+  <% end %>
+</section>

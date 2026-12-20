@@ -75,13 +75,16 @@
           <div class="admin-action-fields">
             <% @action.fields.each do |field| %>
               <% field_value = field_values[field.name] || (@record&.line_music_id if field.name == :expected_old_line_music_id) || (@record&.pending_replacement_line_music_id if field.name == :new_line_music_id) %>
-              <% if field.type == :hidden %>
+              <% if field.type == :hidden || (field_preview_ready && @action_preview.is_a?(Admin::StreamingAlbumReview)) %>
                 <%= form.hidden_field field.name, value: field_value %>
               <% else %>
                 <div class="adm-field">
                   <%= form.label field.name, @action.field_label(field), class: 'adm-label' %>
                   <% if field.type == :file %>
                     <%= form.file_field field.name, class: 'adm-input', required: field.required %>
+                  <% elsif field.type == :edition_status %>
+                    <% choices = Admin::StreamingAlbumReview.options(@record).map { |value| [t("admin.actions.review_streaming_album.#{value}"), value] } %>
+                    <%= form.select field.name, choices, { include_blank: true, selected: field_value }, class: 'adm-input', required: true %>
                   <% else %>
                     <%= form.text_field field.name, value: field_value, class: 'adm-input', required: field.required %>
                   <% end %>

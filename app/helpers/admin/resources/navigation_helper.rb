@@ -31,6 +31,8 @@ module Admin
 
       def admin_resource_actions(resource_config, record: nil)
         resource_config.actions.select do |action|
+          next record&.album_id.present? && StreamingAlbumReview.options(record).any? if action.action_class_name == 'ReviewStreamingAlbum'
+
           record.present? ? action.member? : action.collection?
         end
       end

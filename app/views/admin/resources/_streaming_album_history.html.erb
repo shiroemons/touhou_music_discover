@@ -1,0 +1,48 @@
+<% scope = 'admin.actions.review_streaming_album' %>
+<details class="adm-fold adm-record-fold" data-controller="admin-fold">
+  <summary><%= t("#{scope}.history") %></summary>
+  <div class="adm-fold-body">
+    <dl class="adm-kv">
+      <% StreamingAlbumSelection::SERVICES.each do |key, (model, external_id)| %>
+        <% service = Admin::StreamingService.find!(key) %>
+        <% columns = key == 'spotify' ? [:active] : %i[selection_status selection_reason reviewed_at] %>
+        <% model.unscoped.where(album_id: album.id).select(:id, :name, external_id, *columns).order(:created_at).each do |edition| %>
+          <div>
+            <dt><%= service.label %> · <%= t("#{scope}.#{Admin::StreamingAlbumReview.status(edition)}") %></dt>
+            <dd>
+              <%= link_to "#{edition.name} (#{edition[external_id]})", admin_resource_path(service.albums_resource, edition) %>
+              <% if Admin::StreamingAlbumReview.options(edition).any? %>
+                <%= link_to t("#{scope}.name"), admin_member_resource_action_path(service.albums_resource, edition, 'review_streaming_album'), class: 'adm-btn adm-btn--sm' %>
+              <% end %>
+              <% if edition.respond_to?(:selection_reason) && edition.selection_reason.present? %>
+                <p><%= edition.reviewed_at&.to_fs(:db) %> · <%= edition.selection_reason %></p>
+              <% end %>
+            </dd>
+          </div>
+        <% end %>
+      <% end %>
+    </dl>
+    <% StreamingAlbumChange.where(album_id: album.id).order(created_at: :desc).each do |change| %>
+      <% service = change.service == 'spotify_parent' ? :spotify : change.service %>
+      <p><strong><%= Admin::StreamingService.find!(service).label %> · <%= change.created_at.to_fs(:db) %></strong> · <%= change.reason %></p>
+      <ul>
+        <% (change.before_snapshot.keys | change.after_snapshot.keys).each do |id| %>
+          <% before = change.before_snapshot[id] %>
+          <% after = change.after_snapshot[id] %>
+          <% next if before == after %>
+          <li>
+            <code><%= id %></code> ·
+            <% [before, after].each_with_index do |row, index| %>
+              <%= '→' if index.positive? %>
+              <% if row %>
+                <%= t("#{scope}.#{row.fetch('status')}") %> (<%= t("#{scope}.tracks", count: row.fetch('tracks').size) %>)
+              <% else %>
+                —
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</details>

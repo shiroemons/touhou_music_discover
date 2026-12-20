@@ -79,7 +79,8 @@ module Admin
         album_primary_key = "#{album_table}.#{model_class.connection.quote_column_name(model_class.primary_key)}"
         track_primary_key = "#{track_table}.#{reflection.klass.connection.quote_column_name(reflection.klass.primary_key)}"
         total_tracks = "#{album_table}.#{model_class.connection.quote_column_name(:total_tracks)}"
-        track_count = "COUNT(#{track_primary_key})"
+        current_tracks = StreamingService.for_model(model_class).current_tracks.select(:id)
+        track_count = "COUNT(DISTINCT #{track_table}.track_id) FILTER (WHERE #{track_primary_key} IN (#{current_tracks.to_sql}))"
 
         matching_ids = model_class
                        .unscoped
@@ -301,6 +302,13 @@ module Admin
           options: MasterArtist.streaming_types.keys.map { |key| [key, Admin::StreamingService.find!(key).label] },
           apply: ->(scope, value) { MasterArtist.streaming_types.key?(value) ? scope.where(streaming_type: value) : scope }
         }
+        edition_status_filter = {
+          key: 'selection_status',
+          label_key: 'admin.actions.review_streaming_album.fields.status.label',
+          default: 'selected',
+          options: -> { %w[selected candidate rejected].map { |status| [status, I18n.t("admin.actions.review_streaming_album.#{status}")] } },
+          apply: ->(scope, value) { scope.where(selection_status: value) }
+        }
         missing_streaming_track_filter = {
           key: 'missing_streaming_track',
           label_key: 'admin.filters.missing_streaming_track.label',
@@ -308,7 +316,7 @@ module Admin
           options: Admin::StreamingService.all.map { |service| [service.key.to_s, "#{service.label} にない"] },
           apply: lambda { |scope, value|
             service = Admin::StreamingService.all.find { |candidate| candidate.key.to_s == value }
-            service ? scope.where.missing(service.track_association) : scope
+            service ? scope.public_send("missing_#{service.track_association}") : scope
           }
         }
         original_songs_count_filter = {
@@ -594,7 +602,7 @@ module Admin
               touhou_filter.call,
               album_circle_reference_filter
             ],
-            hidden_relations: %i[circles_albums],
+            hidden_relations: %i[circles_albums spotify_albums apple_music_albums ytmusic_albums streaming_album_changes],
             includes: album_index_includes,
             action_class_names: %w[BulkRetrieval SetCircles ChangeTouhouFlag]
           ),
@@ -664,6 +672,7 @@ module Admin
           new(
             key: 'spotify_albums',
             model_class_name: 'SpotifyAlbum',
+            readonly_attributes: %i[album_id active],
             form_attributes: %i[album_id spotify_id album_type name label url release_date total_tracks active payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -715,7 +724,7 @@ module Admin
               touhou_filter.call
             ],
             includes: [:spotify_tracks, { album: album_preview_includes }],
-            action_class_names: %w[FetchSpotifyAlbum FetchMissingSpotifyAlbumByAppleMusicJan UpdateSpotifyAlbum]
+            action_class_names: %w[FetchSpotifyAlbum FetchMissingSpotifyAlbumByAppleMusicJan UpdateSpotifyAlbum ReviewStreamingAlbum]
           ),
           new(
             key: 'spotify_tracks',
@@ -772,6 +781,7 @@ module Admin
           new(
             key: 'apple_music_albums',
             model_class_name: 'AppleMusicAlbum',
+            readonly_attributes: %i[album_id],
             form_attributes: %i[album_id apple_music_id name label url release_date total_tracks payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -787,7 +797,7 @@ module Admin
                 ]
               )
             },
-            filter_definitions: [track_status_filter.call(:apple_music_tracks), touhou_filter.call],
+            filter_definitions: [edition_status_filter, track_status_filter.call(:apple_music_tracks), touhou_filter.call],
             includes: [:apple_music_tracks, { album: album_preview_includes }],
             action_class_names: %w[
               FetchMissingAppleMusicAlbumsByIsrc
@@ -795,6 +805,7 @@ module Admin
               FetchAppleMusicVariousArtistsAlbum
               FetchAppleMusicAlbum
               UpdateAppleMusicAlbum
+              ReviewStreamingAlbum
             ]
           ),
           new(
@@ -897,6 +908,7 @@ module Admin
           new(
             key: 'ytmusic_albums',
             model_class_name: 'YtmusicAlbum',
+            readonly_attributes: %i[album_id],
             form_attributes: %i[album_id browse_id name url playlist_url release_year total_tracks payload],
             search_scope: lambda { |scope, pattern|
               Admin::Resource.associated_search(
@@ -911,7 +923,7 @@ module Admin
                 ]
               )
             },
-            filter_definitions: [track_status_filter.call(:ytmusic_tracks), touhou_filter.call],
+            filter_definitions: [edition_status_filter, track_status_filter.call(:ytmusic_tracks), touhou_filter.call],
             includes: [:ytmusic_tracks, { album: album_preview_includes }],
             action_class_names: %w[
               FetchYtmusicAlbum
@@ -921,6 +933,7 @@ module Admin
               UpdateAllYtmusicAlbumPayloads
               UpdateYtmusicAlbumPayload
               FetchYtmusicAlbumDistributionDate
+              ReviewStreamingAlbum
             ]
           ),
           new(
@@ -997,6 +1010,9 @@ module Admin
     end
 
     def search(scope, query)
+      service = streaming_service
+      scope = scope.merge(service.current_tracks) if service && key == service.tracks_resource
+      scope = scope.where(spotify_track_id: service.current_tracks.select(:id)) if key == 'spotify_track_audio_features'
       return scope if search_scope.blank? && search_attributes.blank?
 
       SearchQuery.new(query).narrow(scope) do |narrowed, pattern|

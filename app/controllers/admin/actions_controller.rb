@@ -22,12 +22,17 @@ module Admin
     def preview
       @action_field_values = action_fields
       @action_preview = @action.preview(fields: @action_field_values, record: @record)
+      @action_field_values['expected'] = @action_preview.fingerprint if @action_preview.is_a?(StreamingAlbumReview)
       render :new
     end
 
     def create
       fields = action_fields
       action_preview = @action.preview(fields:, record: @record)
+      if action_preview.is_a?(StreamingAlbumReview) && fields['expected'] != action_preview.fingerprint
+        action_preview = nil
+        fields.delete('expected')
+      end
       unless @action.runnable?(action_preview)
         unless @action.field_preview?
           redirect_to action_entry_path, alert: @action.not_runnable_message

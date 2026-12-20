@@ -110,12 +110,12 @@ module Admin
 
     test 'tells where to look when an album has two albums on one service' do
       album = create_catalog_album('9794000000040')
-      create_catalog_album('9794000000041').apple_music_album.update!(album:)
+      create_service_album(:apple_music, album, album.tracks, name: '別版', apple_music_id: 'other')
 
       assert_no_difference(['Album.count', 'Track.count', 'AppleMusicAlbum.count']) { delete admin_resource_url('albums', album) }
 
       assert_redirected_to admin_resource_url('albums', album)
-      assert_match(/Spotify 以外の各サービスの一覧を JAN で検索/, flash[:alert])
+      assert_match(/配信版と判断履歴/, flash[:alert])
     end
 
     test 'offers only the values that can be saved' do

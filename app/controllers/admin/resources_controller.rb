@@ -53,6 +53,9 @@ module Admin
     end
 
     def destroy
+      multiple = @record.is_a?(Album) && [@record.apple_music_albums, @record.ytmusic_albums, @record.spotify_albums].any?(&:many?)
+      return redirect_to admin_resource_path(@resource_config.key, @record), alert: t('admin.record.deletion_refused.multiple_editions') if multiple
+
       @record.destroy!
       redirect_to admin_resources_path(@resource_config.key), notice: "#{@resource_config.label}を削除しました。"
     rescue ActiveRecord::InvalidForeignKey, ActiveRecord::DeleteRestrictionError => e
