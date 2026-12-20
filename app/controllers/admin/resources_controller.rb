@@ -12,9 +12,14 @@ module Admin
       @active_filters = @resource_config.normalize_filters(params.fetch(:filters, {}), filters: @filters)
       scope = @resource_config.search(@list.scope, params.fetch(:q, nil).to_s.strip)
       scope = @resource_config.filter(scope, @active_filters, filters: @filters)
-      scope = @list.sort(scope, params[:sort], params[:direction])
-      @pagy, records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
       @view = list_view
+      scope = if @view == :releases
+                @releases = AlbumReleases.new(scope, selected: params[:released_on])
+                @releases.scope
+              else
+                @list.sort(scope, params[:sort], params[:direction])
+              end
+      @pagy, records = pagy(:offset, scope, limit: Admin::Resource::DEFAULT_ITEMS)
       @rows = @list.rows(records, view: @view)
     end
 

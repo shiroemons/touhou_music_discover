@@ -29,7 +29,7 @@ module Admin
 
     # 行の横に添える画像は小さくてよいが、ジャケットを並べる表示では粗く見える。
     def rows(records, view: :list)
-      view == :covers ? @rows_class.new(records, image_size: :medium) : @rows_class.new(records)
+      view.in?(%i[covers releases]) ? @rows_class.new(records, image_size: :medium) : @rows_class.new(records)
     end
 
     def view(name)

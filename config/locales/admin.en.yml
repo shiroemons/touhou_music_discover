@@ -337,6 +337,14 @@ en:
         heading: "Switch view"
         list: "List"
         covers: "Covers"
+        releases: "By release date"
+      releases:
+        all: "All release dates"
+        pending: "Date unconfirmed"
+        missing: "Unassigned tracks only"
+        order: "YouTube Music releases, newest first"
+        browse: "Browse by release date"
+        filter_circle: "Filter by %{name}"
       gaps:
         absent: "missing"
         short: "incomplete"

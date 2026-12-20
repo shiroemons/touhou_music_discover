@@ -25,6 +25,7 @@
       <p class="adm-legend">
         <span><i class="adm-key adm-key--rem"></i><%= t('admin.home.releases.major') %></span>
         <span><i class="adm-key adm-key--done"></i><%= t('admin.home.releases.other') %></span>
+        <%= link_to t('admin.lists.releases.browse'), admin_resources_path('albums', view: :releases), class: 'adm-link', data: { turbo_prefetch: false } %>
       </p>
     <% end %>
   </div>

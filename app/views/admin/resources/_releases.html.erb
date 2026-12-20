@@ -1,0 +1,21 @@
+<%# locals: (releases:, resource_config:, rows:) -%>
+<p class="adm-release-order"><%= admin_icon(:calendar) %><%= t('admin.lists.releases.order') %></p>
+<div class="adm-release-days" data-admin-infinite-scroll-target="rows" data-turbo-prefetch="false">
+  <% rows.records.group_by(&:release_day).each do |date, albums| %>
+    <section class="adm-release-day" data-group="<%= date || 'pending' %>">
+      <h2 class="adm-num">
+        <% if date %>
+          <time datetime="<%= date %>"><%= l(date, format: '%Y年%-m月%-d日') %></time>
+        <% else %>
+          <%= t('admin.lists.releases.pending') %>
+        <% end %>
+        <% if releases.counts.key?(date) %>
+          <small><%= t('admin.home.albums', number: number_with_delimiter(releases.counts.fetch(date))) %></small>
+        <% end %>
+      </h2>
+      <ul class="adm-covers" data-group-items>
+        <%= render partial: 'admin/resources/cover', collection: albums, as: :record, locals: { resource_config:, rows:, circle_filters: @active_filters } %>
+      </ul>
+    </section>
+  <% end %>
+</div>

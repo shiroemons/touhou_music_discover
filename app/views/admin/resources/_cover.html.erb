@@ -1,10 +1,12 @@
-<%# locals: (record:, resource_config:, list:, rows:) -%>
+<%# locals: (record:, resource_config:, rows:, list: nil, circle_filters: nil) -%>
 <li class="adm-cover">
   <%= admin_jacket(rows.image_url(record), size: 'cover') %>
   <%= link_to record.display_name, admin_resource_path(resource_config.key, record), class: 'adm-cover-link', title: record.display_name %>
-  <% if rows.circle_name(record).present? %>
+  <% if circle_filters %>
+    <%= admin_release_circle_links(record, circle_filters) %>
+  <% elsif rows.circle_name(record).present? %>
     <small class="adm-cover-circle"><%= rows.circle_name(record) %></small>
   <% end %>
-  <%= admin_cover_sorted_value(rows, record, list) %>
+  <%= admin_cover_sorted_value(rows, record, list) if list %>
   <%= admin_cover_marks(rows, record) %>
 </li>

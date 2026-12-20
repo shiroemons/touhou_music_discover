@@ -338,6 +338,14 @@ ja:
         heading: "表示の切り替え"
         list: "リスト"
         covers: "ジャケット"
+        releases: "配信日別"
+      releases:
+        all: "すべての配信日"
+        pending: "配信日未確定"
+        missing: "原曲未設定のみ"
+        order: "YouTube Music の配信日が新しい順"
+        browse: "配信日別に見る"
+        filter_circle: "「%{name}」で絞り込む"
       gaps:
         absent: "なし"
         short: "曲が足りない"

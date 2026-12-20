@@ -6,6 +6,7 @@ module Admin
       arrow_down_circle: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M8 12l4 4 4-4', 'M12 8v8'],
       arrow_left: ['M19 12H5', 'M12 19l-7-7 7-7'],
       box_arrow_up_right: ['M7 7h10v10', 'M7 17 17 7', 'M6 5H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-2'],
+      calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z', 'M7 3v4m10-4v4M3 10h18', 'M7 14h2m3 0h2m-7 3h2'],
       check: ['M20 6 9 17l-5-5'],
       check_circle: ['M20 6 9 17l-5-5', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z'],
       chevron_double_left: ['M11 17 6 12l5-5', 'M18 17l-5-5 5-5'],

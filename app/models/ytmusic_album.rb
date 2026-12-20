@@ -29,6 +29,7 @@ class YtmusicAlbum < ApplicationRecord
       "distribution_track_metadata @> '[{\"degraded\": true}]'"
     )
   }
+  scope :distribution_confirmed, -> { where.not(id: YtmusicAlbum.unscoped.distribution_missing.select(:id)) }
 
   # 検索で見つけにくいアルバム
   # コメントアウトしているアルバムは、YouTubeMusicで配信されていないアルバム

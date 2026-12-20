@@ -4,7 +4,7 @@ module Admin
   module Resources
     # ジャケットを並べる見せ方と、その切り替え。
     module CoverHelper
-      VIEW_ICONS = { list: :list, covers: :grid }.freeze
+      VIEW_ICONS = { list: :list, covers: :grid, releases: :calendar }.freeze
 
       # 触れただけで先読みすると、その応答が押したときにも使われ、選んだ見せ方が保存されない。
       def admin_view_switch(list, current_view)
@@ -12,12 +12,32 @@ module Admin
 
         links = list.views.map do |view|
           label = t("admin.lists.views.#{view}")
-          link_to admin_current_path(view:, page: nil), title: label, aria: { current: ('page' if view == current_view) }, data: { turbo_prefetch: false } do
+          changes = view == :releases ? { sort: nil, direction: nil } : { released_on: nil }
+          link_to admin_current_path(view:, page: nil, **changes), title: label, aria: { current: ('page' if view == current_view) }, data: { turbo_prefetch: false } do
             safe_join([admin_icon(VIEW_ICONS.fetch(view)), tag.span(label)])
           end
         end
 
         tag.nav(safe_join(links), class: 'adm-seg adm-seg--view', aria: { label: t('admin.lists.views.heading') })
+      end
+
+      def admin_release_circle_links(album, filters)
+        links = album.circles.map do |circle|
+          path = admin_current_path(view: :releases, page: nil, filters: filters.merge('circle' => circle.id))
+          link_to circle.name, path, title: t('admin.lists.releases.filter_circle', name: circle.name)
+        end
+        tag.small(safe_join(links, ' / '), class: 'adm-cover-circle') if links.any?
+      end
+
+      def admin_release_options(releases)
+        options = releases.counts.map do |date, count|
+          day = date&.iso8601 || t('admin.lists.releases.pending')
+          ["#{day}（#{t('admin.home.albums', number: number_with_delimiter(count))}）", date&.iso8601 || 'pending']
+        end
+        if releases.selected && options.none? { |_, value| value == releases.selected }
+          options.unshift([releases.selected == 'pending' ? t('admin.lists.releases.pending') : releases.selected, releases.selected])
+        end
+        options_for_select(options.unshift([t('admin.lists.releases.all'), '']), releases.selected)
       end
 
       # 並べ替えに使っている値。見えないと、なぜこの順番なのかがわからない。ほかの列の値は、いつもカードに出ている。
