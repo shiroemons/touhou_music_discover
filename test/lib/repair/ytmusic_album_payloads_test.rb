@@ -250,7 +250,7 @@ module Repair
       end
     end
 
-    test 'sync_tracks: 修復後にtrack_numberで突き合わせてYtmusicTrackが同期される' do
+    test 'sync_tracks: 曲番号と動画・プレイリストが一致した場合だけ同期する' do
       album = create_album
       track1 = create_track(album)
       track2 = create_track(album)
@@ -263,7 +263,7 @@ module Repair
       ytmusic_track2 = create_ytmusic_track(ytmusic_album:, album:, track: track2, track_number: 2, name: 'Old 2')
       ytmusic_track_zero = create_ytmusic_track(ytmusic_album:, album:, track: track_zero, track_number: 0, name: 'Old 0')
       fixed_album = build_fixed_album(tracks_payload: [
-                                        { 'track_number' => 1, 'video_id' => 'new1', 'playlist_id' => 'newpl1', 'title' => 'New Title 1' },
+                                        { 'track_number' => 1, 'video_id' => ytmusic_track1.video_id, 'playlist_id' => ytmusic_track1.playlist_id, 'title' => 'New Title 1' },
                                         { 'track_number' => 2, 'video_id' => 'new2', 'playlist_id' => 'newpl2', 'title' => 'New Title 2' }
                                       ])
 
@@ -272,9 +272,9 @@ module Repair
       end
 
       assert_equal 'New Title 1', ytmusic_track1.reload.name
-      assert_equal 'new1', ytmusic_track1.payload['video_id']
-      assert_equal 'New Title 2', ytmusic_track2.reload.name
-      assert_equal 'new2', ytmusic_track2.payload['video_id']
+      assert_equal ytmusic_track1.video_id, ytmusic_track1.payload['video_id']
+      assert_equal 'Old 2', ytmusic_track2.reload.name
+      assert_equal 'old', ytmusic_track2.payload['video_id']
       assert_equal 'Old 0', ytmusic_track_zero.reload.name
     end
 

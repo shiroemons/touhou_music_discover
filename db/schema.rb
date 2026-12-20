@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -36,8 +36,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
     t.integer "total_tracks"
     t.datetime "updated_at", null: false
     t.string "url"
+    t.string "selection_status", default: "candidate", null: false
+    t.text "selection_reason"
+    t.datetime "reviewed_at"
+    t.index ["album_id"], name: "apple_music_albums_selected_album", unique: true, where: "((selection_status)::text = 'selected'::text)"
     t.index ["album_id"], name: "index_apple_music_albums_on_album_id"
     t.index ["apple_music_id"], name: "index_apple_music_albums_on_apple_music_id", unique: true
+    t.check_constraint "selection_status::text = ANY (ARRAY['selected'::character varying, 'candidate'::character varying, 'rejected'::character varying]::text[])", name: "apple_music_albums_selection_status"
   end
 
   create_table "apple_music_artists", id: :uuid, default: -> { "public.gen_random_uuid()" }, force: :cascade do |t|
@@ -205,7 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
     t.string "url"
     t.index ["album_id"], name: "index_spotify_albums_on_active_album_id_unique", unique: true, where: "active"
     t.index ["album_id"], name: "index_spotify_albums_on_album_id"
-    t.index ["spotify_id"], name: "index_spotify_albums_on_spotify_id"
+    t.index ["spotify_id"], name: "unique_spotify_album_external_id", unique: true
   end
 
   create_table "spotify_artists", id: :uuid, default: -> { "public.gen_random_uuid()" }, force: :cascade do |t|
@@ -283,6 +288,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
     t.index ["track_id"], name: "index_spotify_tracks_on_track_id"
   end
 
+  create_table "streaming_album_changes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "album_id", null: false
+    t.string "service", null: false
+    t.text "reason", null: false
+    t.jsonb "before_snapshot", null: false
+    t.jsonb "after_snapshot", null: false
+    t.string "action_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["album_id"], name: "index_streaming_album_changes_on_album_id"
+  end
+
   create_table "tracks", id: :uuid, default: -> { "public.gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "is_touhou", default: true, null: false
@@ -333,11 +350,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
     t.datetime "updated_at", null: false
     t.string "url"
     t.date "youtube_published_on"
+    t.string "selection_status", default: "candidate", null: false
+    t.text "selection_reason"
+    t.datetime "reviewed_at"
     t.index ["album_id", "browse_id"], name: "index_ytmusic_albums_on_album_id_and_browse_id", unique: true
     t.index ["album_id"], name: "index_ytmusic_albums_on_album_id"
+    t.index ["album_id"], name: "ytmusic_albums_selected_album", unique: true, where: "((selection_status)::text = 'selected'::text)"
     t.index ["browse_id"], name: "index_ytmusic_albums_on_browse_id"
     t.index ["distributed_on"], name: "index_ytmusic_albums_on_distributed_on"
     t.index ["distribution_fetched_at"], name: "index_ytmusic_albums_on_distribution_fetched_at"
+    t.check_constraint "selection_status::text = ANY (ARRAY['selected'::character varying, 'candidate'::character varying, 'rejected'::character varying]::text[])", name: "ytmusic_albums_selection_status"
   end
 
   create_table "ytmusic_tracks", id: :uuid, default: -> { "public.gen_random_uuid()" }, force: :cascade do |t|
@@ -386,6 +408,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_20_000000) do
   add_foreign_key "spotify_tracks", "albums"
   add_foreign_key "spotify_tracks", "spotify_albums"
   add_foreign_key "spotify_tracks", "tracks"
+  add_foreign_key "streaming_album_changes", "albums"
   add_foreign_key "tracks_original_songs", "tracks"
   add_foreign_key "ytmusic_albums", "albums"
   add_foreign_key "ytmusic_tracks", "albums"

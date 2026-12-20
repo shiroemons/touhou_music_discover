@@ -5,7 +5,14 @@ module AppleMusicClient
     LIMIT = 100
 
     def self.fetch_album_tracks(apple_music_album)
-      return if AppleMusicTrack.where(apple_music_album_id: apple_music_album.id).count == apple_music_album.total_tracks
+      return if apple_music_album.album_id.blank? || apple_music_album.rejected?
+
+      known_ids = Array(apple_music_album.payload&.dig('relationships', 'tracks', 'data')).pluck('id')
+      saved = apple_music_album.apple_music_tracks.includes(:track).to_a
+      complete = StreamingTrackImport.complete?(apple_music_album, saved, :apple_music_id, known_ids) do |row|
+        AppleMusicTrack.matching_parent?(row.payload, apple_music_album) && row.payload.dig('attributes', 'isrc') == row.isrc
+      end
+      return if complete
 
       am_tracks = fetch_tracks(apple_music_album.apple_music_id)
       am_tracks.each do |am_track|
@@ -29,6 +36,7 @@ module AppleMusicClient
     def self.fetch_tracks_by_isrc(isrc)
       am_tracks = AppleMusic::Song.get_collection_by_isrc(isrc)
       am_tracks.each do |am_track|
+        next if am_track.isrc != isrc
         next unless am_track.albums&.dig('data')
 
         am_track.albums['data'].each do |am_album|
@@ -43,16 +51,7 @@ module AppleMusicClient
       am_tracks = AppleMusic::Song.get_collection_by_ids(ids)
       am_tracks.each do |am_track|
         apple_music_track = apple_music_tracks.find { it.apple_music_id == am_track.id }
-        apple_music_track&.update(
-          name: am_track.name,
-          artist_name: am_track.artist_name,
-          composer_name: am_track.composer_name.to_s,
-          url: am_track.url,
-          disc_number: am_track.disc_number,
-          track_number: am_track.track_number,
-          duration_ms: am_track.duration_in_millis,
-          payload: am_track.as_json
-        )
+        AppleMusicTrack.save_track(apple_music_track.apple_music_album, am_track) if apple_music_track
       end
     end
   end

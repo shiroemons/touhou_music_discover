@@ -6,6 +6,7 @@ class Album < ApplicationRecord
   TITLE_SOURCE_OPTIONS = %w[spotify apple_music ytmusic line_music].freeze
 
   has_many :circles_albums, dependent: :destroy
+  has_many :streaming_album_changes, dependent: :restrict_with_exception
   has_many :circles, through: :circles_albums
   has_many :tracks, foreign_key: :jan_code, primary_key: :jan_code, inverse_of: :album, dependent: :destroy
   has_many :apple_music_tracks, -> { order(Arel.sql('apple_music_tracks.disc_number ASC, apple_music_tracks.track_number ASC')) }, inverse_of: :album, dependent: :destroy
@@ -14,18 +15,20 @@ class Album < ApplicationRecord
   has_many :spotify_albums, dependent: :destroy
   has_many :ytmusic_tracks, -> { order(Arel.sql('ytmusic_tracks.track_number ASC')) }, inverse_of: :album, dependent: :destroy
 
-  has_one :apple_music_album, dependent: :destroy
+  has_many :apple_music_albums, dependent: :destroy
+  has_many :ytmusic_albums, dependent: :destroy
+  has_one :apple_music_album, -> { selected }, inverse_of: :album, dependent: nil
   has_one :spotify_album, -> { where(active: true) }, inverse_of: :album, dependent: nil
   has_one :line_music_album, dependent: :destroy
-  has_one :ytmusic_album, dependent: :destroy
+  has_one :ytmusic_album, -> { selected }, inverse_of: :album, dependent: nil
 
   validates :title_source_override, inclusion: { in: TITLE_SOURCE_OPTIONS }, allow_blank: true
 
   common_columns = %i[name url release_date total_tracks payload]
-  delegate :apple_music_id, *common_columns.push(:label), to: :apple_music_album, allow_nil: true, prefix: true
-  delegate :spotify_id, *common_columns.push(:label), to: :spotify_album, allow_nil: true, prefix: true
+  delegate :apple_music_id, :label, *common_columns, to: :apple_music_album, allow_nil: true, prefix: true
+  delegate :spotify_id, :label, *common_columns, to: :spotify_album, allow_nil: true, prefix: true
   delegate :line_music_id, *common_columns, to: :line_music_album, allow_nil: true, prefix: true
-  delegate :ytmusic_id, *%i[name url total_tracks payload distributed_on], to: :ytmusic_album, allow_nil: true, prefix: true
+  delegate :browse_id, :name, :url, :total_tracks, :payload, :distributed_on, to: :ytmusic_album, allow_nil: true, prefix: true
 
   scope :missing_circles, -> { where.missing(:circles) }
   scope :missing_apple_music_album, -> { where.missing(:apple_music_album) }
@@ -60,6 +63,11 @@ class Album < ApplicationRecord
     return @display_title_resolution_cache.last if @display_title_resolution_cache&.first == cache_key
 
     cache_display_title_resolution(AlbumTitleResolver.for(self))
+  end
+
+  def reload(...)
+    @display_title_resolution_cache = nil
+    super
   end
 
   def cache_display_title_resolution(resolution)

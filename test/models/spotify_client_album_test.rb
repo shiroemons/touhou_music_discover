@@ -138,7 +138,7 @@ module SpotifyClient
         search_page: page_body([simplified_album_body(spotify_id)]),
         tracks_pages: [page_body([simplified_track_body(1)])]
       )
-      track_api, track_calls = fake_track_api({ 'track-1' => full_track_body(1) })
+      track_api, track_calls = fake_track_api({ 'track-1' => full_track_body(1, spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -163,7 +163,7 @@ module SpotifyClient
       album_api, album_calls = fake_album_api(
         tracks_pages: [page_body([simplified_track_body(1)])]
       )
-      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1) })
+      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1, spotify_album.spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -184,7 +184,7 @@ module SpotifyClient
       album_api, _album_calls = fake_album_api(
         tracks_pages: [page_body([simplified_track_body(1), simplified_track_body(2)])]
       )
-      track_api, track_calls = fake_track_api({ 'track-2' => full_track_body(2) })
+      track_api, track_calls = fake_track_api({ 'track-2' => full_track_body(2, spotify_album.spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -195,6 +195,36 @@ module SpotifyClient
       end
 
       assert_equal %w[track-2], called_ids(track_calls)
+    end
+
+    test '外部親の異なる曲が混在していても、正しい版が揃っていれば追加取得しない' do
+      edition = create_spotify_album(total_tracks: 1)
+      create_spotify_track(edition, 1)
+      wrong = create_spotify_track(edition, 2)
+      wrong.update!(payload: full_track_body(2, 'another-edition'))
+      album_api, calls = fake_album_api
+
+      stub_const(SpotifyApi, :Album, album_api) do
+        SpotifyClient::Album.process_album(SpotifyApi::Response.build(simplified_album_body(edition.spotify_id)))
+      end
+
+      assert_empty calls[:tracks]
+      assert_predicate edition.reload, :complete_tracks?
+    end
+
+    test '指定した曲と違うIDが返った場合は保存しない' do
+      edition = create_spotify_album(total_tracks: 1)
+      album_api, = fake_album_api(tracks_pages: [page_body([simplified_track_body(1)])])
+      other = full_track_body(1, edition.spotify_id).merge('id' => 'other')
+      track_api, = fake_track_api({ 'track-1' => other })
+
+      stub_const(SpotifyApi, :Album, album_api) do
+        stub_const(SpotifyApi, :Track, track_api) do
+          assert_no_difference 'SpotifyTrack.count' do
+            SpotifyClient::Album.process_album(SpotifyApi::Response.build(simplified_album_body(edition.spotify_id)))
+          end
+        end
+      end
     end
 
     test 'native backend pages through albums with more than one page of tracks' do
@@ -216,7 +246,7 @@ module SpotifyClient
         ]
       )
       track_api, _track_calls = fake_track_api(
-        (1..(SpotifyClient::Album::LIMIT + 1)).index_with { |number| full_track_body(number) }
+        (1..(SpotifyClient::Album::LIMIT + 1)).index_with { |number| full_track_body(number, spotify_id) }
                                              .transform_keys { |number| "track-#{number}" }
       )
 
@@ -247,7 +277,7 @@ module SpotifyClient
         find_results: { spotify_id => full_album_body(spotify_id:, jan_code:, tracks: [simplified_track_body(1)]) },
         tracks_pages: [page_body([simplified_track_body(1)])]
       )
-      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1) })
+      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1, spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -270,7 +300,7 @@ module SpotifyClient
         },
         tracks_pages: [page_body([simplified_track_body(1)])]
       )
-      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1) })
+      track_api, _track_calls = fake_track_api({ 'track-1' => full_track_body(1, spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -296,7 +326,7 @@ module SpotifyClient
         find_results: { spotify_id => full_album_body(spotify_id:, jan_code:, tracks: [relinked_track]) },
         tracks_pages: [page_body([simplified_track_body(1)])]
       )
-      track_api, track_calls = fake_track_api({ 'track-1' => full_track_body(1) })
+      track_api, track_calls = fake_track_api({ 'track-1' => full_track_body(1, spotify_id) })
 
       stub_const(SpotifyApi, :Album, album_api) do
         stub_const(SpotifyApi, :Track, track_api) do
@@ -332,7 +362,7 @@ module SpotifyClient
         ]
       )
       track_api, _track_calls = fake_track_api(
-        (1..SpotifyClient::Album::LIMIT).index_with { |number| full_track_body(number) }
+        (1..SpotifyClient::Album::LIMIT).index_with { |number| full_track_body(number, spotify_id) }
                                         .transform_keys { |number| "track-#{number}" }
       )
 
@@ -477,7 +507,8 @@ module SpotifyClient
         disc_number: 1,
         track_number: number,
         duration_ms: 1000,
-        payload: {}
+        url: "https://open.spotify.com/track/track-#{number}",
+        payload: full_track_body(number, spotify_album.spotify_id)
       )
     end
 
@@ -522,8 +553,8 @@ module SpotifyClient
       }
     end
 
-    def full_track_body(number)
-      simplified_track_body(number).merge('external_ids' => { 'isrc' => format('ISRC%04d', number) })
+    def full_track_body(number, album_id)
+      simplified_track_body(number).merge('external_ids' => { 'isrc' => format('ISRC%04d', number) }, 'album' => { 'id' => album_id })
     end
 
     def page_body(items, next_url: nil)

@@ -14,6 +14,48 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
     end
   end
 
+  test '同名の別人を除外して全曲一致する候補を選び、却下した組は再取得しない' do
+    album = Album.create!(jan_code: '4582736137299')
+    source = AppleMusicAlbum.create!(
+      album:, apple_music_id: 'inferno', name: 'Inferno', label: Album::TOUHOU_MUSIC_LABEL, total_tracks: 2,
+      payload: { 'attributes' => { 'artistName' => 'イノライ' } }
+    )
+    videos = %w[Inferno ノンフィクション].map.with_index(1) do |name, number|
+      recording = Track.create!(album:, isrc: "isrc-#{number}")
+      AppleMusicTrack.create!(
+        album:, apple_music_album: source, apple_music_id: "track-#{number}", label: source.label,
+        track: recording, name:, track_number: number
+      )
+      { 'title' => name, 'video_id' => "video-#{number}", 'track_number' => number }
+    end
+    responses = ['Kevin X Bivins', 'Inorai - Topic'].map do |artist|
+      build_api_album(title: 'Inferno', track_total_count: 2, playable_track_count: 2).tap do |response|
+        response.define_singleton_method(:as_json) do
+          { 'title' => title, 'artists' => [{ 'name' => artist }], 'tracks' => videos }
+        end
+      end
+    end
+    candidate = Struct.new(:title, :browse_id)
+    results = [candidate.new('Inferno', 'wrong'), candidate.new('Inferno', 'right')]
+    api = Class.new
+    api.define_singleton_method(:search) { |_| Struct.new(:data).new({ albums: results }) }
+    api.define_singleton_method(:find) { |id| responses.fetch(id == 'wrong' ? 0 : 1) }
+
+    stub_const(YtMusic, :Album, api) do
+      assert_difference 'YtmusicAlbum.count', 1 do
+        2.times { assert YtmusicAlbum.search_and_save('Inferno', source) }
+      end
+      selected = album.reload.ytmusic_album
+
+      assert_equal 'right', selected.browse_id
+      assert_not selected.update_album(responses.first, selected.url)
+      selected.update!(selection_status: 'rejected')
+
+      assert_not YtmusicAlbum.search_and_save('Inferno', source)
+      assert_nil album.reload.ytmusic_album
+    end
+  end
+
   test 'save_album reuses the row with the same album_id and browse_id when other attributes differ' do
     album = Album.create!(jan_code: "ytmusic-album-save-#{SecureRandom.hex(4)}")
     browse_id = "MPREb_#{SecureRandom.hex(4)}"

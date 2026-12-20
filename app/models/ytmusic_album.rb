@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class YtmusicAlbum < ApplicationRecord
+  include StreamingEdition
+
   DISTRIBUTION_SUCCESS_SOURCES = %w[art_track_mode all_track_mode single_track].freeze
   DISTRIBUTION_ALGORITHM_VERSION = 'distribution-calculator-v1'
   DISTRIBUTION_CORRECTED_SOURCE = 'corrected'
@@ -107,14 +109,18 @@ class YtmusicAlbum < ApplicationRecord
       return nil
     end
 
-    ytmusic_album = find_or_create_by!(album_id:, browse_id:) do |record|
-      record.name = album.title
-    end
+    return if browse_id.blank?
 
-    ytmusic_album.update_album(album, "https://music.youtube.com/browse/#{browse_id}")
-    ytmusic_album
+    transaction do
+      parent = Album.unscoped.lock.find(album_id)
+      edition = unscoped.lock.find_or_initialize_by(album_id:, browse_id:)
+      edition.album = parent
+      edition.selection_reason = '別のJANでも同じbrowse IDを使用しているため要確認' if edition.new_record? && unscoped.exists?(browse_id:)
+      edition if edition.update_album(album, "https://music.youtube.com/browse/#{browse_id}")
+    end
   end
 
+  # rubocop:disable-next Naming/PredicateMethod -- 検索結果を保存する副作用がある。
   def self.search_and_save(query, album)
     response = YtMusic::Album.search(query)
     return false if response.data[:albums].blank?
@@ -127,65 +133,41 @@ class YtmusicAlbum < ApplicationRecord
                  end
     return false if ytm_albums.empty?
 
-    if album.is_a?(SpotifyAlbum)
-      ytm_albums.each do |ytm_album|
-        return find_and_save(ytm_album.browse_id, album) if ytm_album.title == album.name && album.payload['artists'].map { |artist| artist['name'] }.join(' ')
-      end
-    end
-
     ytm_albums.each do |ytm_album|
-      if album.name.unicode_normalize.include?('【睡眠用】東方ピアノ癒やし子守唄')
-        album_name = album.name.unicode_normalize.sub(/\(.*\z/, '').tr('０-９', '0-9').strip
-        ytm_album_title = ytm_album.title.unicode_normalize.sub(/\(.*\z/, '').tr('０-９', '0-9').strip
-        next if album_name != ytm_album_title
+      album_name = normalized_ytmusic_title(album.name)
+      ytm_album_title = normalized_ytmusic_title(ytm_album.title)
+      if album_name == ytm_album_title
+        return true if find_and_save(ytm_album.browse_id, album)
 
-        similar = Similar.new(album_name, ytm_album_title)
-        return true if similar_check_and_save(similar, album, ytm_album)
+        next
       end
-
-      album_name = album.name.unicode_normalize
-                        .gsub(/\p{In_Halfwidth_and_Fullwidth_Forms}+/) { |str| str.unicode_normalize(:nfkd) }
-                        .gsub(/[(|（\[].*[)|）\]]/, '').delete_suffix(' - EP')
-                        .tr('０-９', '0-9').strip
-      ytm_album_title = ytm_album.title.unicode_normalize
-                                 .gsub(/\p{In_Halfwidth_and_Fullwidth_Forms}+/) { |str| str.unicode_normalize(:nfkd) }
-                                 .gsub(/[(|（\[].*[)|）\]]/, '')
-                                 .tr('０-９', '0-9').strip
       similar = Similar.new(album_name, ytm_album_title)
       return true if similar_check_and_save(similar, album, ytm_album)
     end
-
-    ytm_album = ytmusic_albums.find do |ytmusic_album|
-      ytmusic_album.title == album.name &&
-        ytmusic_album.year == album.release_date.year.to_s &&
-        ytmusic_album.artists.map(&:name).join(' / ') == album.artist_name
-    end
-
-    return find_and_save(ytm_album.browse_id, album) if ytm_album
 
     false
   end
 
   # rubocop:disable-next Naming/PredicateMethod
   def self.find_and_save(browse_id, album)
+    return false if unscoped.exists?(album_id: album.album_id, browse_id:, selection_status: 'rejected')
+
     ytmusic_album = YtMusic::Album.find(browse_id)
     return false if ytmusic_album.nil? || album.total_tracks != ytmusic_album.track_total_count
     return false if album.release_date && ytmusic_album.year.present? && album.release_date.year.to_s != ytmusic_album.year
 
-    save_album(album.album_id, browse_id, ytmusic_album).present?
+    save_album(album.album_id, browse_id, ytmusic_album)&.selected? || false
   end
 
-  # rubocop:disable-next Naming/PredicateMethod
   def self.similar_check_and_save(similar, album, ytm_album)
     return false unless similar.average.to_d > BigDecimal('0.80') && similar.jarowinkler_similar.to_d > BigDecimal('0.85')
 
-    ytmusic_album = YtMusic::Album.find(ytm_album.browse_id)
-    return false if ytmusic_album.nil? || album.total_tracks != ytmusic_album.track_total_count
-
-    save_album(album.album_id, ytm_album.browse_id, ytmusic_album).present?
+    find_and_save(ytm_album.browse_id, album)
   end
 
   def update_album(album, url)
+    return false if rejected? || url != "https://music.youtube.com/browse/#{browse_id}"
+
     if album.degraded?
       Rails.logger.warn "YtmusicAlbum##{id} (browse_id: #{browse_id}) の取得結果が縮退しているためpayload更新をスキップしました"
       return false
@@ -197,13 +179,28 @@ class YtmusicAlbum < ApplicationRecord
       return false
     end
 
+    incoming = album.as_json
+    match = Match.new(self.album, incoming)
+    if match.verifiable?
+      return false if match.tracks.empty? || Array(incoming['tracks']).size != album.track_total_count
+    elsif new_record?
+      self.selection_reason = '照合できる配信版がないため要確認'
+    elsif selected? && payload&.dig('artists').present?
+      return false
+    end
+    if persisted? && incoming['tracks'].present?
+      known = Array(payload&.dig('tracks')).select { it['video_id'].present? && it['track_number'].to_i.positive? }
+      fetched = incoming['tracks'].index_by { it['track_number'] }
+      return false unless known.all? { fetched.dig(it['track_number'], 'video_id') == it['video_id'] }
+    end
+
     update(
       name: album.title,
       release_year: album.year,
       url:,
       playlist_url: album.playlist_url,
       total_tracks: album.track_total_count,
-      payload: album.as_json
+      payload: incoming
     )
   end
 
@@ -291,9 +288,9 @@ class YtmusicAlbum < ApplicationRecord
 
       outcome = begin
         process_album_with_spotify(album)
-        process_album_with_apple_music(album) if album.apple_music_album.present? && !unscoped.exists?(album_id: album.id)
+        process_album_with_apple_music(album) if album.apple_music_album.present? && !unscoped.selected.exists?(album_id: album.id)
 
-        if unscoped.exists?(album_id: album.id)
+        if unscoped.selected.exists?(album_id: album.id)
           stats[:acquired_albums] += 1
           '取得'
         else
@@ -336,7 +333,7 @@ class YtmusicAlbum < ApplicationRecord
         next
       end
 
-      if album.ytmusic_album.present? || YtmusicAlbum.exists?(browse_id:)
+      if album.ytmusic_album.present? || YtmusicAlbum.exists?(album_id: album.id, browse_id:)
         result[:skipped] += 1
         Admin::ActionProgress.advance(message: "JANを処理しています: #{jan_code}")
         next
@@ -351,7 +348,10 @@ class YtmusicAlbum < ApplicationRecord
           next
         end
 
-        save_album(album.id, browse_id, ytmusic_album)
+        unless save_album(album.id, browse_id, ytmusic_album)
+          result[:skipped] += 1
+          next
+        end
         result[:created] += 1
         Rails.logger.info "作成: JAN #{jan_code} → YouTube Music browse ID #{browse_id}"
       rescue StandardError => e
@@ -473,7 +473,7 @@ class YtmusicAlbum < ApplicationRecord
   def self.normalized_ytmusic_title(title)
     normalize_ytmusic_text(title)
       .sub(/\s*[-–—]\s*(?:single|ep)\z/i, '')
-      .sub(/\s*[(（]\s*feat\..*[)）]\s*\z/i, '')
+      .sub(/\s*\(\s*feat\.[^()]*\)\s*\z/i, '')
       .strip
   end
 

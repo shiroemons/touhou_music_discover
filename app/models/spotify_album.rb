@@ -21,36 +21,39 @@ class SpotifyAlbum < ApplicationRecord
   validates :album_id, uniqueness: { conditions: -> { active } }, if: :active?
 
   def self.save_album(s_album)
-    # labelが "東方同人音楽流通" 以外は nil を返す
-    return nil if s_album.label != ::Album::TOUHOU_MUSIC_LABEL
+    return unless s_album&.label == ::Album::TOUHOU_MUSIC_LABEL
 
-    album = ::Album.find_or_create_by!(jan_code: s_album.external_ids['upc'])
-    existing_spotify_album = album.spotify_album
-    return existing_spotify_album if existing_spotify_album.present? && existing_spotify_album.spotify_id != s_album.id
+    jan_code = s_album.external_ids&.dig('upc')
+    url = s_album.external_urls&.dig('spotify')
+    return if [s_album.id, jan_code, url, s_album.name, s_album.album_type, s_album.total_tracks].any?(&:blank?)
 
-    spotify_album = ::SpotifyAlbum.find_or_initialize_by(spotify_id: s_album.id)
-    spotify_album.assign_attributes(
-      album:,
-      album_type: s_album.album_type,
-      name: s_album.name,
-      label: s_album.label,
-      url: s_album.external_urls['spotify'],
-      total_tracks: s_album.total_tracks
-    )
-    spotify_album.save!
+    transaction do
+      existing = unscoped.find_by(spotify_id: s_album.id)
+      next if existing && existing.jan_code != jan_code
 
-    if s_album.release_date
-      release_date = begin
-        Date.parse(s_album.release_date)
-      rescue StandardError
-        # release_date が "年のみ" の場合がある。 "01/01"を設定する
-        Date.parse("#{s_album.release_date}/01/01")
+      album = ::Album.find_or_create_by!(jan_code:)
+      album.lock!
+      edition = unscoped.find_or_initialize_by(spotify_id: s_album.id)
+      if edition.new_record?
+        edition.album = album
+        edition.active = !unscoped.exists?(album_id: album.id)
       end
-      spotify_album.update!(release_date:)
-    end
+      next if edition.album_id != album.id
 
-    spotify_album.update!(payload: spotify_album.payload_preserving_available_markets(s_album.as_json))
-    spotify_album
+      if s_album.release_date.present?
+        date = s_album.release_date
+        edition.release_date = Date.parse(date.match?(/\A\d{4}\z/) ? "#{date}-01-01" : date)
+      end
+      edition.update!(
+        album_type: s_album.album_type,
+        name: s_album.name,
+        label: s_album.label,
+        url:,
+        total_tracks: s_album.total_tracks,
+        payload: edition.payload_preserving_available_markets(s_album.as_json)
+      )
+      edition
+    end
   end
 
   def artist_name
@@ -78,11 +81,12 @@ class SpotifyAlbum < ApplicationRecord
   end
 
   def active_candidate_score
+    rows = active? ? matching_tracks : []
     [
       jp_available? ? 1 : 0,
       available_markets.any? ? 1 : 0,
-      complete_tracks? ? 1 : 0,
-      spotify_tracks.size,
+      complete_tracks?(rows) ? 1 : 0,
+      rows.size,
       total_tracks.to_i,
       created_at.to_i,
       id
@@ -120,9 +124,22 @@ class SpotifyAlbum < ApplicationRecord
     fetched_payload.merge('available_markets' => existing_markets)
   end
 
+  def complete_tracks?(rows = matching_tracks)
+    active? && edition_complete?(rows)
+  end
+
+  # 非採用版も選択前に全曲を検査する。別版の曲で取得済み扱いにしない。
+  def edition_complete?(rows = matching_tracks)
+    known_ids = Array(payload&.dig('tracks', 'items')).map { it.dig('linked_from', 'id') || it['id'] }
+    StreamingTrackImport.complete?(self, rows, :spotify_id, known_ids) do |row|
+      row.payload.dig('external_ids', 'isrc') == row.isrc && row.payload['linked_from'].blank?
+    end
+  end
+
   private
 
-  def complete_tracks?
-    total_tracks.to_i.positive? && spotify_tracks.size >= total_tracks.to_i
+  def matching_tracks
+    rows = spotify_tracks.loaded? ? spotify_tracks : spotify_tracks.includes(:track)
+    rows.select { it.album_id == album_id && it.payload&.dig('album', 'id') == spotify_id }
   end
 end

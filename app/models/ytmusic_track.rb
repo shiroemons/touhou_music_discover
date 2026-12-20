@@ -39,7 +39,8 @@ class YtmusicTrack < ApplicationRecord
         )
       end
 
-      Album.includes(:ytmusic_album, spotify_album: [:spotify_tracks], apple_music_album: [:apple_music_tracks]).where(id: ids).then do |records|
+      Album.includes(ytmusic_album: :ytmusic_tracks, spotify_album: { spotify_tracks: :track },
+                     apple_music_album: { apple_music_tracks: :track }).where(id: ids).then do |records|
         ParallelRunner.each(records, workers: :ytmusic, finish: finish_callback) do |r|
           process_album(r)
         end
@@ -49,82 +50,56 @@ class YtmusicTrack < ApplicationRecord
 
   def self.process_album(album)
     ytm_album = album.ytmusic_album
-    return if ytm_album.blank? || ytm_album.total_tracks == ytm_album.ytmusic_tracks.size
+    return unless ytm_album&.selected?
 
-    ytm_tracks = ytm_album.payload&.dig('tracks')
-    return if ytm_tracks.blank?
+    matched = YtmusicAlbum::Match.new(album, ytm_album.payload).tracks
+    return if matched.empty? || matched.size != ytm_album.total_tracks
 
-    if album.apple_music_album.present?
-      process_am_tracks(album, ytm_album, ytm_tracks)
-    elsif album.spotify_album.present?
-      process_sp_tracks(album, ytm_album, ytm_tracks)
+    existing = ytm_album.ytmusic_tracks.index_by(&:track_id)
+    complete = matched.all? do |track_id, video|
+      row = existing[track_id]
+      row && row.album_id == album.id && row.video_id == video['video_id'] && row.playlist_id == video['playlist_id'] &&
+        row.url.present? && row.url == video['url'] && row.name == video['title'] && row.track_number == video['track_number']
     end
-  end
+    return if complete
 
-  def self.process_am_tracks(album, ytm_album, ytm_tracks)
-    album.apple_music_album.apple_music_tracks.each do |am_track|
-      ytm_track = ytm_tracks.find { it['track_number'] == am_track.track_number }
-      next if ytm_track.nil?
+    ytm_album.with_lock do
+      next unless ytm_album.selected?
 
-      save_track(album.id, am_track.track_id, ytm_album, ytm_track)
-    end
-  end
-
-  def self.process_sp_tracks(album, ytm_album, ytm_tracks)
-    album.spotify_album.spotify_tracks.each do |s_track|
-      ytm_track = ytm_tracks.find { it['track_number'] == s_track.track_number }
-      next if ytm_track.nil?
-
-      save_track(album.id, s_track.track_id, ytm_album, ytm_track)
+      YtmusicAlbum::Match.new(ytm_album.album, ytm_album.payload).tracks.each do |track_id, video|
+        persist_video(ytm_album, track_id, video)
+      end
     end
   end
 
   def self.save_track(album_id, track_id, ytm_album, ytm_track)
-    # payloadから該当するtrack_numberのトラックを再度確認
-    payload_tracks = ytm_album.payload&.dig('tracks')
-    return if payload_tracks.blank?
+    ytm_album.with_lock do
+      next if ytm_album.album_id != album_id || !ytm_album.selected?
 
-    # payloadから同じtrack_numberのトラックを探す
-    track_number = ytm_track['track_number']
-    return if track_number.blank?
+      matched = YtmusicAlbum::Match.new(ytm_album.album, ytm_album.payload).tracks
+      next unless matched.size == ytm_album.total_tracks && matched[track_id] && matched[track_id] == ytm_track
 
-    payload_track = payload_tracks.find { |t| t['track_number'] == track_number }
-    return if payload_track.nil?
-
-    # payloadのトラック情報を使用
-    title = payload_track['title']
-    url = payload_track['url']
-    video_id = payload_track['video_id']
-    playlist_id = payload_track['playlist_id']
-
-    # 必須フィールドのチェック
-    return if title.blank? || url.blank? || video_id.blank? || playlist_id.blank?
-
-    # URLにvideo_idとplaylist_idの両方が含まれていない場合はスキップ
-    return unless url.include?(video_id.to_s) && url.include?(playlist_id.to_s)
-
-    ytmusic_track = ::YtmusicTrack.find_or_create_by!(
-      ytmusic_album_id: ytm_album.id,
-      track_id:
-    ) do |record|
-      record.album_id = album_id
-      record.video_id = video_id
-      record.playlist_id = playlist_id
-      record.name = title
+      persist_video(ytm_album, track_id, ytm_track)
     end
-
-    ytmusic_track.update(
-      album_id:,
-      video_id:,
-      playlist_id:,
-      name: title,
-      url:,
-      track_number:,
-      payload: payload_track
-    )
   end
 
+  def self.persist_video(edition, track_id, video)
+    video_id, playlist_id, url = video.values_at('video_id', 'playlist_id', 'url')
+    return if video_id.blank? || playlist_id.blank? || url != "https://music.youtube.com/watch?v=#{video_id}&list=#{playlist_id}"
+
+    row = unscoped.find_or_initialize_by(ytmusic_album_id: edition.id, track_id:)
+    return if row.persisted? && (row.album_id != edition.album_id || row.video_id != video_id)
+
+    row.update!(album_id: edition.album_id, video_id:, playlist_id:, url:, name: video['title'],
+                track_number: video['track_number'], payload: video)
+  end
+  private_class_method :persist_video
+
   def update_track(ytm_track)
+    return false unless ytmusic_album.selected? && ytmusic_album.album_id == album_id && track.jan_code == jan_code
+    return false if video_id != ytm_track['video_id'] || playlist_id != ytm_track['playlist_id'] || track_number != ytm_track['track_number']
+    return false unless Array(ytmusic_album.payload&.dig('tracks')).include?(ytm_track)
+
     update(
       name: ytm_track['title'],
       track_number: ytm_track['track_number'],

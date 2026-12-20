@@ -17,7 +17,7 @@ class AppleMusicTrackTest < ActiveSupport::TestCase
     keyword_init: true
   ) do
     def as_json(*)
-      { 'id' => id, 'name' => name }
+      { 'id' => id, 'name' => name, 'attributes' => { 'isrc' => isrc } }
     end
   end
 
@@ -75,6 +75,28 @@ class AppleMusicTrackTest < ActiveSupport::TestCase
 
     assert_equal [[0, 2], [1, 2]], updates.pluck(:current, :total)
     fetched.zip(updates).each { |isrc, update| assert_includes update[:message], isrc }
+  end
+
+  test '件数が同じでも未取得項目を補完し、完全な版は再取得しない' do
+    album = create_apple_music_album
+    album.update!(total_tracks: 1)
+    song = build_api_track(id: 'one', isrc: 'recording')
+    row = AppleMusicTrack.save_track(album, song)
+    row.update!(url: '')
+    requests = []
+    client = Class.new
+    client.define_singleton_method(:get_relationship) do |id, *|
+      requests << id
+      [song]
+    end
+
+    stub_const(AppleMusic, :Album, client) do
+      assert_no_difference 'AppleMusicTrack.count' do
+        2.times { AppleMusicClient::Track.fetch_album_tracks(album) }
+      end
+    end
+    assert_equal [album.apple_music_id], requests
+    assert_equal song.url, row.reload.url
   end
 
   private

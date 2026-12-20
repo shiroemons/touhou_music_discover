@@ -78,14 +78,14 @@ class YtmusicTrackTest < ActiveSupport::TestCase
   test 'save_track reuses the row with the same ytmusic_album_id and track_id when other attributes differ' do
     album, track, ytmusic_album = create_ytmusic_album
     payload_track = build_payload_track(title: 'Bad Apple!! feat. nomico')
-    ytmusic_album.update!(payload: { 'tracks' => [payload_track] })
+    ytmusic_album.update!(payload: album_payload(payload_track))
 
     assert_difference -> { YtmusicTrack.unscoped.count }, 1 do
       YtmusicTrack.save_track(album.id, track.id, ytmusic_album, payload_track)
     end
 
     renamed_track = build_payload_track(title: 'Bad Apple!! feat.nomico')
-    ytmusic_album.update!(payload: { 'tracks' => [renamed_track] })
+    ytmusic_album.update!(payload: album_payload(renamed_track))
 
     assert_no_difference -> { YtmusicTrack.unscoped.count } do
       YtmusicTrack.save_track(album.id, track.id, ytmusic_album, renamed_track)
@@ -98,12 +98,37 @@ class YtmusicTrackTest < ActiveSupport::TestCase
 
   test 'save_track skips a payload track whose url lacks the video id' do
     album, track, ytmusic_album = create_ytmusic_album
-    payload_track = build_payload_track(url: 'https://music.youtube.com/watch?v=other')
-    ytmusic_album.update!(payload: { 'tracks' => [payload_track] })
+    payload_track = build_payload_track(title: 'Bad Apple!! feat. nomico', url: 'https://music.youtube.com/watch?v=other')
+    ytmusic_album.update!(payload: album_payload(payload_track))
 
     assert_no_difference -> { YtmusicTrack.unscoped.count } do
       assert_nil YtmusicTrack.save_track(album.id, track.id, ytmusic_album, payload_track)
     end
+  end
+
+  test '曲番号だけ一致する別作品や却下済みの動画を追加しない' do
+    album, track, edition = create_ytmusic_album
+    video = build_payload_track(title: 'Bad Apple!! feat. nomico')
+    [
+      album_payload(video.merge('title' => '別の曲')),
+      album_payload(video.merge('title' => 'Bad Apple!! feat. nomico (Instrumental)')),
+      album_payload(video).merge('title' => '東方猫鍵盤10'),
+      album_payload(video).merge('artists' => [{ 'name' => '別のアーティスト' }])
+    ].each do |payload|
+      edition.update!(payload:)
+
+      assert_no_difference 'YtmusicTrack.count' do
+        YtmusicTrack.process_album(album.reload)
+      end
+    end
+    edition.update!(payload: album_payload(video))
+
+    assert_difference 'YtmusicTrack.count', 1 do
+      2.times { YtmusicTrack.process_album(album.reload) }
+    end
+    edition.update!(selection_status: 'rejected')
+
+    assert_nil YtmusicTrack.save_track(album.id, track.id, edition, video)
   end
 
   test 'reports progress while fetching YouTube Music tracks' do
@@ -133,6 +158,14 @@ class YtmusicTrackTest < ActiveSupport::TestCase
     jan_code = "ytmusic-track-save-#{SecureRandom.hex(4)}"
     album = Album.create!(jan_code:)
     track = Track.create!(jan_code:, isrc: "ISRC#{SecureRandom.hex(4)}")
+    source = AppleMusicAlbum.create!(
+      album:, apple_music_id: SecureRandom.hex(4), label: Album::TOUHOU_MUSIC_LABEL, name: '東方猫鍵盤9', total_tracks: 1,
+      payload: { 'attributes' => { 'artistName' => 'Artist' } }
+    )
+    AppleMusicTrack.create!(
+      album:, track:, apple_music_album: source, apple_music_id: SecureRandom.hex(4), label: source.label,
+      track_number: 1, name: 'Bad Apple!! feat. nomico'
+    )
     ytmusic_album = YtmusicAlbum.create!(
       album:,
       browse_id: "MPREb_#{SecureRandom.hex(4)}",
@@ -142,6 +175,10 @@ class YtmusicTrackTest < ActiveSupport::TestCase
     )
 
     [album, track, ytmusic_album]
+  end
+
+  def album_payload(video)
+    { 'title' => '東方猫鍵盤９', 'artists' => [{ 'name' => 'Artist' }], 'tracks' => [video] }
   end
 
   def build_payload_track(**attributes)
