@@ -51,9 +51,9 @@ namespace :touhou_music_discover do
       FileUtils.mkdir_p('tmp/export')
       File.open('tmp/export/touhou_music.tsv', 'w') do |f|
         f.puts("jan\tisrc\tno\tcircle\tspotify_album_artist_name\tspotify_album_name\tspotify_track_name\tspotify_album_url\tspotify_track_url\tapple_music_album_artist_name\tapple_music_album_name\tapple_music_track_name\tapple_music_album_url\tapple_music_track_url\tyoutube_music_album_artist_name\tyoutube_music_album_name\tyoutube_music_track_name\tyoutube_music_album_url\tyoutube_music_track_url\tline_music_album_artist_name\tline_music_album_name\tline_music_track_name\tline_music_album_url\tline_music_track_url")
-        Album.unscoped.includes(:circles, :apple_music_album, :line_music_album, :spotify_album, :ytmusic_album, tracks: %i[apple_music_tracks line_music_tracks spotify_tracks ytmusic_tracks]).order(jan_code: :asc).each do |album|
+        MusicExport.albums.each do |album|
           jan = album.jan_code
-          circle = album.circles&.map(&:name)&.join(' / ')
+          circle = album.circle_name
 
           # Spotify
           spotify_album_url = album.spotify_album&.url
@@ -72,32 +72,22 @@ namespace :touhou_music_discover do
           line_music_album_artist_name = album.line_music_album&.artist_name
           line_music_album_name = album.line_music_album&.name
 
-          # track_numberでソート
-          tracks = album.tracks.sort_by do |track|
-            track.apple_music_tracks&.find { it.album == album }&.track_number || track.spotify_track(album)&.track_number
-          end
-
-          tracks.each do |track|
-            isrc = track.isrc
-            apple_music_track = track.apple_music_tracks&.find { it.album == album }
-            line_music_track = track.line_music_tracks&.find { it.album == album }
-            spotify_track = track.spotify_track(album)
-            ytmusic_track = track.ytmusic_tracks&.find { it.album == album }
-
-            track_number = apple_music_track&.track_number || spotify_track&.track_number
+          album.tracks.each do |row|
+            isrc = row.track.isrc
+            track_number = row.number
 
             # Spotify
-            spotify_track_url = spotify_track&.url
-            spotify_track_name = spotify_track&.name
+            spotify_track_url = row.spotify&.url
+            spotify_track_name = row.spotify&.name
             # Apple Music
-            apple_music_track_url = apple_music_track&.url
-            apple_music_track_name = apple_music_track&.name
+            apple_music_track_url = row.apple_music&.url
+            apple_music_track_name = row.apple_music&.name
             # YouTube Music
-            youtube_music_track_url = ytmusic_track&.url
-            youtube_music_track_name = ytmusic_track&.name
+            youtube_music_track_url = row.ytmusic&.url
+            youtube_music_track_name = row.ytmusic&.name
             # LINE MUSIC
-            line_music_track_url = line_music_track&.url
-            line_music_track_name = line_music_track&.name
+            line_music_track_url = row.line_music&.url
+            line_music_track_name = row.line_music&.name
             f.puts("#{jan}\t#{isrc}\t#{track_number}\t#{circle}\t#{spotify_album_artist_name}\t#{spotify_album_name}\t#{spotify_track_name}\t#{spotify_album_url}\t#{spotify_track_url}\t#{apple_music_album_artist_name}\t#{apple_music_album_name}\t#{apple_music_track_name}\t#{apple_music_album_url}\t#{apple_music_track_url}\t#{youtube_music_album_artist_name}\t#{youtube_music_album_name}\t#{youtube_music_track_name}\t#{youtube_music_album_url}\t#{youtube_music_track_url}\t#{line_music_album_artist_name}\t#{line_music_album_name}\t#{line_music_track_name}\t#{line_music_album_url}\t#{line_music_track_url}")
           end
         end
@@ -109,38 +99,23 @@ namespace :touhou_music_discover do
       FileUtils.mkdir_p('tmp/export')
       File.open('tmp/export/touhou_music_slim.tsv', 'w') do |f|
         f.puts("circle\talbum_name\tno\ttrack_name\tapple_music_track_url\tyoutube_music_track_url\tspotify_track_url\tline_music_track_url")
-        albums = Album.unscoped.includes(:circles, :apple_music_album, :line_music_album, :spotify_album, :ytmusic_album, tracks: %i[apple_music_tracks line_music_tracks spotify_tracks ytmusic_tracks]).order(jan_code: :asc).to_a
-        title_resolutions = AlbumTitleResolver.for_many(albums)
-        albums.each do |album|
-          circle = album.circles&.map(&:name)&.join(' / ')
+        albums = MusicExport.albums
+        title_resolutions = AlbumTitleResolver.for_many(albums.map(&:album))
+        albums.each do |entry|
+          circle = entry.circle_name
 
-          title_resolution = title_resolutions.fetch(album.id)
+          title_resolution = title_resolutions.fetch(entry.album.id)
           album_name = title_resolution.display_album_name
 
-          # track_numberでソート
-          tracks = album.tracks.sort_by do |track|
-            track.apple_music_tracks&.find { it.album == album }&.track_number || track.spotify_track(album)&.track_number
-          end
-
-          tracks.each do |track|
-            apple_music_track = track.apple_music_tracks&.find { it.album == album }
-            line_music_track = track.line_music_tracks&.find { it.album == album }
-            spotify_track = track.spotify_track(album)
-            ytmusic_track = track.ytmusic_tracks&.find { it.album == album }
-
-            track_number = apple_music_track&.track_number || spotify_track&.track_number
-
-            # Apple Music
-            apple_music_track_url = apple_music_track&.url
-            # YouTube Music
-            youtube_music_track_url = ytmusic_track&.url
-            # Spotify
-            spotify_track_url = spotify_track&.url
-            # LINE MUSIC
-            line_music_track_url = line_music_track&.url
+          entry.tracks.each do |row|
+            track_number = row.number
+            apple_music_track_url = row.apple_music&.url
+            youtube_music_track_url = row.ytmusic&.url
+            spotify_track_url = row.spotify&.url
+            line_music_track_url = row.line_music&.url
 
             # Track name: アルバム単位で決定した配信元の表記を使用する
-            track_name = title_resolution.display_track_name(track)
+            track_name = title_resolution.display_track_name(row.track)
             f.puts("#{circle}\t#{album_name}\t#{track_number}\t#{track_name}\t#{apple_music_track_url}\t#{youtube_music_track_url}\t#{spotify_track_url}\t#{line_music_track_url}")
           end
         end
@@ -152,9 +127,9 @@ namespace :touhou_music_discover do
       FileUtils.mkdir_p('tmp/export')
       File.open('tmp/export/touhou_music_album_only.tsv', 'w') do |f|
         f.puts("jan\tcircle\tspotify_album_name\tspotify_album_url\tapple_music_album_name\tapple_music_album_url\tytmusic_album_name\tytmusic_album_url\tline_music_album_name\tline_music_album_url")
-        Album.unscoped.includes(:circles, :apple_music_album, :spotify_album, :line_music_album, :ytmusic_album).order(jan_code: :asc).each do |album|
+        MusicExport.albums(with_tracks: false).each do |album|
           jan = album.jan_code
-          circle = album.circles&.map(&:name)&.join(' / ')
+          circle = album.circle_name
           spotify_album_name = album.spotify_album&.name
           spotify_album_url = album.spotify_album&.url
           apple_music_album_name = album.apple_music_album&.name
