@@ -1,9 +1,17 @@
 # frozen_string_literal: true
 
 class AppleMusicTrack < ApplicationRecord
+  include StreamingPayload
+
+  include StreamingTrackParent
+
+  check_parent :apple_music_album
+  validates :apple_music_id, presence: true, uniqueness: { scope: :apple_music_album_id }
+  validates :name, :label, presence: true
+
   default_scope { includes(:album).order('albums.jan_code desc').order(disc_number: :asc).order(track_number: :asc) }
 
-  belongs_to :album, optional: true
+  belongs_to :album
   belongs_to :apple_music_album
   belongs_to :track
 

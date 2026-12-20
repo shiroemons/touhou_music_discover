@@ -123,9 +123,18 @@ module Admin
 
       @resource_config.attributes_for_form.each do |attribute|
         next unless @resource_config.json_attribute?(attribute)
-        next if attributes[attribute].blank?
+        next unless attributes.key?(attribute)
 
-        attributes[attribute] = JSON.parse(attributes[attribute])
+        raw = attributes[attribute]
+        if raw.nil? || (raw.is_a?(String) && raw.blank?)
+          attributes[attribute] = nil
+          next
+        end
+
+        value = raw.is_a?(String) ? JSON.parse(raw) : raw
+        raise JSON::ParserError, 'JSONオブジェクトが必要です' unless value.is_a?(Hash)
+
+        attributes[attribute] = value
       end
 
       attributes.except!(*@resource_config.readonly_attributes_for_update) if @record.persisted?

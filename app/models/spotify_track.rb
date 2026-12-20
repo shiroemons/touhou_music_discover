@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
 class SpotifyTrack < ApplicationRecord
+  include StreamingPayload
+
+  include StreamingTrackParent
+
+  check_parent :spotify_album
+  validates :spotify_id, presence: true, uniqueness: { scope: :spotify_album_id }
+  validates :name, :label, presence: true
+
   default_scope { includes(:album).order('albums.jan_code desc').order(disc_number: :asc).order(track_number: :asc) }
 
   has_one :spotify_track_audio_feature, dependent: :destroy

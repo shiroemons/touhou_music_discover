@@ -42,7 +42,8 @@ class LineMusicTrackParentRepairTest < ActiveSupport::TestCase
       payload: {}
     )
     line_tracks = old_tracks.each_with_index.map do |track, index|
-      LineMusicTrack.create!(
+      # 親の検証導入前に保存された不整合を再現する。
+      LineMusicTrack.new(
         album: old_album,
         track:,
         line_music_album:,
@@ -52,7 +53,7 @@ class LineMusicTrackParentRepairTest < ActiveSupport::TestCase
         disc_number: 1,
         track_number: index + 1,
         payload: {}
-      )
+      ).tap { it.save!(validate: false) }
     end
 
     dry_run = LineMusicTrackParentRepair.new.call

@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
 class LineMusicTrack < ApplicationRecord
+  include StreamingPayload
+
+  include StreamingTrackParent
+
+  check_parent :line_music_album
+  validates :line_music_id, presence: true, uniqueness: { scope: :line_music_album_id }
+  validates :name, presence: true
+
   class SourceAlbumMismatchError < StandardError; end
   class SourceTrackMismatchError < StandardError; end
 
@@ -281,14 +289,10 @@ class LineMusicTrack < ApplicationRecord
     url = "https://music.line.me/webapp/track/#{lm_track.track_id}"
     Rails.logger.info "LINE MUSIC トラック情報保存: #{lm_track.track_title} (ID: #{lm_track.track_id})"
 
-    line_music_track = ::LineMusicTrack.find_or_create_by!(
+    line_music_track = ::LineMusicTrack.find_or_initialize_by(
       line_music_album_id: lm_album.id,
       line_music_id: lm_track.track_id
-    ) do |record|
-      record.album_id = canonical_album_id
-      record.track_id = track_id
-      record.name = lm_track.track_title
-    end
+    )
 
     line_music_track.update!(
       album_id: canonical_album_id,

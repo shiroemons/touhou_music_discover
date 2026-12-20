@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class SpotifyAlbum < ApplicationRecord
+  include StreamingPayload
+
+  immutable_reference :album_id
+  validates :spotify_id, presence: true, uniqueness: true
+  validates :name, :label, :album_type, presence: true
+
   default_scope { includes(:album).order('albums.jan_code desc') }
 
   has_many :spotify_tracks,
@@ -58,9 +64,9 @@ class SpotifyAlbum < ApplicationRecord
 
   def artist_name
     # payload['artists']が1つ以上でその1つの名前がZUNの場合は、ZUNを削除して連結する
-    return payload['artists'].reject { it['name'] == 'ZUN' }.map { it['name'] }.join(' / ') if payload['artists'].size > 1 && payload['artists'].any? { it['name'] == 'ZUN' }
-
-    payload['artists']&.map { it['name'] }&.join(' / ')
+    names = Array(payload&.fetch('artists', nil)).pluck('name')
+    names.delete('ZUN') if names.size > 1
+    names.join(' / ').presence
   end
 
   def image_url

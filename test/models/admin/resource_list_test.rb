@@ -73,7 +73,7 @@ module Admin
 
     test 'finds missing albums even when an Apple Music album belongs to no album' do
       album = create_catalog_album('9793000000065', services: %i[spotify])
-      create_catalog_album('9793000000066').apple_music_album.update!(album_id: nil)
+      AppleMusicAlbum.create!(apple_music_id: 'unassigned', name: '未割当', label: Album::TOUHOU_MUSIC_LABEL)
 
       assert_includes filtered('albums', not_delivered: 'apple_music'), album
     end

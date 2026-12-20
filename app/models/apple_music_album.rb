@@ -1,7 +1,13 @@
 # frozen_string_literal: true
 
 class AppleMusicAlbum < ApplicationRecord
+  include StreamingPayload
+
   include StreamingEdition
+
+  immutable_reference :album_id
+  validates :apple_music_id, presence: true, uniqueness: true
+  validates :name, :label, presence: true
 
   default_scope { includes(:album).order('albums.jan_code desc') }
 
