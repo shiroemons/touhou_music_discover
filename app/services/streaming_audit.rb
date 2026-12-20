@@ -15,7 +15,7 @@ class StreamingAudit
       ids |= scope.where(browse_id: shared + suspect).pluck(:album_id) if service == 'ytmusic'
       association = :"#{service}_tracks"
       scope.where(album_id: ids).includes(:album, association => :track).map do |record|
-        tracks = record.public_send(association).sort_by(&:track_number).map do |row|
+        tracks = record.public_send(association).sort_by { it.track_number.to_i }.map do |row|
           { track_id: row.track_id, isrc: row.isrc, number: row.track_number, name: row.name, external_id: row[track_key] }
         end
         { jan: record.jan_code, service:, external_id: record[external_id], name: record.name, artist: record.artist_name,
@@ -46,8 +46,20 @@ class StreamingAudit
         SPOTIFY_KEYS.zip(row).to_h
       end,
       spotify_inactive: SpotifyAlbum.unscoped.inactive.count,
+      youtube_video_conflicts: youtube_video_conflicts,
       shared_youtube_videos: YtmusicTrack.unscoped.group(:video_id).having('COUNT(*) > 1').count.size
     }
+  end
+
+  def self.youtube_video_conflicts
+    issues = []
+    scope = YtmusicAlbum.unscoped.includes(ytmusic_tracks: :track,
+                                           album: { apple_music_album: { apple_music_tracks: :track }, spotify_album: { spotify_tracks: :track } })
+    scope.find_each(batch_size: 100) do |edition|
+      report = YtmusicVideoAudit.new(edition).call
+      issues << report if report
+    end
+    issues.sort_by { it.values_at(:jan, :browse_id) }
   end
 
   # 客演・翻訳の表記揺れがあるため、単独候補の比較結果は自動却下には使わない。

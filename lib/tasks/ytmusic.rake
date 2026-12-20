@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
 namespace :ytmusic do
+  desc '採用版の曲目に合わせて確認済み動画と配信日情報を修復する'
+  task repair_videos: :environment do
+    action = Admin::Actions::RepairYtmusicVideos.new
+    fields = { jans: ENV.fetch('JAN_CODES').split(',').map(&:strip), apply: ENV['APPLY'] == '1', confirm: ENV.fetch('CONFIRM', nil) }
+    result = action.handle(fields:)
+    puts fields[:apply] ? action.response[:messages].last.fetch(:body) : JSON.pretty_generate(result)
+  end
+
   desc '確認済みの複数枚組で盤内曲番による誤対応を修復する'
   task repair_multidisc: :environment do
     action = Admin::Actions::RepairYtmusicMultidisc.new
@@ -18,39 +26,7 @@ namespace :ytmusic do
       print "\rアルバム: #{count}/#{max_count} Progress: #{(count * 100.0 / max_count).round(1)}%"
 
       sleep(0.2)
-      s_album = album.spotify_album
-      am_album = album.apple_music_album
-      if s_album.present?
-        browse_id = YtmusicAlbum::JAN_TO_ALBUM_BROWSE_IDS[album.jan_code]
-        next if browse_id && YtmusicAlbum.find_and_save(browse_id, s_album)
-
-        spotify_artist_names = s_album.payload['artists'].filter { it['name'] != 'ZUN' }&.map { it['name'] }&.join(' ')
-        if s_album.name.unicode_normalize.include?('【睡眠用】東方ピアノ癒やし子守唄')
-          s_album_name = s_album.name.unicode_normalize.sub(/\(.*\z/, '').tr('０-９', '0-9').strip
-          query = "#{s_album_name} #{spotify_artist_names}"
-          next if YtmusicAlbum.search_and_save(query, s_album)
-        end
-        s_album_name = s_album.name.unicode_normalize
-                              .gsub(/( -|─|☆|■|≒|⇔)/, ' ')
-                              .gsub(/\p{In_Halfwidth_and_Fullwidth_Forms}+/) { |str| str.unicode_normalize(:nfkd) }
-                              .gsub(/ [(|（\[].*[)|）\]]/, '')
-                              .tr('０-９', '0-9').strip
-        query = "#{s_album_name} #{spotify_artist_names}"
-        next if YtmusicAlbum.search_and_save(query, s_album)
-        next if YtmusicAlbum.search_and_save(s_album_name, s_album)
-        next if YtmusicAlbum.search_and_save(s_album_name.sub(/ [(|\[].*[)|\]]\z/, ''), s_album)
-        next if YtmusicAlbum.search_and_save(s_album.name, s_album)
-      end
-      next if am_album.blank?
-
-      am_album_name = am_album.name.gsub(/(-|─|☆|■|≒|⇔)/, '')
-      artist_name = am_album.artist_name
-      query = "#{am_album_name} #{artist_name}"
-      next if YtmusicAlbum.search_and_save(query, am_album)
-      next if YtmusicAlbum.search_and_save(am_album_name, am_album)
-      next if YtmusicAlbum.search_and_save(am_album_name.sub(/ [(|\[].*[)|\]]\z/, ''), am_album)
-      next if YtmusicAlbum.search_and_save(am_album.name, am_album)
-      next if YtmusicAlbum.search_and_save(am_album.name.sub(' - EP', ''), am_album)
+      YtmusicAlbum.process_album(album)
     end
   end
 

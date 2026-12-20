@@ -41,6 +41,16 @@ JAN=4582736136452 SPOTIFY_ID=19YkcT7yHOo2ReVKuwFXSJ devbox run -- bin/rails stre
 
 対象が別版の50曲だけであることを確認し、後者のコマンドに同じく `APPLY=1 CONFIRM=<表示されたtoken>` を追加する。既存の曲 UUID と Audio Features を維持し、非採用の親へ移す。別版の不足曲は自動補完しない。旧版1,030件の整理は [別件](https://github.com/shiroemons/touhou_music_discover/issues/570) で扱う。誤削除を防ぐため `spotify:dedupe_albums` の `MODE=same_jan` は確認専用。
 
+## YouTube Music の動画 ID と再生先の確認
+
+複数枚組の先頭盤でアルバム曲目と保存済みの動画 ID が異なる場合は、通常の YouTube 側で確認済みの別動画を保護するため汎用修復を中止する。
+
+`devbox run -- bin/rails streaming:audit` の `youtube_video_conflicts` で JAN・browse ID・採用状態・曲数・保留理由を確認する。各曲は `row`（保存列）、`track_payload`（楽曲の取得内容）、`album_payload`（アルバム曲目の候補）を比較し、判明した他社の盤・曲番と動画情報の ID も表示する。監査と修復プレビューでは外部通信も DB 更新も行わない。通常の YouTube と Music で同じ曲に別 ID が付く場合もあり、差分は誤配信の確定を意味しない。
+
+1. `JAN_CODES=<対象JANをカンマ区切り> devbox run -- bin/rails ytmusic:repair_videos` で、採用版に保存されたアルバム曲目を基準に差分を確認する。採用中の Apple Music または Spotify の曲名・アーティスト・総曲数・曲順と照合する。ほかの採用版が一部欠けていても、既知の盤・曲番がすべて矛盾しなければ完全な版で補える。曲番が重複・欠落している場合や手動訂正済みの配信日がある場合は中止する。
+2. 公開中のアルバムの曲目・再生先と照合し、対象の全差分を確認できた場合だけ、取り込みを停止して `just db backup` で退避する。同じコマンドに `APPLY=1 CONFIRM=<表示されたtoken>` を追加すると、変更先と集計に不足する動画情報を取得後、ロックして再照合する。取得失敗や競合があれば全件を中止する。
+3. 適用後にプレビューの `changes` が空になり、動画情報と配信日、楽曲 UUID・ISRC・原曲の対応が意図どおりであることを確認する。通常取得と `ytmusic:repair_degraded_album_payloads` では既存の動画 ID を差し替えない。
+
 ## YouTube Music 複数枚組の楽曲の修復
 
 通常取得では採用版のディスクと曲番で整列し、YouTube Music の通し順に対応させる。盤ごとの採番と通し採番の両方に対応する。曲順に欠落・重複がある場合や採用中の他社間で内部楽曲の並びが異なる場合は自動採用しない。通常取得では既存の動画 ID を変更しない。
