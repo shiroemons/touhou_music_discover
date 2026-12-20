@@ -12,16 +12,11 @@ module AppleMusic
     end
 
     def get(path, params = {})
-      response = connection.get(path, params)
-      handle_response(response)
+      request { connection.get(path, params) }
     end
 
     def post(path, body = {})
-      response = connection.post(path, body) do |req|
-        req.headers['Content-Type'] = 'application/json'
-        req.body = body.to_json
-      end
-      handle_response(response)
+      request { connection.post(path, body) }
     end
 
     private
@@ -38,9 +33,13 @@ module AppleMusic
       end
     end
 
-    def handle_response(response)
+    def request
+      response = yield
       case response.status
       when 200..299
+        return if response.status == 204
+        raise ApiError.new('Invalid Apple Music response', response) unless valid_body?(response.body)
+
         response.body
       when 401
         raise ApiError.new('Unauthorized. Please check your authentication credentials.', response)
@@ -49,8 +48,27 @@ module AppleMusic
       when 429
         raise ApiError.new('Rate limit exceeded. Please try again later.', response)
       else
-        error_message = response.body.dig('errors', 0, 'detail') || "Request failed with status #{response.status}"
-        raise ApiError.new(error_message, response)
+        errors = response.body['errors'] if response.body.is_a?(Hash)
+        detail = errors.first['detail'] if errors.is_a?(Array) && errors.first.is_a?(Hash)
+        raise ApiError.new(detail.presence || 'Request failed', response)
+      end
+    rescue Faraday::ParsingError => e
+      raise ApiError.new('Invalid JSON', e.response)
+    end
+
+    def valid_body?(body)
+      return false unless body.is_a?(Hash)
+
+      if body.key?('results')
+        results = body['results']
+        return results.is_a?(Hash) && results.values.all? { it.is_a?(Hash) && valid_body?(it) }
+      end
+
+      data = body['data']
+      object_keys = %w[attributes relationships]
+      data.is_a?(Array) && data.all? do |item|
+        item.is_a?(Hash) && item['id'].present? &&
+          object_keys.all? { |key| item[key].nil? || item[key].is_a?(Hash) }
       end
     end
   end

@@ -9,10 +9,7 @@ module LineMusic
 
       def albums(id, start: 1, display: 1000)
         path = "artist/#{id}/albums.v1?start=#{start}&display=#{display}"
-        response = LineMusic.get path
-        result = response.body['response']['result']['albums'].map { |a| Album.new a }
-        insert_total(result, 'album', response.body)
-        result
+        collection(path, 'album')
       end
     end
 

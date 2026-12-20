@@ -18,27 +18,25 @@ module SpotifyApi
     # 波かっこ付きで渡すこと（get('search', { q: 'touhou' })）。
     # 波かっこを省くとキーワード引数として解釈される。
     def get(path, params = {}, access_token: nil)
-      response = connection.get(path, params) { |req| apply_access_token(req, access_token) }
-      handle_response(response)
+      request { connection.get(path, params) { |req| apply_access_token(req, access_token) } }
     end
 
     def post(path, body = {}, access_token: nil)
-      response = connection.post(path, body) { |req| apply_access_token(req, access_token) }
-      handle_response(response)
+      request { connection.post(path, body) { |req| apply_access_token(req, access_token) } }
     end
 
     def put(path, body = {}, access_token: nil)
-      response = connection.put(path, body) { |req| apply_access_token(req, access_token) }
-      handle_response(response)
+      request { connection.put(path, body) { |req| apply_access_token(req, access_token) } }
     end
 
     # Spotify のプレイリスト項目削除は body を伴うため、DELETE でも body を受け取れるようにする。
     def delete(path, body = nil, access_token: nil)
-      response = connection.delete(path) do |req|
-        req.body = body unless body.nil?
-        apply_access_token(req, access_token)
+      request do
+        connection.delete(path) do |req|
+          req.body = body unless body.nil?
+          apply_access_token(req, access_token)
+        end
       end
-      handle_response(response)
     end
 
     private
@@ -66,14 +64,19 @@ module SpotifyApi
     # 削除済みの旧 rspotify 経路（RSpotify::Base#method_missing）は、未取得の属性に
     # アクセスされると裏で API を叩き直していた。この暗黙のリクエストが Development Mode の
     # クォータ枯渇の主因だったため、SpotifyApi では同様の仕組みを絶対に実装しない。
-    def handle_response(response)
+    def request
+      response = yield
       status = response.status
-      return response.body if status.between?(200, 299)
+      return if status == 204
+      return response.body if status.between?(200, 299) && response.body.is_a?(Hash)
 
-      body = response.body.is_a?(Hash) ? response.body : {}
+      body = response.body.is_a?(Hash) && response.body['error'].is_a?(Hash) ? response.body : {}
       message = body.dig('error', 'message') || "Spotify API request failed with status #{status}"
 
       raise error_class(status, body).new(message, status:, response:, retry_after: retry_after(response))
+    rescue Faraday::ParsingError => e
+      status = e.response_status
+      raise error_class(status, {}).new("Spotify API invalid JSON (HTTP #{status})", status:, response: e.response, retry_after: retry_after(e.response))
     end
 
     def error_class(status, body)

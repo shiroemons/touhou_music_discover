@@ -9,10 +9,7 @@ module LineMusic
 
       def tracks(id, start: 1, display: 1000)
         path = "album/#{id}/tracks.v1?start=#{start}&display=#{display}"
-        response = LineMusic.get path
-        result = response.body['response']['result']['tracks'].map { |t| Track.new t }
-        insert_total(result, 'track', response.body)
-        result
+        collection(path, 'track')
       end
 
       def search(query, start: 1, display: 100, sort: 'POPULAR')
