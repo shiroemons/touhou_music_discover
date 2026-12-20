@@ -66,8 +66,7 @@ module Admin
 
     # 取得途中の暫定日も除き、グラフと予測で同じ配信日を使う。
     def confirmed_counts
-      @confirmed_counts ||= YtmusicAlbum.unscoped.where.not(id: YtmusicAlbum.unscoped.distribution_missing.select(:id))
-                                        .group(:distributed_on).order(:distributed_on).count
+      @confirmed_counts ||= YtmusicAlbum.unscoped.distribution_confirmed.group(:distributed_on).order(:distributed_on).count
     end
 
     def median(values)

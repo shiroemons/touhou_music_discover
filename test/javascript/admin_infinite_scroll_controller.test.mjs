@@ -110,3 +110,17 @@ test("stops watching after the last page", async () => {
     assert.deepEqual(controller.observer.calls, [])
   })
 })
+
+test("同じ配信日の続きは既存の一覧に加え、別の日は見出しごと追加する", async () => {
+  const controller = buildController()
+  const items = ["first"]
+  const group = (day, list) => ({ dataset: { group: day }, querySelector: () => list })
+  controller.rowsTarget.lastElementChild = group("2026-09-30", { append: (...more) => items.push(...more) })
+  const continuation = group("2026-09-30", { children: ["second", "third"] })
+  const older = group("2026-06-30", { children: ["fourth"] })
+
+  await withResponse(pageWith([continuation, older], ""), () => controller.loadNextPage())
+
+  assert.deepEqual(items, ["first", "second", "third"])
+  assert.deepEqual(controller.rowsTarget.appended, [older])
+})

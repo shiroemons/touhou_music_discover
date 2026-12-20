@@ -1,5 +1,5 @@
 <% content_for :admin_title, @resource_config.label %>
-<% filtered = admin_active_filters?(@resource_config, @active_filters, filters: @filters) %>
+<% filtered = @releases&.selected.present? || admin_active_filters?(@resource_config, @active_filters, filters: @filters) %>
 
 <div class="adm-page-head">
   <h1><%= @resource_config.label %></h1>
@@ -13,10 +13,10 @@
   </div>
 </div>
 
-<%= form_with url: admin_resources_path(@resource_config.key), method: :get, class: 'adm-toolbar', html: { role: 'search' } do |form| %>
+<%= form_with url: admin_resources_path(@resource_config.key), method: :get, class: class_names('adm-toolbar', 'adm-release-toolbar': @releases), html: { role: 'search' } do |form| %>
   <%= form.hidden_field :scroll, value: 'pagination' unless admin_infinite_scroll? %>
-  <%= form.hidden_field :view, value: params[:view] if @list.view(params[:view]) %>
-  <% if @list.sortable?(params[:sort]) %>
+  <%= form.hidden_field :view, value: @view if @releases || @list.view(params[:view]) %>
+  <% if !@releases && @list.sortable?(params[:sort]) %>
     <%= form.hidden_field :sort, value: params[:sort] %>
     <%= form.hidden_field :direction, value: params[:direction] %>
   <% end %>
@@ -28,7 +28,17 @@
                           aria: { label: t('admin.search.label') } %>
     <kbd aria-hidden="true">/</kbd>
   </label>
+  <% if @releases %>
+    <label class="adm-release-missing">
+      <%= check_box_tag 'filters[tracks_original_songs]', 'missing', @active_filters['tracks_original_songs'] == 'missing',
+                        class: 'adm-check', onchange: 'this.form.requestSubmit()' %>
+      <%= t('admin.lists.releases.missing') %>
+    </label>
+    <%= select_tag :released_on, admin_release_options(@releases), class: 'adm-filter-select',
+                   aria: { label: t('admin.home.releases.heading') }, data: { active: @releases.selected.present? }, onchange: 'this.form.requestSubmit()' %>
+  <% end %>
   <% @filters.each do |filter| %>
+    <% next if @releases && filter[:attribute] == 'tracks_original_songs' %>
     <%= admin_filter_field(filter, @active_filters[filter[:attribute]]) %>
   <% end %>
   <%# 複数選べる絞り込みは、選び終えてからまとめて反映する %>
@@ -49,6 +59,8 @@
      data-admin-infinite-scroll-next-url-value="<%= admin_infinite_scroll_next_url(@pagy, view: (@view if @list.views.many?)) %>">
   <% if @rows.records.empty? %>
     <%= render 'empty_state', resource_config: @resource_config, filtered: %>
+  <% elsif @releases %>
+    <%= render 'releases', releases: @releases, resource_config: @resource_config, rows: @rows %>
   <% elsif @view == :covers %>
     <%= render 'covers', resource_config: @resource_config, list: @list, rows: @rows %>
   <% else %>

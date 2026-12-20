@@ -29,9 +29,45 @@
 .adm-cover a.adm-badge { position: relative; z-index: 1; }
 .adm-cover a.adm-badge:hover { text-decoration: underline; }
 
+.adm-release-toolbar .adm-search { flex: 1 1 240px; max-inline-size: 360px; }
+.adm-release-toolbar .adm-chip { max-inline-size: 100%; block-size: auto; min-block-size: 28px; overflow-wrap: anywhere; }
+.adm-release-toolbar .adm-chip a { flex: none; }
+.adm-release-missing {
+  display: inline-flex; align-items: center; gap: 6px; padding-inline: 8px; min-block-size: 32px;
+  border-radius: var(--adm-r-md); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.adm-release-missing:has(:checked) { background: var(--adm-accent-soft); color: var(--adm-accent-text); }
+.adm-release-order { display: flex; align-items: center; gap: 6px; margin-block: 8px; color: var(--adm-ink-2); font-size: 13px; }
+.adm-release-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 24px 16px; }
+.adm-release-day { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: start; }
+.adm-release-day h2 {
+  position: sticky; inset-block-start: var(--adm-top-h); z-index: 2; display: flex; align-items: center; gap: 8px;
+  grid-column: 1 / -1; padding-block: 10px; border-block-start: 1px solid var(--adm-line-2); background: var(--adm-canvas);
+  font-size: 16px; font-weight: 700;
+}
+.adm-release-day h2 small { font-size: 12px; color: var(--adm-ink-2); font-weight: 400; }
+.adm-release-day .adm-covers { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.adm-release-day .adm-cover-link { text-wrap: balance; }
+.adm-release-day .adm-cover-circle { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.adm-release-day .adm-cover-circle a { position: relative; z-index: 1; color: var(--adm-accent-text); }
+.adm-release-day .adm-cover-circle a:hover { text-decoration: underline; }
+/* 少数の配信が続く日は横に並べ、同じ大きさのジャケットで見比べられるようにする。 */
+@media (min-width: 760px) {
+  .adm-release-day:has(li:only-child) { grid-column: span 1; }
+  .adm-release-day:has(li:nth-child(2):last-child) { grid-column: span 2; }
+  .adm-release-day:has(li:nth-child(3):last-child) { grid-column: span 3; }
+}
+
 @media (max-width: 759px) {
   .adm-covers { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }
+  .adm-release-days { grid-template-columns: repeat(auto-fill, minmax(min(140px, 46%), 1fr)); gap: 18px 12px; }
+  .adm-release-toolbar { flex-wrap: wrap; overflow: visible; gap: 6px; }
+  .adm-release-toolbar .adm-search { flex: 1 0 100%; max-inline-size: none; }
+  .adm-release-toolbar .adm-filter-select { max-inline-size: 100%; }
+  .adm-release-day .adm-cover-circle a { display: inline-block; padding-block: 6px; max-inline-size: 100%; }
+  .adm-release-day .adm-cover-marks { margin-block-start: 6px; }
   .adm-sortbar { margin-inline: -16px; padding-inline: 16px; }
-  /* 見出しと件数の隣に収める。文字は読み上げのために残す */
-  .adm-seg--view a span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .adm-page-head:has(+ .adm-toolbar) .adm-page-actions:has(.adm-seg--view) { inline-size: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .adm-seg.adm-seg--view a { padding-inline: 8px; }
+  .adm-seg--view svg { display: none; }
 }

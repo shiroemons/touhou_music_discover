@@ -61,7 +61,7 @@ export default class extends Controller {
       if (!incomingRowsTarget || !nextPanel) throw new Error("Invalid infinite scroll response")
 
       const incomingRows = Array.from(incomingRowsTarget.children)
-      incomingRows.forEach((row) => this.rowsTarget.appendChild(row))
+      incomingRows.forEach((row) => this.appendRow(row))
 
       this.nextUrlValue = nextPanel?.dataset.adminInfiniteScrollNextUrlValue || ""
 
@@ -80,6 +80,17 @@ export default class extends Controller {
     } finally {
       if (this.abortController === abortController) this.abortController = null
       this.loading = false
+    }
+  }
+
+  // 同じ配信日がページをまたぐときは、見出しを繰り返さず最後の一覧に継ぎ足す。
+  appendRow(row) {
+    const last = this.rowsTarget.lastElementChild
+    if (last?.dataset.group && last.dataset.group === row.dataset.group) {
+      const items = row.querySelector("[data-group-items]")
+      last.querySelector("[data-group-items]").append(...items.children)
+    } else {
+      this.rowsTarget.appendChild(row)
     }
   }
 
