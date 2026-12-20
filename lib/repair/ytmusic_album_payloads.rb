@@ -166,10 +166,12 @@ module Repair
       return :not_found if album.nil?
 
       url = "https://music.youtube.com/browse/#{ytmusic_album.browse_id}"
-      return :still_degraded unless ytmusic_album.update_album(album, url)
+      ytmusic_album.with_lock do
+        next :still_degraded unless ytmusic_album.update_album(album, url)
 
-      sync_tracks(ytmusic_album) if sync_tracks?
-      :repaired
+        sync_tracks(ytmusic_album) if sync_tracks?
+        :repaired
+      end
     rescue StandardError => e
       Rails.logger.error "Repair::YtmusicAlbumPayloads: id=#{id} browse_id=#{ytmusic_album&.browse_id.inspect} #{e.class}: #{e.message}"
       :error
@@ -193,26 +195,16 @@ module Repair
       RetryBackoff.interval(attempt, base_interval:)
     end
 
-    # 修復済みのpayloadを元に、track_numberで突き合わせて YtmusicTrack も同期する。
-    # album.as_json を呼び直さず、update_album が既に保存した payload をそのまま使う。
+    # update_album が通し順と動画の一意性を確認済み。差し替えは確認付きの修復に限定する。
     def sync_tracks(ytmusic_album)
-      tracks_by_number = payload_tracks_by_number(ytmusic_album.payload['tracks'])
-      return if tracks_by_number.empty?
+      return unless ytmusic_album.selected?
 
+      items = ytmusic_album.payload.fetch('tracks')
       YtmusicTrack.unscoped.where(ytmusic_album_id: ytmusic_album.id).find_each do |ytmusic_track|
-        next if ytmusic_track.track_number.to_i.zero?
+        item = items.fetch(ytmusic_track.track_number - 1)
+        next if ytmusic_track.update_track(item)
 
-        payload_track = tracks_by_number[ytmusic_track.track_number]
-        ytmusic_track.update_track(payload_track) if payload_track
-      end
-    end
-
-    def payload_tracks_by_number(tracks)
-      Array(tracks).each_with_object({}) do |track, index|
-        track_number = track['track_number']
-        next if track_number.to_i.zero?
-
-        index[track_number] = track
+        raise StreamingAlbumSelection::Conflict, "#{ytmusic_track.id} の動画情報が一致しません"
       end
     end
 

@@ -58,7 +58,8 @@ class CatalogSnapshotTest < ActiveSupport::TestCase
       browse_id: "MPREb_snapshot_#{SecureRandom.hex(4)}",
       name: 'Snapshot YouTube Album'
     )
-    YtmusicTrack.create!(
+    # 通常保存では拒否される、制約導入前の誤った紐付けを再現する。
+    YtmusicTrack.new(
       album: wrong_album,
       track: wrong_track,
       ytmusic_album:,
@@ -67,7 +68,7 @@ class CatalogSnapshotTest < ActiveSupport::TestCase
       playlist_id: "playlist-#{SecureRandom.hex(4)}",
       url: 'https://music.youtube.com/watch?v=snapshot',
       track_number: 1
-    )
+    ).save!(validate: false)
 
     Dir.mktmpdir('catalog-snapshot-failure-test') do |directory|
       error = assert_raises(CatalogSnapshot::Error) do

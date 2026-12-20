@@ -25,7 +25,8 @@ module Repair
     DEFAULT_FIXED_ALBUM_ATTRS = {
       title: 'Fixed Title', year: '2024', playlist_url: 'https://music.youtube.com/playlist?list=PL1',
       track_total_count: 1,
-      tracks_payload: [{ 'track_number' => 1, 'video_id' => 'v1', 'playlist_id' => 'pl1', 'title' => 'Track 1' }],
+      tracks_payload: [{ 'track_number' => 1, 'video_id' => 'v1', 'playlist_id' => 'PL1', 'title' => 'Track 1',
+                         'url' => 'https://music.youtube.com/watch?v=v1&list=PL1' }],
       degraded: false
     }.freeze
 
@@ -250,7 +251,24 @@ module Repair
       end
     end
 
-    test 'sync_tracks: 曲番号と動画・プレイリストが一致した場合だけ同期する' do
+    test 'sync_tracks: 既存の動画を維持してURLと曲名・曲目を同期する' do
+      album = create_album
+      ytmusic_album = create_ytmusic_album(album:, payload: payload_with_tracks([degraded_track(track_number: 1)]))
+      row = create_ytmusic_track(ytmusic_album:, album:, track: create_track(album), track_number: 1, name: 'Old')
+      row.update!(video_id: 'v1', playlist_id: 'PL1', payload: {})
+      fixed = build_fixed_album
+      stub_const(YtMusic, :Album, stub_find_client { |_| fixed }) do
+        result = run_repair(apply: true, base_interval: 0, sync_tracks: true)
+
+        assert_equal 1, result[:repaired]
+      end
+
+      assert_equal fixed.tracks_payload.first, row.reload.payload
+      assert_equal 'Track 1', row.name
+      assert_equal 'https://music.youtube.com/watch?v=v1&list=PL1', row.url
+    end
+
+    test 'sync_tracks: 必須項目欠落と既存の動画の矛盾があれば部分更新しない' do
       album = create_album
       track1 = create_track(album)
       track2 = create_track(album)
@@ -271,8 +289,8 @@ module Repair
         run_repair(apply: true, base_interval: 0, sync_tracks: true)
       end
 
-      assert_equal 'New Title 1', ytmusic_track1.reload.name
-      assert_equal ytmusic_track1.video_id, ytmusic_track1.payload['video_id']
+      assert_equal 'Old 1', ytmusic_track1.reload.name
+      assert_equal 'old', ytmusic_track1.payload['video_id']
       assert_equal 'Old 2', ytmusic_track2.reload.name
       assert_equal 'old', ytmusic_track2.payload['video_id']
       assert_equal 'Old 0', ytmusic_track_zero.reload.name

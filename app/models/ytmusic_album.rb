@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class YtmusicAlbum < ApplicationRecord
+  include StreamingPayload
+
+  immutable_reference :album_id
+  validates :browse_id, presence: true, uniqueness: { scope: :album_id }
+  validates :name, presence: true
+
   include StreamingEdition
 
   DISTRIBUTION_SUCCESS_SOURCES = %w[art_track_mode all_track_mode single_track].freeze
@@ -120,49 +126,61 @@ class YtmusicAlbum < ApplicationRecord
     end
   end
 
-  # rubocop:disable-next Naming/PredicateMethod -- 検索結果を保存する副作用がある。
   def self.search_and_save(query, album)
-    response = YtMusic::Album.search(query)
-    return false if response.data[:albums].blank?
+    ids = Array(query).uniq.flat_map { |q| candidate_ids(q, album) }
+    save_unique_candidate(ids, album)
+  end
 
-    ytmusic_albums = response.data[:albums]
-    ytm_albums = if album.release_date
-                   ytmusic_albums.filter { it.year == album.release_date.year.to_s }
-                 else
-                   ytmusic_albums
-                 end
-    return false if ytm_albums.empty?
+  def self.candidate_ids(query, album)
+    name = normalized_ytmusic_title(album.name)
+    Array(YtMusic::Album.search(query).data[:albums]).filter_map do |candidate|
+      next if candidate.browse_id.blank? || candidate.title.blank?
+      next if album.release_date && candidate.year.present? && candidate.year.to_s != album.release_date.year.to_s
 
-    ytm_albums.each do |ytm_album|
-      album_name = normalized_ytmusic_title(album.name)
-      ytm_album_title = normalized_ytmusic_title(ytm_album.title)
-      if album_name == ytm_album_title
-        return true if find_and_save(ytm_album.browse_id, album)
+      title = normalized_ytmusic_title(candidate.title)
+      next candidate.browse_id if name == title
 
-        next
-      end
-      similar = Similar.new(album_name, ytm_album_title)
-      return true if similar_check_and_save(similar, album, ytm_album)
+      similar = Similar.new(name, title)
+      candidate.browse_id if similar.average.to_d > BigDecimal('0.80') && similar.jarowinkler_similar.to_d > BigDecimal('0.85')
     end
-
-    false
   end
 
-  # rubocop:disable-next Naming/PredicateMethod
   def self.find_and_save(browse_id, album)
-    return false if unscoped.exists?(album_id: album.album_id, browse_id:, selection_status: 'rejected')
-
-    ytmusic_album = YtMusic::Album.find(browse_id)
-    return false if ytmusic_album.nil? || album.total_tracks != ytmusic_album.track_total_count
-    return false if album.release_date && ytmusic_album.year.present? && album.release_date.year.to_s != ytmusic_album.year
-
-    save_album(album.album_id, browse_id, ytmusic_album)&.selected? || false
+    save_unique_candidate([browse_id], album)
   end
 
-  def self.similar_check_and_save(similar, album, ytm_album)
-    return false unless similar.average.to_d > BigDecimal('0.80') && similar.jarowinkler_similar.to_d > BigDecimal('0.85')
+  # 複数候補を順番に保存すると、先に登録した版が自動的に採用されてしまう。
+  def self.save_unique_candidate(ids, album)
+    ids = ids.compact_blank.uniq
+    rejected = unscoped.where(album_id: album.album_id, browse_id: ids, selection_status: 'rejected').pluck(:browse_id)
+    failures = []
+    matches = (ids - rejected).filter_map do |id|
+      result = YtMusic::Album.find(id)
+      next if !result || result.degraded? || result.track_total_count != album.total_tracks
+      next if album.release_date && result.year.present? && album.release_date.year.to_s != result.year.to_s
 
-    find_and_save(ytm_album.browse_id, album)
+      match = Match.new(album.album, result.as_json)
+      if Match.valid_listing?(match.tracks.values, result.track_total_count, result.playlist_url)
+        [id, result]
+      else
+        Rails.logger.info "YouTube Music #{id} 保留 #{match.reason || '曲目・再生先が不完全'}"
+        nil
+      end
+    rescue YtMusic::RequestError, Faraday::Error => e
+      failures << e
+      Rails.logger.warn "YouTube Music #{id} の候補取得失敗 #{e.class} #{e.message}"
+      nil
+    end
+    raise failures.first if matches.empty? && failures.any?
+
+    if matches.many?
+      Rails.logger.warn "YouTube Music #{album.album_id} 複数の適合候補を保留 #{matches.map(&:first).sort.join(', ')}"
+      return false
+    end
+    return yield if matches.empty? && block_given?
+    return false if matches.empty?
+
+    save_album(album.album_id, *matches.first)&.selected? || false
   end
 
   def update_album(album, url)
@@ -180,6 +198,8 @@ class YtmusicAlbum < ApplicationRecord
     end
 
     incoming = album.as_json
+    return false unless incoming.is_a?(Hash) && album.playlist_url.present? && Match.valid_listing?(incoming['tracks'], album.track_total_count, album.playlist_url)
+
     match = Match.new(self.album, incoming)
     if match.verifiable?
       return false if match.tracks.empty? || Array(incoming['tracks']).size != album.track_total_count
@@ -188,10 +208,13 @@ class YtmusicAlbum < ApplicationRecord
     elsif selected? && payload&.dig('artists').present?
       return false
     end
-    if persisted? && incoming['tracks'].present?
-      known = Array(payload&.dig('tracks')).select { it['video_id'].present? && it['track_number'].to_i.positive? }
-      fetched = incoming['tracks'].index_by { it['track_number'] }
-      return false unless known.all? { fetched.dig(it['track_number'], 'video_id') == it['video_id'] }
+    if persisted?
+      known = Array(payload&.dig('tracks')).grep(Hash).select { it['video_id'].present? && it['track_number'].to_i.positive? }
+      return false unless known.all? { incoming['tracks'].dig(it['track_number'].to_i - 1, 'video_id') == it['video_id'] }
+      return false unless ytmusic_tracks.all? do |row|
+        video = incoming['tracks'][row.track_number.to_i - 1]
+        row.track_number.to_i.positive? && video && row.video_id == video['video_id'] && row.playlist_id == video['playlist_id']
+      end
     end
 
     update(
@@ -287,8 +310,7 @@ class YtmusicAlbum < ApplicationRecord
       )
 
       outcome = begin
-        process_album_with_spotify(album)
-        process_album_with_apple_music(album) if album.apple_music_album.present? && !unscoped.selected.exists?(album_id: album.id)
+        process_album(album)
 
         if unscoped.selected.exists?(album_id: album.id)
           stats[:acquired_albums] += 1
@@ -365,33 +387,28 @@ class YtmusicAlbum < ApplicationRecord
     result
   end
 
-  def self.process_album_with_spotify(album)
-    s_album = album.spotify_album
-    return if s_album.blank?
+  def self.process_album(album)
+    sources = [album.spotify_album, album.apple_music_album].compact
+    return if sources.empty?
 
     browse_id = JAN_TO_ALBUM_BROWSE_IDS[album.jan_code]
-    return if browse_id && find_and_save(browse_id, s_album)
+    return if browse_id && find_and_save(browse_id, sources.first)
 
-    spotify_artist_names = s_album.payload['artists'].filter { it['name'] != 'ZUN' }.map { it['name'] }.join(' ')
-    normalize_and_search_ytmusic(s_album, spotify_artist_names)
-  end
-
-  def self.process_album_with_apple_music(album)
-    am_album = album.apple_music_album
-    am_album_name = am_album.name.gsub(/(-|─|☆|■|≒|⇔)/, '')
-    artist_name = am_album.artist_name
-    query = "#{am_album_name} #{artist_name}"
-    return if search_and_save(query, am_album)
-
-    # Apple Musicアルバム名の様々なバリエーションで検索
-    [am_album_name, am_album_name.sub(/ [(|\[].*[)|\]]\z/, ''), am_album.name, am_album.name.sub(' - EP', '').sub(' - Single', '')].each do |q|
-      return if search_and_save(q, am_album)
+    ids = sources.flat_map do |source|
+      queries = source.is_a?(SpotifyAlbum) ? spotify_queries(source) : apple_queries(source)
+      queries.uniq.flat_map { |query| candidate_ids(query, source) }
     end
-
-    search_songs_and_save(am_album)
+    save_unique_candidate(ids, sources.first) { search_songs_and_save(*sources) }
   end
 
-  def self.normalize_and_search_ytmusic(s_album, artist_names)
+  def self.apple_queries(am_album)
+    am_album_name = am_album.name.gsub(/(-|─|☆|■|≒|⇔)/, '')
+    ["#{am_album_name} #{am_album.artist_name}".strip, am_album_name, am_album_name.sub(/ [(|\[].*[)|\]]\z/, ''),
+     am_album.name, am_album.name.sub(' - EP', '').sub(' - Single', '')]
+  end
+
+  def self.spotify_queries(s_album)
+    artist_names = Array(s_album.payload&.dig('artists')).grep(Hash).pluck('name').excluding('ZUN').join(' ')
     queries = [
       [s_album.name.unicode_normalize, artist_names],
       [s_album.name.unicode_normalize.gsub(/( -|─|☆|■|≒|⇔)/, ' ')
@@ -401,38 +418,27 @@ class YtmusicAlbum < ApplicationRecord
     ]
     queries << [s_album.name, ''] if s_album.name.unicode_normalize.include?('【睡眠用】東方ピアノ癒やし子守唄')
 
-    search_queries = queries.map do |name, names|
+    queries.map do |name, names|
       "#{name} #{names}".strip
     end
-
-    search_queries.uniq!
-    search_queries.each do |query|
-      Rails.logger.debug { "Query: #{query}" }
-      return if search_and_save(query, s_album)
-    end
-
-    search_songs_and_save(s_album)
   end
 
   # YouTube Musicではシングルがアーティストページの「シングルと EP」や曲検索には出る一方、
   # albumsフィルター付き検索に返らないことがある。曲検索のメタデータに含まれるアルバムbrowse IDを
-  # たどり、リリース年・曲数をfind_and_saveで再検証してから保存する。
-  # rubocop:disable-next Naming/PredicateMethod
-  def self.search_songs_and_save(source_album)
-    source_tracks(source_album).first(3).each do |source_track|
-      song_search_queries(source_album, source_track).each do |query|
-        Rails.logger.debug { "Song Query: #{query}" }
-        songs = YtMusic::Album.search_songs(query).data[:songs]
-        Array(songs).each do |song|
-          next if song.album_browse_id.blank?
-          next unless matching_source_song?(song, source_album, source_track)
-
-          return true if find_and_save(song.album_browse_id, source_album)
+  # たどり、アルバム検索と同じ条件で再検証してから保存する。
+  def self.search_songs_and_save(*sources)
+    cache = {}
+    ids = sources.flat_map do |source_album|
+      source_tracks(source_album).first(3).flat_map do |source_track|
+        song_search_queries(source_album, source_track).flat_map do |query|
+          songs = cache[query] ||= Array(YtMusic::Album.search_songs(query).data[:songs])
+          songs.filter_map { |song| song.album_browse_id if matching_source_song?(song, source_album, source_track) }
         end
       end
-    end
+    end.compact_blank.uniq
+    return find_and_save(ids.first, sources.first) if ids.one?
 
-    false
+    save_unique_candidate(ids, sources.first)
   end
 
   def self.source_tracks(source_album)

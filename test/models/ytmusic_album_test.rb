@@ -6,7 +6,11 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
   YtmusicApiAlbum = Struct.new(:title, :playlist_url, :track_total_count, :year, :degraded, :playable_track_count,
                                keyword_init: true) do
     def as_json(*)
-      { 'title' => title, 'year' => year, 'artists' => [] }
+      videos = Array.new(track_total_count) do |index|
+        { 'title' => "曲#{index}", 'track_number' => index + 1, 'video_id' => "v#{index}", 'playlist_id' => 'test',
+          'url' => "https://music.youtube.com/watch?v=v#{index}&list=test" }
+      end
+      { 'title' => title, 'year' => year, 'artists' => [], 'tracks' => videos }
     end
 
     def degraded?
@@ -26,7 +30,8 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
         album:, apple_music_album: source, apple_music_id: "track-#{number}", label: source.label,
         track: recording, name:, track_number: number
       )
-      { 'title' => name, 'video_id' => "video-#{number}", 'track_number' => number }
+      { 'title' => name, 'video_id' => "video-#{number}", 'track_number' => number, 'playlist_id' => 'test',
+        'url' => "https://music.youtube.com/watch?v=video-#{number}&list=test" }
     end
     responses = ['Kevin X Bivins', 'Inorai - Topic'].map do |artist|
       build_api_album(title: 'Inferno', track_total_count: 2, playable_track_count: 2).tap do |response|
@@ -39,12 +44,27 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
     results = [candidate.new('Inferno', 'wrong'), candidate.new('Inferno', 'right')]
     api = Class.new
     api.define_singleton_method(:search) { |_| Struct.new(:data).new({ albums: results }) }
-    api.define_singleton_method(:find) { |id| responses.fetch(id == 'wrong' ? 0 : 1) }
+    api.define_singleton_method(:find) do |id|
+      raise YtMusic::RequestError.new(status: 503) if id == 'missing'
+
+      responses.fetch(id == 'wrong' ? 0 : 1)
+    end
 
     stub_const(YtMusic, :Album, api) do
+      results.append(candidate.new('Inferno', 'also-right'))
+      assert_no_difference 'YtmusicAlbum.count' do
+        assert_not YtmusicAlbum.search_and_save('Inferno', source)
+        results.reverse!
+
+        assert_not YtmusicAlbum.search_and_save('Inferno', source)
+      end
+      results.shift
+      results.unshift(candidate.new('Inferno', 'missing'))
+      results.append(candidate.new('Inferno', 'right'))
       assert_difference 'YtmusicAlbum.count', 1 do
         2.times { assert YtmusicAlbum.search_and_save('Inferno', source) }
       end
+      results.shift
       selected = album.reload.ytmusic_album
 
       assert_equal 'right', selected.browse_id
@@ -286,7 +306,8 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
       end
     end
 
-    assert_equal ['sine nomine 東方LostWord'], queries
+    assert_includes queries, 'sine nomine 東方LostWord'
+    assert_equal queries.uniq, queries
     assert_equal ['MPREb_Jj8jX1CpWxn'], saved_browse_ids
     assert_equal [source_album], saved_albums
   end
@@ -572,17 +593,8 @@ class YtmusicAlbumTest < ActiveSupport::TestCase
     )
   end
 
-  def with_ytmusic_album_processors(processor)
-    singleton_class = YtmusicAlbum.singleton_class
-    original_spotify_method = YtmusicAlbum.method(:process_album_with_spotify)
-    original_apple_music_method = YtmusicAlbum.method(:process_album_with_apple_music)
-
-    singleton_class.define_method(:process_album_with_spotify) { |album| processor.call(album) }
-    singleton_class.define_method(:process_album_with_apple_music) { |_album| nil }
-    yield
-  ensure
-    singleton_class.define_method(:process_album_with_spotify, original_spotify_method)
-    singleton_class.define_method(:process_album_with_apple_music, original_apple_music_method)
+  def with_ytmusic_album_processors(processor, &)
+    with_singleton_method(YtmusicAlbum, :process_album, processor, &)
   end
 
   def with_ytmusic_album_url_updater
