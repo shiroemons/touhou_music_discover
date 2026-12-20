@@ -88,6 +88,16 @@ module YtMusic
       assert_match(/expected a JSON object/, error.message)
     end
 
+    test 'JSON 解析失敗でも HTTP 状態とサービス名を保持する' do
+      response = Faraday::Response.new(status: 502, response_body: '{')
+      error = assert_raises(RequestError) do
+        Client.send(:execute_request) { raise Faraday::ParsingError.new(JSON::ParserError.new, response) }
+      end
+
+      assert_equal 502, error.status
+      assert_includes error.message, 'YouTube Music'
+    end
+
     test 'converts an exhausted retriable response into a request error' do
       response = Faraday::Response.new(status: 403, response_body: 'Forbidden')
       retriable_error = Faraday::RetriableResponse.new(nil, response)

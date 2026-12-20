@@ -26,7 +26,7 @@ module YtMusic
       # レスポンスからアルバムのヘッダー情報（タイトル・サブタイトル等）を取り出す。
       # 削除/視聴不可のアルバムでは `contents` 自体が存在せず、この戻り値がnilになる。
       def extract_header(response)
-        response.dig('contents', 'twoColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents', 0, 'musicResponsiveHeaderRenderer')
+        Response.value(response, Hash, 'contents', 'twoColumnBrowseResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents', 0, 'musicResponsiveHeaderRenderer')
       end
     end
 
@@ -38,32 +38,32 @@ module YtMusic
       header = self.class.extract_header(response)
       raise ArgumentError, 'アルバムのコンテンツが取得できませんでした（削除/視聴不可の可能性があります）' if header.nil?
 
-      @title = header.dig('title', 'runs', 0, 'text')
-      subtitle = header.dig('subtitle', 'runs')
+      @title = Response.value(header, String, 'title', 'runs', 0, 'text')
+      subtitle = Response.items(header, 'subtitle', 'runs')
       @type = subtitle&.shift&.dig('text')
       @year = extract_year_from_subtitle(subtitle)
-      strapline_text_one = header.dig('straplineTextOne', 'runs')
-      artist_contents = strapline_text_one&.filter { it['text'] != ' • ' }&.filter { it['text'] != '、' }
+      strapline_text_one = Response.items(header, 'straplineTextOne', 'runs')
+      artist_contents = strapline_text_one.reject { [' • ', '、'].include?(it['text']) }
       # straplineTextOneが欠落した縮退レスポンスでも空配列を設定し、以降の項目を組み立てる
       # （縮退の検出はdegraded?に任せる）。
       @artists = artist_contents.present? ? artist_contents.map { Artist.new it } : []
 
-      @track_total_count = header.dig('secondSubtitle', 'runs', 0, 'text').to_i
-      @duration_text = header.dig('secondSubtitle', 'runs', 2, 'text')
-      thumbnails = header.dig('thumbnail', 'musicThumbnailRenderer', 'thumbnail', 'thumbnails')
+      @track_total_count = Response.value(header, String, 'secondSubtitle', 'runs', 0, 'text').to_i
+      @duration_text = Response.value(header, String, 'secondSubtitle', 'runs', 2, 'text')
+      thumbnails = Response.items(header, 'thumbnail', 'musicThumbnailRenderer', 'thumbnail', 'thumbnails')
       @thumbnails = thumbnails.map { Thumbnail.new it }
-      @playlist_url = response.dig('microformat', 'microformatDataRenderer', 'urlCanonical')
-      track_contents = response.dig('contents', 'twoColumnBrowseResultsRenderer', 'secondaryContents', 'sectionListRenderer', 'contents', 0, 'musicShelfRenderer', 'contents')
+      @playlist_url = Response.value(response, String, 'microformat', 'microformatDataRenderer', 'urlCanonical')
+      track_contents = Response.items(response, 'contents', 'twoColumnBrowseResultsRenderer', 'secondaryContents', 'sectionListRenderer', 'contents', 0, 'musicShelfRenderer', 'contents')
       @tracks = track_contents.map { Track.new it, album_artists: @artists }
-      @duration_seconds = @tracks.sum(&:duration_seconds)
+      @duration_seconds = @tracks.sum { it.duration_seconds.to_i }
       super()
     end
 
-    # YouTube側の縮退レスポンス（全トラックのvideo_id/track_numberが欠落した完全な取得失敗）を検知する。
-    # 一部のトラックだけplaylist_idが欠けている等、再生に支障のない部分的な欠落は縮退とみなさない
-    # （回帰ガードはYtmusicAlbum#update_album側で別途行う）。
+    # playlist_id が欠けても動画単体は再生できる。再生先の保存時には別途全項目を検証する。
     def degraded?
-      tracks.blank? || tracks.none?(&:playable?)
+      tracks.blank? || tracks.none?(&:playable?) || title.blank? || artists.none? { it.name.present? } ||
+        thumbnails.none? { it.url.is_a?(String) && it.url.present? } || playlist_url.blank? ||
+        tracks.size != track_total_count || tracks.any? { it.title.blank? || !it.playable? }
     end
 
     # 再生可能（video_idとtrack_numberが揃っている）なトラックの件数。
@@ -80,7 +80,7 @@ module YtMusic
       return nil unless last_element
 
       text = last_element['text']
-      return nil unless text
+      return nil unless text.is_a?(String)
 
       text.to_i.to_s
     end

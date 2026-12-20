@@ -10,10 +10,22 @@ module YtMusic
       end
     end
 
-    test 'degraded? is false when at least one track is playable' do
-      album = build_album_with_tracks([FakeTrack.new(true), FakeTrack.new(false)])
+    test '曲の一部や画像が取得不能なら縮退と判定する' do
+      response = build_response(artist_texts: ['Artist'], track_artist_texts: [nil, nil])
+      renderer = response.dig('contents', 'twoColumnBrowseResultsRenderer')
+      shelf = renderer.dig('secondaryContents', 'sectionListRenderer', 'contents', 0, 'musicShelfRenderer')
+      original = shelf['contents']
+      [nil, 'invalid', [], [nil]].each do |invalid|
+        shelf['contents'] = original
 
-      assert_not album.degraded?
+        assert_predicate Album.new(response.deep_dup.tap { |copy| Album.extract_header(copy)['thumbnail'] = invalid }), :degraded?
+        shelf['contents'] = invalid
+
+        assert_predicate Album.new(response), :degraded?
+      end
+      shelf['contents'] = [build_track_item(nil), { 'musicResponsiveListItemRenderer' => false }]
+
+      assert_predicate Album.new(response), :degraded?
     end
 
     test 'degraded? is true when no tracks are playable' do

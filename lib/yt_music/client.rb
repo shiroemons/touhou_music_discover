@@ -61,6 +61,8 @@ module YtMusic
 
       def execute_request
         validate_response(yield)
+      rescue Faraday::ParsingError => e
+        raise RequestError.new(status: e.response_status, invalid_body: true)
       rescue Faraday::RetriableResponse => e
         raise RequestError.new(status: e.response_status)
       end

@@ -20,22 +20,22 @@ module YtMusic
 
     def initialize(response)
       @payload = response
-      video_details = response['videoDetails']
-      microformat = response.dig('microformat', 'playerMicroformatRenderer')
-      @description = video_details&.dig('shortDescription') || microformat&.dig('description', 'simpleText')
+      video_details = Response.value(response, Hash, 'videoDetails')
+      microformat = Response.value(response, Hash, 'microformat', 'playerMicroformatRenderer')
+      @description = Response.value(video_details, String, 'shortDescription') || Response.value(microformat, String, 'description', 'simpleText')
 
       @video_id = video_details&.dig('videoId') || microformat&.dig('externalVideoId')
-      @title = video_details&.dig('title') || microformat&.dig('title', 'simpleText')
+      @title = Response.value(video_details, String, 'title') || Response.value(microformat, String, 'title', 'simpleText')
       @channel_id = video_details&.dig('channelId') || microformat&.dig('externalChannelId')
       @channel_name = video_details&.dig('author') || microformat&.dig('ownerChannelName')
-      @view_count = (video_details&.dig('viewCount') || microformat&.dig('viewCount'))&.to_i
+      @view_count = Integer(video_details&.dig('viewCount') || microformat&.dig('viewCount'), exception: false)
       @published_at = parse_time(microformat&.dig('publishDate'))
       @publish_date = @published_at&.to_date
       @uploaded_at = parse_time(microformat&.dig('uploadDate'))
       @upload_date = @uploaded_at&.to_date
       @release_date = extract_release_date(@description)
       @provided_by = extract_provided_by(@description)
-      @length_seconds = video_details&.dig('lengthSeconds')&.to_i
+      @length_seconds = Integer(video_details&.dig('lengthSeconds'), exception: false)
       @category = microformat&.dig('category')
       super()
     end
@@ -75,7 +75,7 @@ module YtMusic
     private
 
     def parse_time(value)
-      return nil if value.blank?
+      return nil unless value.is_a?(String) && value.present?
 
       Time.zone.parse(value)
     end
