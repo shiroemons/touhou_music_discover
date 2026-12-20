@@ -15,6 +15,10 @@ class Track < ApplicationRecord
 
   belongs_to :album, foreign_key: :jan_code, primary_key: :jan_code, inverse_of: :tracks
 
+  immutable_reference :jan_code
+  validates :jan_code, presence: true
+  validates :isrc, presence: true, uniqueness: { scope: :jan_code }
+
   %i[apple_music line_music spotify ytmusic].each do |service|
     scope :"missing_#{service}_tracks", -> { where.not(id: StreamingCatalog.tracks(service).select(:track_id)) }
   end

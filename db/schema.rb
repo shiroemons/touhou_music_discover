@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -402,13 +402,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
   add_foreign_key "line_music_tracks", "albums"
   add_foreign_key "line_music_tracks", "line_music_albums"
   add_foreign_key "line_music_tracks", "tracks"
+  add_foreign_key "original_songs", "originals", column: "original_code", primary_key: "code"
   add_foreign_key "spotify_albums", "albums"
+  add_foreign_key "spotify_playlists", "original_songs", column: "original_song_code", primary_key: "code", on_delete: :nullify
   add_foreign_key "spotify_track_audio_features", "spotify_tracks"
   add_foreign_key "spotify_track_audio_features", "tracks"
   add_foreign_key "spotify_tracks", "albums"
   add_foreign_key "spotify_tracks", "spotify_albums"
   add_foreign_key "spotify_tracks", "tracks"
   add_foreign_key "streaming_album_changes", "albums"
+  add_foreign_key "tracks", "albums", column: "jan_code", primary_key: "jan_code"
+  add_foreign_key "tracks_original_songs", "original_songs", column: "original_song_code", primary_key: "code"
   add_foreign_key "tracks_original_songs", "tracks"
   add_foreign_key "ytmusic_albums", "albums"
   add_foreign_key "ytmusic_tracks", "albums"

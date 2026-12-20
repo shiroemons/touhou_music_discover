@@ -22,6 +22,8 @@ class Album < ApplicationRecord
   has_one :line_music_album, dependent: :destroy
   has_one :ytmusic_album, -> { selected }, inverse_of: :album, dependent: nil
 
+  immutable_reference :jan_code
+  validates :jan_code, presence: true, uniqueness: true
   validates :title_source_override, inclusion: { in: TITLE_SOURCE_OPTIONS }, allow_blank: true
 
   common_columns = %i[name url release_date total_tracks payload]
