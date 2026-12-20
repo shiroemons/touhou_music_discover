@@ -21,25 +21,46 @@ class YtmusicAlbum
       return {} if videos.empty? || videos.pluck('video_id').compact_blank.uniq.size != videos.size
       return {} unless videos.pluck('track_number') == (1..videos.size).to_a
 
-      matches = @sources.filter_map { |source| match_tracks(source, videos) }.uniq
+      sources = @sources.to_h do |source|
+        rows = YtmusicAlbum.source_tracks(source).select do |row|
+          row.album_id == @album.id && (!row.is_a?(SpotifyTrack) || row.matching_album?(source))
+        end
+        [source, rows]
+      end
+      orders = sources.transform_values { |rows| self.class.ordered_tracks(rows, videos.size) }
+      # 複数枚組は同名曲だけでは盤を区別できない。採用中の他社同士でも通し順を確認する。
+      multidisc = sources.values.any? { |rows| rows.any? { it.disc_number.to_i > 1 } }
+      return {} if multidisc && orders.values.map { it.map(&:track_id) }.uniq.size != 1
+
+      matches = orders.filter_map { |source, rows| match_tracks(source, rows, videos) unless rows.empty? }.uniq
       matches.one? ? matches.first : {}
+    end
+
+    # 各盤で1から振り直す配信と、全盤を通して採番する配信の両方を扱う。
+    def self.ordered_tracks(rows, total)
+      return [] unless rows.size == total && rows.map(&:track_id).uniq.size == total
+      return [] if rows.any? { it.track_number.nil? }
+
+      ordered = rows.sort_by { |row| [row.disc_number || 1, row.track_number] }
+      discs = ordered.group_by { it.disc_number || 1 }
+      return [] unless discs.keys == (1..discs.size).to_a
+      return [] if discs.size > 1 && rows.any? { it.disc_number.nil? }
+
+      sequential = ->(tracks) { tracks.map(&:track_number) == (1..tracks.size).to_a }
+      return [] unless sequential.call(ordered) || discs.values.all?(&sequential)
+
+      ordered
     end
 
     private
 
-    def match_tracks(source, videos)
+    def match_tracks(source, rows, videos)
       return if source.total_tracks != videos.size
       return if source.release_date && @payload['year'].present? && source.release_date.year.to_s != @payload['year'].to_s
       return unless same_title?(source.name, @payload['title'])
 
       artists = source.is_a?(SpotifyAlbum) ? Array(source.payload&.dig('artists')).pluck('name') : [source.artist_name]
       return unless matching_artists?(artists, @payload['artists'])
-
-      rows = YtmusicAlbum.source_tracks(source).select do |row|
-        row.album_id == @album.id && (!row.is_a?(SpotifyTrack) || row.matching_album?(source))
-      end
-      return unless rows.size == videos.size && rows.map(&:track_id).uniq.size == rows.size
-      return unless rows.map(&:track_number) == (1..rows.size).to_a && rows.filter_map(&:disc_number).uniq.size <= 1
 
       rows.zip(videos).to_h do |row, video|
         return unless same_title?(row.name, video['title'])

@@ -41,6 +41,22 @@ JAN=4582736136452 SPOTIFY_ID=19YkcT7yHOo2ReVKuwFXSJ devbox run -- bin/rails stre
 
 対象が別版の50曲だけであることを確認し、後者のコマンドに同じく `APPLY=1 CONFIRM=<表示されたtoken>` を追加する。既存の曲 UUID と Audio Features を維持し、非採用の親へ移す。別版の不足曲は自動補完しない。旧版1,030件の整理は [別件](https://github.com/shiroemons/touhou_music_discover/issues/570) で扱う。誤削除を防ぐため `spotify:dedupe_albums` の `MODE=same_jan` は確認専用。
 
+## YouTube Music 複数枚組の楽曲の修復
+
+通常取得では採用版のディスクと曲番で整列し、YouTube Music の通し順に対応させる。盤ごとの採番と通し採番の両方に対応する。曲順に欠落・重複がある場合や採用中の他社間で内部楽曲の並びが異なる場合は自動採用しない。通常取得では既存の動画 ID を変更しない。
+
+既存の盤内曲番による誤対応は、取り込みを止めて開発 DB をバックアップした後、以下で確認する。対象は「深秘的楽曲集」「暗黒能楽集・心綺楼」「TOHO COMPLETE BOX」「TOHO COMPLETE BOX2」「WiNGS - 10th anniversary BEST」の順に 15・17・65・41・15 曲。初回は計 153 曲。別の環境では全件を改めて照合する。
+
+```sh
+export JAN_CODES=4580547313000,4580547313017,4580547337174,4580547337181,4582736131617
+devbox run -- bin/rails ytmusic:repair_multidisc
+```
+
+1. 公開中の YouTube Music アルバムと保存曲目が一致することを確認し、プレビューを保存する。JAN・browse ID・ISRC・楽曲 UUID・配信楽曲 UUID・新旧の動画 ID と URL・曲名・曲番を照合する。同一作品に重複しない誤リンクも対象になる。先頭盤の同名別 ID は変更しない。
+2. Apple Music と Spotify の盤と曲番・ISRC・曲長、少なくとも一社の曲名が合うことを確認する。差し替えが必要な行だけが出たら、同じコマンドの先頭に `APPLY=1 CONFIRM=<表示されたtoken>` を追加する。新動画と集計に不足する動画の公開日を先に取得し、ロック後に再照合する。取得失敗や競合時は全作品の変更を中止する。
+3. 再度確認用コマンドを実行し、`changes` が空であることを確認する。動画 ID、通し曲番、配信日、原曲との対応を照合する。配信版の採用履歴は変更しないため `streaming:undo_selection` の対象外。切り戻しには事前に退避したデータを使う。
+4. 出力先を退避して `REVIEW=1 just export streaming` と `ALGOLIA_OUTPUT_DIR=tmp/export/multidisc/algolia just export for-algolia` を実行し、`unset JAN_CODES` で対象指定を解除する。公開先は承認後に JAN・ISRC と旧 URL を照合し、該当する楽曲と YouTube Music の対象レコードだけを更新する。同じ動画を参照していた別の曲は一括置換しない。
+
 ## 確認用の出力と公開先の修正
 
 ```sh

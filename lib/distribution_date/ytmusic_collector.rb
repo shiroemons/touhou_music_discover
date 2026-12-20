@@ -81,6 +81,14 @@ module DistributionDate
       CollectOutcome.new(status: :error, fetched_count: 0)
     end
 
+    # 紐付け変更時は旧動画の値を残せないため、DBをロックする前に新動画を検証する。
+    def verified_metadata(video_id:, track_number:)
+      video = fetch_video(video_id)
+      return unless video && !video.degraded? && video.video_id == video_id
+
+      [video, build_metadata_entry({ video_id:, track_number: }, video, degraded: false)]
+    end
+
     private
 
     # 縮退したまま残った動画が1件でもあれば、配信日算出の成否によらず:degradedを優先して報告する。

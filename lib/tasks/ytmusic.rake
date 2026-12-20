@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
 namespace :ytmusic do
+  desc '確認済みの複数枚組で盤内曲番による誤対応を修復する'
+  task repair_multidisc: :environment do
+    action = Admin::Actions::RepairYtmusicMultidisc.new
+    fields = { jans: ENV.fetch('JAN_CODES').split(',').map(&:strip), apply: ENV['APPLY'] == '1', confirm: ENV.fetch('CONFIRM', nil) }
+    result = action.handle(fields:)
+    puts fields[:apply] ? action.response[:messages].last.fetch(:body) : JSON.pretty_generate(result)
+  end
+
   desc 'YouTube Music アルバムを検索してアルバム情報を取得'
   task search_albums_and_save: :environment do
     max_count = Album.missing_ytmusic_album.count
