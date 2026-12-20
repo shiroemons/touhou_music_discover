@@ -293,12 +293,9 @@ module OriginalSongAssignments
     end
 
     def catalog_album_headers
-      [
-        SpotifyAlbum.unscoped.where(active: true).pluck(:album_id, :name),
-        AppleMusicAlbum.unscoped.where.not(album_id: nil).pluck(:album_id, :name),
-        LineMusicAlbum.unscoped.pluck(:album_id, :name),
-        YtmusicAlbum.unscoped.pluck(:album_id, :name)
-      ].flatten(1).uniq
+      SERVICE_PRIORITY.keys.flat_map do |service|
+        StreamingCatalog.albums(service).where.not(album_id: nil).pluck(:album_id, :name)
+      end.uniq
     end
 
     def build_snapshots(album_ids)
@@ -369,78 +366,17 @@ module OriginalSongAssignments
     end
 
     def catalog_rows(album_ids)
-      spotify_catalog_rows(album_ids) +
-        apple_music_catalog_rows(album_ids) +
-        line_music_catalog_rows(album_ids) +
-        ytmusic_catalog_rows(album_ids)
-    end
-
-    def spotify_catalog_rows(album_ids)
-      SpotifyTrack.unscoped
-                  .joins(:spotify_album, :track)
-                  .where(spotify_albums: { album_id: album_ids, active: true })
-                  .pluck(
-                    'spotify_albums.album_id',
-                    'spotify_albums.id',
-                    'spotify_albums.name',
-                    'spotify_albums.total_tracks',
-                    'spotify_tracks.track_id',
-                    'spotify_tracks.name',
-                    'tracks.isrc',
-                    'spotify_tracks.disc_number',
-                    'spotify_tracks.track_number'
-                  ).map { |values| CatalogRow.new(service: :spotify, **catalog_row_attributes(values)) }
-    end
-
-    def apple_music_catalog_rows(album_ids)
-      AppleMusicTrack.unscoped
-                     .joins(:apple_music_album, :track)
-                     .where(apple_music_albums: { album_id: album_ids })
-                     .pluck(
-                       'apple_music_albums.album_id',
-                       'apple_music_albums.id',
-                       'apple_music_albums.name',
-                       'apple_music_albums.total_tracks',
-                       'apple_music_tracks.track_id',
-                       'apple_music_tracks.name',
-                       'tracks.isrc',
-                       'apple_music_tracks.disc_number',
-                       'apple_music_tracks.track_number'
-                     ).map { |values| CatalogRow.new(service: :apple_music, **catalog_row_attributes(values)) }
-    end
-
-    def line_music_catalog_rows(album_ids)
-      LineMusicTrack.unscoped
-                    .joins(:line_music_album, :track)
-                    .where(line_music_albums: { album_id: album_ids })
-                    .pluck(
-                      'line_music_albums.album_id',
-                      'line_music_albums.id',
-                      'line_music_albums.name',
-                      'line_music_albums.total_tracks',
-                      'line_music_tracks.track_id',
-                      'line_music_tracks.name',
-                      'tracks.isrc',
-                      'line_music_tracks.disc_number',
-                      'line_music_tracks.track_number'
-                    ).map { |values| CatalogRow.new(service: :line_music, **catalog_row_attributes(values)) }
-    end
-
-    def ytmusic_catalog_rows(album_ids)
-      YtmusicTrack.unscoped
-                  .joins(:ytmusic_album, :track)
-                  .where(ytmusic_albums: { album_id: album_ids })
-                  .pluck(
-                    'ytmusic_albums.album_id',
-                    'ytmusic_albums.id',
-                    'ytmusic_albums.name',
-                    'ytmusic_albums.total_tracks',
-                    'ytmusic_tracks.track_id',
-                    'ytmusic_tracks.name',
-                    'tracks.isrc',
-                    Arel.sql('1'),
-                    'ytmusic_tracks.track_number'
-                  ).map { |values| CatalogRow.new(service: :ytmusic, **catalog_row_attributes(values)) }
+      SERVICE_PRIORITY.keys.flat_map do |service|
+        scope = StreamingCatalog.tracks(service, album_ids:)
+        albums = StreamingCatalog.albums(service).klass.arel_table
+        tracks = scope.klass.arel_table
+        disc = service == :ytmusic ? Arel.sql('1') : tracks[:disc_number]
+        scope.joins(:"#{service}_album", :track)
+             .pluck(
+               albums[:album_id], albums[:id], albums[:name], albums[:total_tracks],
+               tracks[:track_id], tracks[:name], Track.arel_table[:isrc], disc, tracks[:track_number]
+             ).map { |values| CatalogRow.new(service:, **catalog_row_attributes(values)) }
+      end
     end
 
     def catalog_row_attributes(values)

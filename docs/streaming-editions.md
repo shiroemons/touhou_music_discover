@@ -1,0 +1,65 @@
+# 配信版の選択と誤リンクの修復
+
+JAN ごとの内部アルバムと、JAN・ISRC ごとの内部楽曲を維持する。別 JAN での再収録、同一 JAN の再配信、同一タイトルの別作品を区別する。共有動画や同じ ISRC だけで統合しない。
+
+## 移行前後の確認
+
+1. 取り込みと公開用ファイルの配布を止める。`just health` で接続先を確認し、`just db backup` で退避する。Spotify の同一外部 ID が複数あると一意制約の追加に失敗するため、あらかじめ `devbox run -- bin/rails spotify:dedupe_albums` の確認モードで調べる。
+2. `just db migrate` で Apple Music と YouTube Music の単独候補を初期採用する。複数候補は未選択になる。Spotify は active を維持する。既存の単独候補にも誤対応があり得るため、以下の照合まで公開を再開しない。
+3. `devbox run -- bin/rails streaming:audit` で未採用の JAN、同じ楽曲の複数候補、内部の親子矛盾、Spotify の外部親 ID 不一致を確認する。各版の子の ID と曲順も確認する。別 JAN の同一 browse ID と、Apple Music に対してアーティストが一致せず曲名一致率が 25% 未満の版は要調査。翻訳や客演で差が出るので自動削除しない。
+4. 管理画面のアルバム詳細から「配信版と判断履歴」を開く。候補ごとに判断理由を添えてプレビューし、対象・変更前後・曲数を確認して確定する。Solid Queue の jobs が必要。採用はサービスごとに最大 1 件。候補・却下は通常の参照から外れ、採用版を外してもほかの候補は昇格しない。Spotify は全曲検証済みの版への切り替えに限る。
+
+## 初回の照合対象
+
+別環境でも JAN と外部 ID、収録内容が一致する場合だけ適用する。下記の変更はマイグレーションに含まれない。
+
+| JAN | サービス | 判断と根拠 |
+| --- | --- | --- |
+| 4582736137299 | ytmusic | イノライ「Inferno」の [公式曲目](https://booth.pm/ko/items/7289702) と全6曲が一致する `MPREb_GUOw9D0oUqP` を採用。別アーティストの `MPREb_YliLHshW0qS` は却下 |
+| 4582736137169 | apple_music | 「フユウタウ」は7曲の ISRC と曲長が一致し頒布記録と合う2025年版 `1863862359` を採用。2024年版 `1863874052` は候補として保存 |
+| 4580547311440 | ytmusic | 「東方猫鍵盤9」に紐付いた「10」の `MPREb_76cduj7MBOS` を却下。「10」側は維持 |
+| 4580547335088 | ytmusic | インスト版と通常版で全8動画が共通の `MPREb_kQq9s0Loa0d` はインスト版側を候補に戻す。音源の照合まで保留 |
+| 4582736136452 | spotify | 「EUROBEAT HOLIC EXIII」の現行版 `2yNkxbwUzmb0QB5mQ20P1r` の55曲を維持。別版50曲は下記の照合まで除外 |
+
+コマンドでも確認できる。状態は変更する版だけ指定する。実行前に表示された内容を確認し、同じ引数に `APPLY=1 CONFIRM=<表示されたtoken>` を追加して適用する。確認後に親・子が変わると中止する。
+
+```sh
+JAN=4582736137299 SERVICE=ytmusic STATUSES='{"MPREb_GUOw9D0oUqP":"selected","MPREb_YliLHshW0qS":"rejected"}' REASON='公式曲順とチャンネルを照合' devbox run -- bin/rails streaming:select
+JAN=4582736137169 SERVICE=apple_music STATUSES='{"1863862359":"selected","1863874052":"candidate"}' REASON='全7曲と頒布記録を照合' devbox run -- bin/rails streaming:select
+JAN=4580547311440 SERVICE=ytmusic STATUSES='{"MPREb_76cduj7MBOS":"rejected"}' REASON='別巻の12曲' devbox run -- bin/rails streaming:select
+JAN=4580547335088 SERVICE=ytmusic STATUSES='{"MPREb_kQq9s0Loa0d":"candidate"}' REASON='インスト版の音源未確認' devbox run -- bin/rails streaming:select
+```
+
+## Spotify の親を確認する
+
+```sh
+SPOTIFY_IDS=19YkcT7yHOo2ReVKuwFXSJ,2yNkxbwUzmb0QB5mQ20P1r devbox run -- bin/rails streaming:spotify_metadata
+JAN=4582736136452 SPOTIFY_ID=19YkcT7yHOo2ReVKuwFXSJ devbox run -- bin/rails streaming:repair_spotify_parent
+```
+
+日本での再生可否は別に確認する。親の修復は市場指定なしで全ページと各曲を照会する。429 の場合は利用制限の解除を待つ。UPC・レーベル・曲 ID・ISRC・曲順の不一致、再リンク、情報不足では移動しない。API が応答しない場合も混入した URL は通常の参照に使わない。
+
+対象が別版の50曲だけであることを確認し、後者のコマンドに同じく `APPLY=1 CONFIRM=<表示されたtoken>` を追加する。既存の曲 UUID と Audio Features を維持し、非採用の親へ移す。別版の不足曲は自動補完しない。旧版1,030件の整理は [別件](https://github.com/shiroemons/touhou_music_discover/issues/570) で扱う。誤削除を防ぐため `spotify:dedupe_albums` の `MODE=same_jan` は確認専用。
+
+## 確認用の出力と公開先の修正
+
+```sh
+REVIEW=1 just export streaming
+export JAN_CODES=4582736137299,4582736137169,4582736136452,4580547311440,4580547335088
+devbox run -- bin/rails streaming:corrections
+ALGOLIA_OUTPUT_DIR=tmp/export/corrections/algolia just export for-algolia
+unset JAN_CODES
+```
+
+確認用も `tmp/export` の同名ファイルを置き換えるため、旧ファイルは先に別の場所へ退避する。アルバム・通常版・スリム版を一時ディレクトリに生成し、JAN・ISRC の集合、件数、列数、各社 URL を照合後、ファイル単位で差し替える。保留サービスの欄は空になり、残りのサービスと楽曲行は残る。`streaming_audit.json` は内部確認用。通常の `just export streaming` と個別の3つの TSV 出力は保留・親子矛盾・採用版内の競合があると停止する。確認用をそのまま配布しない。
+
+以下の作業は公開先の承認後に行う。ローカルの出力処理は公開先へ送信しない。
+
+1. 現在の公開データとインデックスを退避する。東方編曲録で実際に使われている取込元、管理画面、対象作品の ID を確認する。`tmp/export/corrections/link_changes.tsv` は照合用の差分。現行サイトへの直接インポート形式は未確認。ISRC が空の行はアルバム、ほかは JAN と ISRC で楽曲を特定し、サービス名と `expected_url` も一致する行だけを対象にする。既に一致していれば変更不要。リンクの形式が異なる場合は外部 ID と曲名を再確認する。
+2. `replace` は `replacement_url` に変更し、`unlink` は該当作品・楽曲との関連だけを外す。空欄で旧 URL が消えるとは限らない。同じ URL を持つ別 JAN へ波及させない。Apple Music の旧版と Spotify の別版は、旧リンクが実際に掲載されている場合のみ差し替え候補とする。
+3. Algolia はサービスごとに `corrections/algolia` の JSON を確認する。既存の objectID と JAN、対象のインデックスを照合し、変更対象だけをレコード単位で更新する。5作品の差分で全インデックスを置換しない。YouTube Music の保留2作品は JSON に含まれないため、`corrections/algolia_removal_candidates.json` の objectID・JAN・旧 URL が一致するレコードのみ削除を検討する。
+4. 反映後はキャッシュ更新を確認し、公開ページと検索結果の両方で「Inferno」の全6動画、保留2作品のリンク、Spotify の55曲、Apple Music の7曲を再照合する。誤差があればそれ以上の反映を止め、外部側は退避した該当レコードから戻す。
+
+## 開発 DB の切り戻し
+
+`CHANGE_ID=<履歴UUID> devbox run -- bin/rails streaming:undo_selection` で対象を確認し、`APPLY=1` を追加する。変更直後と一致する場合だけ、採用状態または楽曲の所属を戻す。履歴と新設した非採用の親は残る。別の変更が入った場合は再監査する。DB 全体の復元は事前確認を取ってから行う。

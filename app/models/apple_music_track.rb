@@ -25,21 +25,14 @@ class AppleMusicTrack < ApplicationRecord
   end
 
   def self.save_track(apple_music_album, am_track)
-    track = ::Track.find_or_create_by!(jan_code: apple_music_album.album.jan_code, isrc: am_track.isrc)
+    return unless apple_music_album && am_track
 
-    apple_music_track = ::AppleMusicTrack.find_or_create_by!(
-      apple_music_album_id: apple_music_album.id,
-      apple_music_id: am_track.id
-    ) do |record|
-      record.track_id = track.id
-      record.label = apple_music_album.label
-      record.name = am_track.name
-    end
+    payload = am_track.as_json
+    return if am_track.artist_name.blank? || payload['id'] != am_track.id || !matching_parent?(payload, apple_music_album)
 
-    apple_music_track.update!(
-      track_id: track.id,
+    StreamingTrackImport.save(
+      apple_music_album, apple_music_album.apple_music_tracks, { apple_music_id: am_track.id }, am_track.isrc,
       name: am_track.name,
-      label: apple_music_album.label,
       artist_name: am_track.artist_name,
       composer_name: am_track.composer_name.to_s,
       url: am_track.url,
@@ -47,9 +40,12 @@ class AppleMusicTrack < ApplicationRecord
       disc_number: am_track.disc_number,
       track_number: am_track.track_number,
       duration_ms: am_track.duration_in_millis,
-      album_id: apple_music_album.album_id,
-      payload: am_track.as_json
+      payload:
     )
-    apple_music_track
+  end
+
+  def self.matching_parent?(payload, edition)
+    parents = payload&.dig('relationships', 'albums', 'data')
+    parents.nil? || parents.any? { it['id'] == edition.apple_music_id }
   end
 end

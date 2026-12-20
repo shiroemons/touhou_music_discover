@@ -44,7 +44,7 @@ module Admin
     end
 
     def unconfirmed_count
-      @unconfirmed_count ||= YtmusicAlbum.unscoped.count - confirmed_counts.values.sum
+      @unconfirmed_count ||= YtmusicAlbum.unscoped.selected.count - confirmed_counts.values.sum
     end
 
     def release_dates
@@ -66,7 +66,7 @@ module Admin
 
     # 取得途中の暫定日も除き、グラフと予測で同じ配信日を使う。
     def confirmed_counts
-      @confirmed_counts ||= YtmusicAlbum.unscoped.distribution_confirmed.group(:distributed_on).order(:distributed_on).count
+      @confirmed_counts ||= YtmusicAlbum.unscoped.selected.distribution_confirmed.group(:distributed_on).order(:distributed_on).count
     end
 
     def median(values)

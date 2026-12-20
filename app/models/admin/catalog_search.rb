@@ -32,7 +32,7 @@ module Admin
       def matching_tracks(pattern)
         tracks = Track.unscoped
         by_service_name = StreamingService.all.map do |service|
-          tracks.where(id: named(service.track_class.unscoped, pattern).select(:track_id))
+          tracks.where(id: named(service.current_tracks, pattern).select(:track_id))
         end
 
         [

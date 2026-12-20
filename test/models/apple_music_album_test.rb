@@ -53,6 +53,24 @@ class AppleMusicAlbumTest < ActiveSupport::TestCase
     end
   end
 
+  test '別IDは候補にし、既存IDのUPC変更と要求IDの不一致を拒む' do
+    source = build_api_album(id: 'one', upc: 'same')
+    first = AppleMusicAlbum.save_album(source)
+    source.id = 'two'
+    second = AppleMusicAlbum.save_album(source)
+
+    assert_equal first, second.album.reload.apple_music_album
+    assert_equal 'candidate', second.selection_status
+    assert_equal second, AppleMusicClient::Album.fetch('two')
+    assert_nil AppleMusicAlbum.save_album(source, expected_id: 'one')
+
+    source.upc = 'other'
+    assert_no_difference 'Album.count' do
+      assert_nil AppleMusicAlbum.save_album(source)
+    end
+    assert_equal first.album_id, second.reload.album_id
+  end
+
   private
 
   def build_api_album(**attributes)

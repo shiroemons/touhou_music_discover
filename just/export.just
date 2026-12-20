@@ -1,5 +1,9 @@
 import 'settings.just'
 
+# アルバム・通常版・スリム版の照合付き一括出力
+streaming:
+    devbox run -- bin/rails streaming:export
+
 # 原曲付きリストを出力
 touhou-music-with-original-songs:
     devbox run export:touhou_music_with_original_songs
@@ -33,4 +37,4 @@ spotify:
     devbox run export:spotify
 
 # 全てのエクスポートファイルを一括出力
-all: touhou-music-with-original-songs touhou-music touhou-music-slim touhou-music-album-only spotify missing-original-songs-albums
+all: streaming touhou-music-with-original-songs spotify missing-original-songs-albums

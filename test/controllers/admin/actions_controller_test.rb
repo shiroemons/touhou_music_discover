@@ -12,6 +12,66 @@ module Admin
       clear_performed_jobs
     end
 
+    test 'switches editions only after preview and records the decision through the job' do
+      album = Album.create!(jan_code: '4777777777931')
+      current = YtmusicAlbum.create!(album:, browse_id: 'current-edition', name: 'Current', payload: {})
+      candidate = YtmusicAlbum.create!(album:, browse_id: 'correct-edition', name: 'Candidate', payload: {})
+      path = ['ytmusic_albums', candidate, 'review_streaming_album']
+      fields = { status: 'selected', reason: '全曲の曲名・曲順が一致' }
+
+      get admin_resource_url('albums', album)
+
+      assert_response :success
+      assert_select 'a[href=?]', admin_member_resource_action_path(*path)
+      get admin_member_resource_action_url(*path)
+
+      assert_response :success
+      assert_select 'select[name=?] option[value=selected]', 'fields[status]'
+      assert_no_enqueued_jobs do
+        post admin_member_resource_action_url(*path), params: { fields: }
+
+        assert_response :unprocessable_content
+        post admin_member_resource_action_preview_url(*path), params: { fields: }
+
+        assert_response :success
+      end
+      assert_select '.adm-preview', text: /current-edition/
+      assert_select '.adm-preview', text: /correct-edition/
+      assert_predicate current.reload, :selected?
+      fields[:expected] = css_select('input[name="fields[expected]"]').first['value']
+      perform_enqueued_jobs do
+        post admin_member_resource_action_url(*path), params: { fields: }
+      end
+
+      assert_response :redirect
+      assert_predicate candidate.reload, :selected?
+      assert_equal 'candidate', current.reload.selection_status
+      change = StreamingAlbumChange.find_by!(album:)
+
+      assert_includes response.location, change.action_run_id
+      get admin_resource_url('albums', album)
+
+      assert_select 'details', text: /全曲の曲名・曲順が一致/
+    end
+
+    test 'requires a fresh preview after a change to the reviewed tracks' do
+      album = Album.create!(jan_code: '4777777777932')
+      edition = YtmusicAlbum.create!(album:, browse_id: 'tracked-edition', name: 'Release', payload: {})
+      path = ['ytmusic_albums', edition, 'review_streaming_album']
+      fields = { status: 'rejected', reason: '別のアーティスト' }
+      post admin_member_resource_action_preview_url(*path), params: { fields: }
+      fields[:expected] = css_select('input[name="fields[expected]"]').first['value']
+      track = Track.create!(album:, isrc: 'JPABC260702')
+      YtmusicTrack.create!(album:, track:, ytmusic_album: edition, playlist_id: 'list', video_id: 'added', name: 'Added')
+
+      assert_no_enqueued_jobs do
+        post admin_member_resource_action_url(*path), params: { fields: }
+
+        assert_response :unprocessable_content
+      end
+      assert_predicate edition.reload, :selected?
+    end
+
     test 'enqueues admin action job when running an action' do
       created_run = nil
 

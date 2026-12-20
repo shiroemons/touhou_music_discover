@@ -47,13 +47,12 @@ namespace :touhou_music_discover do
     end
 
     desc 'Touhou music file export'
-    task touhou_music: :environment do
-      FileUtils.mkdir_p('tmp/export')
-      File.open('tmp/export/touhou_music.tsv', 'w') do |f|
+    task :touhou_music, [:staging] => :environment do |_, args|
+      MusicExport.write('touhou_music', args[:staging]) do |f|
         f.puts("jan\tisrc\tno\tcircle\tspotify_album_artist_name\tspotify_album_name\tspotify_track_name\tspotify_album_url\tspotify_track_url\tapple_music_album_artist_name\tapple_music_album_name\tapple_music_track_name\tapple_music_album_url\tapple_music_track_url\tyoutube_music_album_artist_name\tyoutube_music_album_name\tyoutube_music_track_name\tyoutube_music_album_url\tyoutube_music_track_url\tline_music_album_artist_name\tline_music_album_name\tline_music_track_name\tline_music_album_url\tline_music_track_url")
-        Album.unscoped.includes(:circles, :apple_music_album, :line_music_album, :spotify_album, :ytmusic_album, tracks: %i[apple_music_tracks line_music_tracks spotify_tracks ytmusic_tracks]).order(jan_code: :asc).each do |album|
+        MusicExport.albums.each do |album|
           jan = album.jan_code
-          circle = album.circles&.map(&:name)&.join(' / ')
+          circle = album.circle_name
 
           # Spotify
           spotify_album_url = album.spotify_album&.url
@@ -72,32 +71,22 @@ namespace :touhou_music_discover do
           line_music_album_artist_name = album.line_music_album&.artist_name
           line_music_album_name = album.line_music_album&.name
 
-          # track_numberでソート
-          tracks = album.tracks.sort_by do |track|
-            track.apple_music_tracks&.find { it.album == album }&.track_number || track.spotify_track(album)&.track_number
-          end
-
-          tracks.each do |track|
-            isrc = track.isrc
-            apple_music_track = track.apple_music_tracks&.find { it.album == album }
-            line_music_track = track.line_music_tracks&.find { it.album == album }
-            spotify_track = track.spotify_track(album)
-            ytmusic_track = track.ytmusic_tracks&.find { it.album == album }
-
-            track_number = apple_music_track&.track_number || spotify_track&.track_number
+          album.tracks.each do |row|
+            isrc = row.track.isrc
+            track_number = row.number
 
             # Spotify
-            spotify_track_url = spotify_track&.url
-            spotify_track_name = spotify_track&.name
+            spotify_track_url = row.spotify&.url
+            spotify_track_name = row.spotify&.name
             # Apple Music
-            apple_music_track_url = apple_music_track&.url
-            apple_music_track_name = apple_music_track&.name
+            apple_music_track_url = row.apple_music&.url
+            apple_music_track_name = row.apple_music&.name
             # YouTube Music
-            youtube_music_track_url = ytmusic_track&.url
-            youtube_music_track_name = ytmusic_track&.name
+            youtube_music_track_url = row.ytmusic&.url
+            youtube_music_track_name = row.ytmusic&.name
             # LINE MUSIC
-            line_music_track_url = line_music_track&.url
-            line_music_track_name = line_music_track&.name
+            line_music_track_url = row.line_music&.url
+            line_music_track_name = row.line_music&.name
             f.puts("#{jan}\t#{isrc}\t#{track_number}\t#{circle}\t#{spotify_album_artist_name}\t#{spotify_album_name}\t#{spotify_track_name}\t#{spotify_album_url}\t#{spotify_track_url}\t#{apple_music_album_artist_name}\t#{apple_music_album_name}\t#{apple_music_track_name}\t#{apple_music_album_url}\t#{apple_music_track_url}\t#{youtube_music_album_artist_name}\t#{youtube_music_album_name}\t#{youtube_music_track_name}\t#{youtube_music_album_url}\t#{youtube_music_track_url}\t#{line_music_album_artist_name}\t#{line_music_album_name}\t#{line_music_track_name}\t#{line_music_album_url}\t#{line_music_track_url}")
           end
         end
@@ -105,42 +94,26 @@ namespace :touhou_music_discover do
     end
 
     desc 'Touhou music file slim export'
-    task touhou_music_slim: :environment do
-      FileUtils.mkdir_p('tmp/export')
-      File.open('tmp/export/touhou_music_slim.tsv', 'w') do |f|
+    task :touhou_music_slim, [:staging] => :environment do |_, args|
+      MusicExport.write('touhou_music_slim', args[:staging]) do |f|
         f.puts("circle\talbum_name\tno\ttrack_name\tapple_music_track_url\tyoutube_music_track_url\tspotify_track_url\tline_music_track_url")
-        albums = Album.unscoped.includes(:circles, :apple_music_album, :line_music_album, :spotify_album, :ytmusic_album, tracks: %i[apple_music_tracks line_music_tracks spotify_tracks ytmusic_tracks]).order(jan_code: :asc).to_a
-        title_resolutions = AlbumTitleResolver.for_many(albums)
-        albums.each do |album|
-          circle = album.circles&.map(&:name)&.join(' / ')
+        albums = MusicExport.albums
+        title_resolutions = AlbumTitleResolver.for_many(albums.map(&:album))
+        albums.each do |entry|
+          circle = entry.circle_name
 
-          title_resolution = title_resolutions.fetch(album.id)
+          title_resolution = title_resolutions.fetch(entry.album.id)
           album_name = title_resolution.display_album_name
 
-          # track_numberでソート
-          tracks = album.tracks.sort_by do |track|
-            track.apple_music_tracks&.find { it.album == album }&.track_number || track.spotify_track(album)&.track_number
-          end
-
-          tracks.each do |track|
-            apple_music_track = track.apple_music_tracks&.find { it.album == album }
-            line_music_track = track.line_music_tracks&.find { it.album == album }
-            spotify_track = track.spotify_track(album)
-            ytmusic_track = track.ytmusic_tracks&.find { it.album == album }
-
-            track_number = apple_music_track&.track_number || spotify_track&.track_number
-
-            # Apple Music
-            apple_music_track_url = apple_music_track&.url
-            # YouTube Music
-            youtube_music_track_url = ytmusic_track&.url
-            # Spotify
-            spotify_track_url = spotify_track&.url
-            # LINE MUSIC
-            line_music_track_url = line_music_track&.url
+          entry.tracks.each do |row|
+            track_number = row.number
+            apple_music_track_url = row.apple_music&.url
+            youtube_music_track_url = row.ytmusic&.url
+            spotify_track_url = row.spotify&.url
+            line_music_track_url = row.line_music&.url
 
             # Track name: アルバム単位で決定した配信元の表記を使用する
-            track_name = title_resolution.display_track_name(track)
+            track_name = title_resolution.display_track_name(row.track)
             f.puts("#{circle}\t#{album_name}\t#{track_number}\t#{track_name}\t#{apple_music_track_url}\t#{youtube_music_track_url}\t#{spotify_track_url}\t#{line_music_track_url}")
           end
         end
@@ -148,13 +121,12 @@ namespace :touhou_music_discover do
     end
 
     desc 'Touhou music album only file export'
-    task touhou_music_album_only: :environment do
-      FileUtils.mkdir_p('tmp/export')
-      File.open('tmp/export/touhou_music_album_only.tsv', 'w') do |f|
+    task :touhou_music_album_only, [:staging] => :environment do |_, args|
+      MusicExport.write('touhou_music_album_only', args[:staging]) do |f|
         f.puts("jan\tcircle\tspotify_album_name\tspotify_album_url\tapple_music_album_name\tapple_music_album_url\tytmusic_album_name\tytmusic_album_url\tline_music_album_name\tline_music_album_url")
-        Album.unscoped.includes(:circles, :apple_music_album, :spotify_album, :line_music_album, :ytmusic_album).order(jan_code: :asc).each do |album|
+        MusicExport.albums(with_tracks: false).each do |album|
           jan = album.jan_code
-          circle = album.circles&.map(&:name)&.join(' / ')
+          circle = album.circle_name
           spotify_album_name = album.spotify_album&.name
           spotify_album_url = album.spotify_album&.url
           apple_music_album_name = album.apple_music_album&.name
@@ -174,7 +146,8 @@ namespace :touhou_music_discover do
       FileUtils.mkdir_p('tmp/export')
       File.open('tmp/export/spotify_touhou_music.tsv', 'w') do |f|
         f.puts("JAN\tISRC\tトラック番号\tアルバム名\t楽曲名\tアルバムURL\t楽曲URL")
-        SpotifyAlbum.unscoped.active.includes(:album, spotify_tracks: :track).order(:release_date).each do |album|
+        SpotifyAlbum.unscoped.active.includes(:album, spotify_tracks: :track)
+                    .where(spotify_tracks: { id: StreamingCatalog.tracks(:spotify).select(:id) }).order(:release_date).each do |album|
           jan = album.jan_code
           album_name = album.name
           album_url = album.url
@@ -216,196 +189,49 @@ namespace :touhou_music_discover do
       puts 'Algolia出力モード: 全件' if full_export
 
       updated_since = 1.month.ago
-      active_spotify_album_ids = SpotifyAlbum.unscoped.active.select(:id)
-      export_albums = lambda do |associations:, recent_scope:, full_scope:|
-        scope = Album.unscoped.eager_load(associations)
+      {
+        spotify: SpotifyAlbumsToAlgoliaPresenter, apple_music: AppleMusicAlbumsToAlgoliaPresenter,
+        ytmusic: YtmusicAlbumsToAlgoliaPresenter, line_music: LineMusicAlbumsToAlgoliaPresenter
+      }.each do |service, presenter|
+        association = :"#{service}_tracks"
+        tracks = StreamingCatalog.tracks(service)
+        scope = Album.unscoped
         if selected_album_ids
-          full_scope.call(scope.where(id: selected_album_ids))
-        elsif full_export
-          full_scope.call(scope)
-        else
-          recent_scope.call(scope)
+          scope = scope.where(id: selected_album_ids)
+        elsif !full_export
+          # 差分更新でも、対象アルバムの未変更曲を落とさない。
+          scope = scope.where(id: tracks.where(updated_at: updated_since..).select(:album_id))
+                       .or(scope.where(id: StreamingCatalog.albums(service).where(updated_at: updated_since..).select(:album_id)))
         end
+        albums = scope.eager_load(association => { track: { original_songs: :original } })
+                      .where(association => { id: tracks.select(:id) }).preload(:circles, :"#{service}_album").order(:jan_code)
+        filename = "touhou_music_#{service == :ytmusic ? :youtube_music : service}_for_algolia.json"
+        File.write(output_dir.join(filename), "#{JSON.pretty_generate(presenter.new(albums).as_json)}\n")
       end
-
-      write_algolia_export = lambda do |filename:, presenter:, associations:, recent_scope:, full_scope:|
-        albums = export_albums.call(associations:, recent_scope:, full_scope:)
-        File.open(output_dir.join(filename), 'w') do |file|
-          file.puts(JSON.pretty_generate(presenter.new(albums).as_json))
-        end
-      end
-
-      write_algolia_export.call(
-        filename: 'touhou_music_spotify_for_algolia.json',
-        presenter: SpotifyAlbumsToAlgoliaPresenter,
-        associations: { spotify_tracks: { track: { original_songs: :original } } },
-        recent_scope: lambda do |scope|
-          scope.where(spotify_tracks: { spotify_album_id: active_spotify_album_ids, updated_at: updated_since.. })
-        end,
-        full_scope: lambda do |scope|
-          scope.where(spotify_tracks: { spotify_album_id: active_spotify_album_ids })
-        end
-      )
-
-      write_algolia_export.call(
-        filename: 'touhou_music_apple_music_for_algolia.json',
-        presenter: AppleMusicAlbumsToAlgoliaPresenter,
-        associations: { apple_music_tracks: { track: { original_songs: :original } } },
-        recent_scope: ->(scope) { scope.where(apple_music_tracks: { updated_at: updated_since.. }) },
-        full_scope: ->(scope) { scope.where.not(apple_music_tracks: { id: nil }) }
-      )
-
-      write_algolia_export.call(
-        filename: 'touhou_music_youtube_music_for_algolia.json',
-        presenter: YtmusicAlbumsToAlgoliaPresenter,
-        associations: { ytmusic_tracks: { track: { original_songs: :original } } },
-        recent_scope: ->(scope) { scope.where(ytmusic_tracks: { updated_at: updated_since.. }) },
-        full_scope: ->(scope) { scope.where.not(ytmusic_tracks: { id: nil }) }
-      )
-
-      write_algolia_export.call(
-        filename: 'touhou_music_line_music_for_algolia.json',
-        presenter: LineMusicAlbumsToAlgoliaPresenter,
-        associations: { line_music_tracks: { track: { original_songs: :original } } },
-        recent_scope: ->(scope) { scope.where(line_music_tracks: { updated_at: updated_since.. }) },
-        full_scope: ->(scope) { scope.where.not(line_music_tracks: { id: nil }) }
-      )
     end
 
     desc 'Output files for random_touhou_music'
     task to_random_touhou_music: :environment do
       FileUtils.mkdir_p('tmp/random-touhou-music')
 
-      apple_music_songs = []
-      AppleMusicAlbum.unscoped.includes(apple_music_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).each do |album|
-        album.apple_music_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          apple_music_songs.push({ title: track_name, collection_name:, url: })
+      %i[apple_music ytmusic line_music spotify].each do |service|
+        association = :"#{service}_tracks"
+        date = service == :ytmusic ? :release_year : :release_date
+        albums = StreamingCatalog.albums(service).is_touhou.includes(album: :circles, association => :track)
+                                 .where(association => { id: StreamingCatalog.tracks(service).select(:id) })
+                                 .order(date => :asc, id: :asc)
+        songs = []
+        tsa = []
+        albums.each do |album|
+          rows = album.public_send(association).select(&:is_touhou).sort_by(&:track_number).map do |track|
+            { title: track.name, collection_name: album.name, url: track.url }
+          end
+          songs.concat(rows)
+          tsa.concat(rows) if album.album.circles.any? { it.name == '上海アリス幻樂団' }
         end
-      end
-
-      File.open('tmp/random-touhou-music/apple_music_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(apple_music_songs)
-      end
-
-      apple_music_tsa_songs = []
-      albums = AppleMusicAlbum.unscoped.includes(album: :circles, apple_music_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).where(circles: { name: '上海アリス幻樂団' })
-      albums.each do |album|
-        album.apple_music_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          apple_music_tsa_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/apple_music_tsa_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(apple_music_tsa_songs)
-      end
-
-      ytmusic_songs = []
-      YtmusicAlbum.unscoped.includes(ytmusic_tracks: :track).is_touhou.order(release_year: :asc, id: :asc).each do |album|
-        album.ytmusic_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          ytmusic_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/youtube_music_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(ytmusic_songs)
-      end
-
-      ytmusic_tsa_songs = []
-      albums = YtmusicAlbum.unscoped.includes(album: :circles, ytmusic_tracks: :track).is_touhou.order(release_year: :asc, id: :asc).where(circles: { name: '上海アリス幻樂団' })
-      albums.each do |album|
-        album.ytmusic_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          ytmusic_tsa_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/youtube_music_tsa_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(ytmusic_tsa_songs)
-      end
-
-      line_music_songs = []
-      LineMusicAlbum.unscoped.includes(line_music_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).each do |album|
-        album.line_music_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          line_music_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/line_music_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(line_music_songs)
-      end
-
-      line_music_tsa_songs = []
-      albums = LineMusicAlbum.unscoped.includes(album: :circles, line_music_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).where(circles: { name: '上海アリス幻樂団' })
-      albums.each do |album|
-        album.line_music_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          line_music_tsa_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/line_music_tsa_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(line_music_tsa_songs)
-      end
-
-      spotify_songs = []
-      SpotifyAlbum.unscoped.active.includes(spotify_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).each do |album|
-        album.spotify_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          spotify_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/spotify_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(spotify_songs)
-      end
-
-      spotify_tsa_songs = []
-      albums = SpotifyAlbum.unscoped.active.includes(album: :circles, spotify_tracks: :track).is_touhou.order(release_date: :asc, id: :asc).where(circles: { name: '上海アリス幻樂団' })
-      albums.each do |album|
-        album.spotify_tracks.sort_by(&:track_number).each do |track|
-          next unless track.is_touhou
-
-          track_name = track.name
-          collection_name = album.name
-          url = track.url
-          spotify_tsa_songs.push({ title: track_name, collection_name:, url: })
-        end
-      end
-
-      File.open('tmp/random-touhou-music/spotify_tsa_songs.json', 'w') do |f|
-        f.puts JSON.pretty_generate(spotify_tsa_songs)
+        prefix = "tmp/random-touhou-music/#{service == :ytmusic ? :youtube_music : service}"
+        File.write("#{prefix}_songs.json", JSON.pretty_generate(songs))
+        File.write("#{prefix}_tsa_songs.json", JSON.pretty_generate(tsa))
       end
     end
 

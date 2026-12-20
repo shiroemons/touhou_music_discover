@@ -5,6 +5,8 @@ require 'test_helper'
 class SpotifyTrackTest < ActiveSupport::TestCase
   SpotifyApiTrack = Struct.new(
     :id,
+    :album,
+    :linked_from,
     :name,
     :external_ids,
     :external_urls,
@@ -14,7 +16,7 @@ class SpotifyTrackTest < ActiveSupport::TestCase
     keyword_init: true
   ) do
     def as_json(*)
-      { 'id' => id, 'name' => name, 'artists' => [] }
+      { 'id' => id, 'name' => name, 'artists' => [], 'album' => album, 'linked_from' => linked_from, 'external_ids' => external_ids }
     end
   end
 
@@ -47,12 +49,27 @@ class SpotifyTrackTest < ActiveSupport::TestCase
     end
   end
 
+  test '外部親の違い・再リンク・ISRC不明や変更を保存しない' do
+    edition = create_spotify_album
+    song = build_api_track(id: 'song', isrc: 'recording')
+    row = SpotifyTrack.save_track(edition, song)
+
+    assert_no_difference ['Track.count', 'SpotifyTrack.count'] do
+      assert_nil SpotifyTrack.save_track(edition, build_api_track(id: 'song', isrc: 'other'))
+      assert_nil SpotifyTrack.save_track(edition, build_api_track(id: 'new', isrc: nil))
+      assert_nil SpotifyTrack.save_track(edition, build_api_track(id: 'new', isrc: 'recording', album: nil))
+      assert_nil SpotifyTrack.save_track(edition, build_api_track(id: 'new', isrc: 'recording', album: { 'id' => 'other' }))
+      assert_nil SpotifyTrack.save_track(edition, build_api_track(id: 'new', isrc: 'recording', linked_from: { 'id' => 'song' }))
+    end
+    assert_equal 'recording', row.reload.isrc
+  end
+
   private
 
   def create_spotify_album
     album = Album.create!(jan_code: "spotify-track-#{SecureRandom.hex(4)}")
 
-    SpotifyAlbum.create!(
+    @edition = SpotifyAlbum.create!(
       album:,
       spotify_id: "spotify-album-#{SecureRandom.hex(4)}",
       album_type: 'album',
@@ -65,6 +82,7 @@ class SpotifyTrackTest < ActiveSupport::TestCase
 
   def build_api_track(isrc:, **attributes)
     SpotifyApiTrack.new(
+      album: { 'id' => @edition.spotify_id },
       name: 'Spotify Track',
       external_ids: { 'isrc' => isrc },
       external_urls: { 'spotify' => 'https://open.spotify.com/track/test' },

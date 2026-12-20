@@ -5,10 +5,14 @@ module AppleMusicClient
     LIMIT = 100
 
     def self.fetch(album_id)
-      return if AppleMusicAlbum.exists?(apple_music_id: album_id)
+      return if album_id.blank?
+
+      existing = AppleMusicAlbum.find_by(apple_music_id: album_id)
+      return if existing&.rejected?
+      return existing if existing
 
       am_album = AppleMusic::Album.find(album_id)
-      AppleMusicAlbum.save_album(am_album)
+      AppleMusicAlbum.save_album(am_album, expected_id: album_id)
     end
 
     def self.fetch_artists_albums(am_artist_id)
@@ -41,12 +45,7 @@ module AppleMusicClient
       am_albums = AppleMusic::Album.list(ids:)
       am_albums.each do |am_album|
         apple_music_album = apple_music_albums.find { it.apple_music_id == am_album.id }
-        apple_music_album&.update(
-          name: am_album.name,
-          url: am_album.url,
-          total_tracks: am_album.track_count,
-          payload: am_album.as_json
-        )
+        AppleMusicAlbum.save_album(am_album) if apple_music_album
       end
     end
   end

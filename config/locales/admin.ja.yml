@@ -612,7 +612,8 @@ ja:
       danger_impact: "削除すると、%{impact}"
       deletion_refused:
         delete_restriction_error: "差し替えの履歴など、残しておくデータがあるため削除できません。"
-        invalid_foreign_key: "ほかのデータから使われているため削除できません。Spotify 以外の各サービスの一覧を JAN で検索し、同じアルバムに配信アルバムが2枚以上ないか確かめてください。"
+        multiple_editions: "複数の配信版があるため削除できません。「配信版と判断履歴」を確認してください。"
+        invalid_foreign_key: "ほかのデータから使われているため削除できません。"
       assign_one_by_one: "使わずに1枚ずつ付ける"
     attributes:
       common:
@@ -683,6 +684,9 @@ ja:
         unavailable_catalog_tracks: "LINE MUSIC未配信楽曲"
         total_tracks: "総トラック数"
         active: "有効"
+        selection_status: "配信版の状態"
+        selection_reason: "判断理由"
+        reviewed_at: "確認日時"
         artist_name: "アーティスト名"
         composer_name: "作曲者名"
         duration_ms: "再生時間(ms)"
@@ -902,6 +906,24 @@ ja:
         name: "新譜を取り込む（一括取得）"
         hint: "4サービスの新譜を登録し、サークルを設定して YouTube Music の配信日を調べます"
         description: "Spotify・Apple Music・YouTube Music・LINE MUSICの未取得分を順に取得し、サークルを設定します。最後に、登録済みの作品も含めて YouTube Music の未確定の配信日を調べます。"
+      review_streaming_album:
+        name: "配信版の状態を変更"
+        hint: "理由を記録し、対象の版を採用・保留・却下します"
+        description: "採用すると、現在の採用版は保留になります。保留・却下した版は楽曲も含めて通常の検索・出力から外れます。Spotifyは別版の採用のみ可能です。"
+        selected: "採用"
+        candidate: "保留"
+        rejected: "却下"
+        history: "配信版と判断履歴"
+        tracks: "%{count}曲"
+        confirmation: "JAN %{jan} の配信版を表示のとおり変更します。"
+        no_targets: "変更対象と理由を確認し、最新の情報でもう一度プレビューしてください。"
+        success: "JAN %{jan} の配信版の状態を変更しました。"
+        fields:
+          status:
+            label: "配信版の状態"
+          reason:
+            label: "判断理由"
+            help: "アーティスト・曲順・発売日など、照合した内容と根拠を記録します。"
       fetch_apple_music_album_by_id:
         name: "IDを指定して1枚取得"
         hint: "アルバムIDを入力します。曲も一緒に保存します"

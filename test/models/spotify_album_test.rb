@@ -126,6 +126,23 @@ class SpotifyAlbumTest < ActiveSupport::TestCase
     assert_predicate spotify_album, :jp_available?
   end
 
+  test '同じJANの別版は非採用にし、既存IDのUPC変更は取り込まない' do
+    source = spotify_api_album_double(jan_code: 'one', available_markets: ['JP'])
+    first = SpotifyAlbum.save_album(source)
+    source.id = 'second-edition'
+    second = SpotifyAlbum.save_album(source)
+
+    assert_not_predicate second, :active?
+    assert_equal first, second.album.reload.spotify_album
+    assert_equal second, SpotifyAlbum.save_album(source)
+
+    source.external_ids = { 'upc' => 'other' }
+    assert_no_difference 'Album.count' do
+      assert_nil SpotifyAlbum.save_album(source)
+    end
+    assert_equal first.album_id, second.reload.album_id
+  end
+
   private
 
   def build_spotify_album(album:, spotify_id:, active:, payload: { 'available_markets' => ['JP'] })

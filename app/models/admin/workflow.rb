@@ -156,7 +156,7 @@ module Admin
     # 配信日を割り出せなかったアルバムは何度実行しても減らないため、まだ一度も試していないものだけを数える。
     def undated_albums
       @undated_albums ||= ListCount.new(
-        key: :undated_albums, count: YtmusicAlbum.unscoped.where(distribution_fetched_at: nil).count, href: nil
+        key: :undated_albums, count: YtmusicAlbum.unscoped.selected.where(distribution_fetched_at: nil).count, href: nil
       )
     end
 

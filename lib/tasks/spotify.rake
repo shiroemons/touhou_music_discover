@@ -113,6 +113,7 @@ namespace :spotify do
     safe_only = ENV.fetch('SAFE_ONLY', mode == 'same_jan' ? '1' : '0') == '1'
 
     abort 'MODE must be same_spotify_id or same_jan' unless %w[same_spotify_id same_jan].include?(mode)
+    abort '別版の履歴を保護するため同一JANの一括削除はできません。配信版の採用状態を確認してください' if mode == 'same_jan' && apply
 
     group_key =
       case mode
@@ -165,7 +166,7 @@ namespace :spotify do
 
       keep =
         if mode == 'same_jan'
-          SpotifyAlbum.preferred_active_album(spotify_albums)
+          spotify_albums.find(&:active?) || SpotifyAlbum.preferred_active_album(spotify_albums)
         else
           spotify_albums.max_by do |spotify_album|
             audio_feature_count = spotify_album.spotify_tracks.count do |spotify_track|
@@ -239,7 +240,7 @@ namespace :spotify do
     puts "removed tracks: #{removed_tracks}"
     puts "moved tracks: #{moved_tracks}"
     puts "skipped groups: #{skipped_groups}"
-    puts 'dry-run only. Set APPLY=1 to delete duplicates.' unless apply
+    puts(mode == 'same_jan' ? '同一JANの別版は確認のみです。' : 'dry-run only. Set APPLY=1 to delete duplicates.') unless apply
   end
 
   desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを年代ごとに取得'

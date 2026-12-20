@@ -44,7 +44,7 @@ module Spotify
 
     class << self
       def call(original_song)
-        spotify_tracks = original_song.spotify_tracks.includes(:spotify_album).to_a
+        spotify_tracks = original_song.spotify_tracks.includes(:spotify_album, :track).to_a
         select(spotify_tracks)
       end
 
@@ -59,12 +59,13 @@ module Spotify
         ambiguous_groups = []
 
         groups.each_value do |candidates|
-          duplicate_groups << duplicate_group(candidates) if candidates.size > 1
+          active_candidates = candidates.select do |record|
+            album = record.spotify_album
+            album&.active? && record.album_id == album.album_id && record.track.jan_code == record.album.jan_code && record.matching_album?(album)
+          end
+          duplicate_groups << duplicate_group(candidates, active_candidates:) if candidates.size > 1
 
-          active_candidates = candidates.select { |track| track.spotify_album&.active? }
-          if candidates.size == 1
-            selected_tracks << candidates.first
-          elsif active_candidates.size == 1
+          if active_candidates.size == 1
             selected_tracks << active_candidates.first
           else
             ambiguous_groups << duplicate_group(candidates, active_candidates:)
@@ -92,7 +93,7 @@ module Spotify
         [:track, track.track_id]
       end
 
-      def duplicate_group(candidates, active_candidates: candidates.select { |track| track.spotify_album&.active? })
+      def duplicate_group(candidates, active_candidates:)
         {
           'track_ids' => candidates.map(&:track_id).uniq,
           'spotify_ids' => candidates.map(&:spotify_id),

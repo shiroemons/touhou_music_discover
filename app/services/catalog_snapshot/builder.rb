@@ -57,22 +57,14 @@ module CatalogSnapshot
 
     def load_service_records(album_ids:)
       CatalogSnapshot::SERVICE_DEFINITIONS.to_h do |service, definition|
-        album_model = definition.fetch(:album_class_name).constantize
         track_model = definition.fetch(:track_class_name).constantize
-
-        albums = album_model.unscoped.where(album_id: album_ids).then do |scope|
-          definition.fetch(:active) ? scope.where(active: true) : scope
-        end.order(:id).to_a
+        albums = StreamingCatalog.albums(service).where(album_id: album_ids).order(:id).to_a
         provider_album_ids = albums.map(&:id)
 
-        tracks = if provider_album_ids.empty?
-                   []
-                 else
-                   track_model.unscoped
-                              .where(definition.fetch(:provider_album_fk) => provider_album_ids)
-                              .order(:id)
-                              .to_a
-                 end
+        # 内部の親子関係の破損は黙って除外せず、QualityGate で出力を停止する。
+        scope = track_model.unscoped.where(definition.fetch(:provider_album_fk) => provider_album_ids)
+        scope = scope.matching_album if service == :spotify
+        tracks = scope.order(:id).to_a
 
         [service, { albums:, tracks: }]
       end

@@ -40,6 +40,7 @@ module Admin
         ImportTracksWithOriginalSongs
         ProcessLineMusicJanToAlbumIds
         ReplaceLineMusicAlbum
+        ReviewStreamingAlbum
         UpdateAllYtmusicAlbumPayloads
         UpdateAppleMusicAlbum
         UpdateAppleMusicTrack
@@ -98,6 +99,96 @@ module Admin
       assert_predicate result, :success?
       assert_predicate track.reload, :is_touhou?
       assert_predicate album.reload, :is_touhou?
+    end
+
+    test 'keeps the current edition when the reviewed data changed in the queue' do
+      album = create_album('4777777777933')
+      record = YtmusicAlbum.create!(album:, browse_id: 'reviewed-edition', name: 'Original', payload: {})
+      action = Resource.find!('ytmusic_albums').action_for!('review_streaming_album')
+      fields = { status: 'candidate', reason: 'アーティストを要確認' }
+      fields[:expected] = action.preview(record:, fields:).fingerprint
+      YtmusicAlbum.create!(album:, browse_id: 'other-edition', name: 'Other', payload: {})
+      assert_no_difference 'StreamingAlbumChange.count' do
+        assert_equal :error, action.run(record:, fields:).status
+      end
+      assert_predicate record.reload, :selected?
+    end
+
+    test 'holds and rejects editions without choosing an alternative or losing the records' do
+      album = create_album('4777777777934')
+      record = AppleMusicAlbum.create!(album:, apple_music_id: 'reviewed-apple', name: 'Album', label: Album::TOUHOU_MUSIC_LABEL)
+      candidate = AppleMusicAlbum.create!(album:, apple_music_id: 'other-apple', name: 'Album', label: Album::TOUHOU_MUSIC_LABEL)
+      resource = Resource.find!('apple_music_albums')
+      action = resource.action_for!('review_streaming_album')
+      %w[candidate rejected].each do |status|
+        fields = { status:, reason: '別名義' }
+        fields[:expected] = action.preview(record:, fields:).fingerprint
+
+        assert_predicate action.run(record:, fields:), :success?
+        assert_equal status, record.reload.selection_status
+        assert_nil album.reload.apple_music_album
+      end
+      assert_empty resource.filter(AppleMusicAlbum.unscoped.where(album:), {})
+      assert_equal [record], resource.filter(AppleMusicAlbum.unscoped.where(album:), { 'selection_status' => 'rejected' })
+      assert_equal 'candidate', candidate.reload.selection_status
+    end
+
+    test 'switches Spotify editions but never holds or rejects the active one directly' do
+      album = create_album('4777777777937')
+      track = create_track(album, 'JPABC260709')
+      current, record = %w[old new].map do |id|
+        edition = SpotifyAlbum.create!(album:, spotify_id: id, active: id == 'old', name: id, total_tracks: 1,
+                                       album_type: 'album', label: Album::TOUHOU_MUSIC_LABEL)
+        song_id = "song-#{id}"
+        SpotifyTrack.create!(album:, track:, spotify_album: edition, name: 'Song', label: edition.label, spotify_id: song_id,
+                             url: "https://open.spotify.com/track/#{song_id}", track_number: 1, disc_number: 1, duration_ms: 130_000,
+                             payload: { id: song_id, album: { id: }, external_ids: { isrc: track.isrc } })
+        edition
+      end
+      action = Resource.find!('spotify_albums').action_for!('review_streaming_album')
+      fields = { status: 'selected', reason: '再配信を確認' }
+      fields[:expected] = action.preview(record:, fields:).fingerprint
+
+      assert_empty StreamingAlbumReview.options(current)
+      assert_predicate action.run(record:, fields:), :success?
+      assert_predicate record.reload, :active?
+      assert_not_predicate current.reload, :active?
+      assert_equal ['song-new'], Resource.find!('spotify_tracks').search(SpotifyTrack.unscoped, 'song-').pluck(:spotify_id)
+      assert_equal 1, Resource.find!('spotify_track_audio_features').action_for!('fetch_missing_spotify_audio_features').preview
+    end
+
+    test 'does not move an Apple Music album to another JAN when fetched directly by ID' do
+      album = create_album('4777777777935')
+      record = AppleMusicAlbum.create!(album:, apple_music_id: 'direct-apple', name: 'Existing', label: Album::TOUHOU_MUSIC_LABEL)
+      api_album = Data.define(:id, :upc, :record_label, :url, :name, :track_count)
+                      .new(record.apple_music_id, '4777777777936', record.label, 'https://example.org/album', 'Other', 1)
+      with_singleton_method(AppleMusic::Album, :find, ->(_id) { api_album }) do
+        result = Resource.find!('apple_music_albums').action_for!('fetch_apple_music_album_by_id').run(fields: { album_id: record.apple_music_id })
+
+        assert_equal :error, result.status
+        assert_includes result.message, 'JAN'
+      end
+      assert_equal album.id, record.reload.album_id
+      assert_equal 'Existing', record.name
+      assert_not Album.exists?(jan_code: api_album.upc)
+    end
+
+    test 'skips track updates if YouTube Music refuses an album refresh' do
+      album = create_album('4777777777938')
+      YtmusicAlbum.create!(album:, browse_id: 'degraded-edition', name: 'Existing', payload: {})
+      degraded = Object.new
+      degraded.define_singleton_method(:degraded?) { true }
+      processed = []
+      with_singleton_method(YtMusic::Album, :find, ->(_id) { degraded }) do
+        with_singleton_method(YtmusicTrack, :process_album, ->(parent) { processed << parent.id }) do
+          result = Resource.find!('ytmusic_albums').action_for!('update_ytmusic_album_track').run
+
+          assert_equal :warning, result.status
+          assert_includes result.message, 'degraded-edition'
+        end
+      end
+
+      assert_empty processed
     end
 
     test 'fetches only missing Apple Music tracks by ISRC' do

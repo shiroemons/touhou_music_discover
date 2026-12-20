@@ -43,7 +43,9 @@ module Admin
     def album_state(candidates, catalog_size)
       return :absent if candidates.empty?
 
-      short = candidates.any? { |candidate| candidate.tracks.size < [candidate.album_record.total_tracks.to_i, catalog_size].max }
+      short = candidates.any? do |candidate|
+        candidate.reasons.include?(:missing_tracks) || candidate.tracks_by_track_id.size < [candidate.album_record.total_tracks.to_i, catalog_size].max
+      end
       short ? :short : :delivered
     end
 
@@ -58,8 +60,7 @@ module Admin
     end
 
     def distribution_dates
-      @distribution_dates ||= YtmusicAlbum.unscoped.where(album_id: album_ids).where.not(distributed_on: nil)
-                                          .group(:album_id).minimum(:distributed_on)
+      @distribution_dates ||= YtmusicAlbum.unscoped.selected.where(album_id: album_ids).pluck(:album_id, :distributed_on).to_h
     end
   end
 end

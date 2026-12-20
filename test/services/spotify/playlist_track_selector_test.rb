@@ -4,15 +4,11 @@ require 'test_helper'
 
 module Spotify
   class PlaylistTrackSelectorTest < ActiveSupport::TestCase
-    AlbumStub = Struct.new(:active) do
-      def active?
-        active
-      end
-    end
-    TrackStub = Struct.new(:track_id, :spotify_id, :spotify_album, :isrc)
-
     def spotify_track(track_id:, spotify_id:, active:, isrc:)
-      TrackStub.new(track_id, spotify_id, AlbumStub.new(active), isrc)
+      album = Album.new(id: SecureRandom.uuid, jan_code: "jan-#{spotify_id}")
+      spotify_album = SpotifyAlbum.new(id: SecureRandom.uuid, album:, active:, spotify_id: "album-#{spotify_id}")
+      track = Track.new(id: track_id, album:, isrc:)
+      SpotifyTrack.new(spotify_album:, album:, track:, spotify_id:)
     end
 
     test 'keeps the only active Spotify ID for a duplicated internal track' do
@@ -51,13 +47,22 @@ module Spotify
       assert_equal %w[A B], selection.ambiguous_groups.first['spotify_ids']
     end
 
-    test 'keeps a single inactive candidate when there is no competing candidate' do
+    test 'blocks a single inactive candidate instead of clearing a playlist' do
       selection = PlaylistTrackSelector.select([
                                                  spotify_track(track_id: 'TRACK1', spotify_id: 'ONLY', active: false, isrc: 'ISRC1')
                                                ])
 
-      assert_equal ['ONLY'], selection.tracks.map(&:spotify_id)
-      assert_not selection.ambiguous?
+      assert_empty selection.tracks
+      assert_predicate selection, :ambiguous?
+    end
+
+    test 'ignores a conflicting external parent even when the local album is active' do
+      other = spotify_track(track_id: 'TRACK1', spotify_id: 'OTHER', active: true, isrc: 'ISRC1')
+      other.payload = { 'album' => { 'id' => 'another-edition' } }
+      current = spotify_track(track_id: 'TRACK1', spotify_id: 'CURRENT', active: true, isrc: 'ISRC1')
+
+      assert_predicate PlaylistTrackSelector.select([other]), :ambiguous?
+      assert_equal [current], PlaylistTrackSelector.select([other, current]).tracks
     end
   end
 end

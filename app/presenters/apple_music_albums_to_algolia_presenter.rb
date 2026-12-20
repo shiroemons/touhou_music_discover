@@ -26,17 +26,17 @@ class AppleMusicAlbumsToAlgoliaPresenter < Presenter
       url: album.apple_music_album_url,
       artists: [
         {
-          name: album.apple_music_album_payload.dig('attributes', 'artist_name')
+          name: album.apple_music_album.artist_name
         }
       ],
       copyrights: [
         {
-          text: album.apple_music_album_payload.dig('attributes', 'copyright')
+          text: album.apple_music_album_payload&.dig('attributes', 'copyright')
         }
       ],
       image_url: album.apple_music_album_payload&.dig('attributes', 'artwork', 'url')&.sub('{w}x{h}', '500x500').presence || '',
       release_date: album.apple_music_album_release_date,
-      tracks: track_objects(album.apple_music_tracks.sort_by { [it.disc_number, it.track_number] })
+      tracks: track_objects(StreamingCatalog.for_album(album, :apple_music).sort_by { [it.disc_number, it.track_number] })
     }
   end
 

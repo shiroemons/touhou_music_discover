@@ -36,9 +36,9 @@ module Admin
       end
 
       def fetched_counts
-        @fetched_counts ||= service.track_class.unscoped
+        @fetched_counts ||= service.current_tracks
                                    .where(service.album_foreign_key => records.map(&:id))
-                                   .group(service.album_foreign_key).count
+                                   .group(service.album_foreign_key).distinct.count(:track_id)
       end
     end
   end

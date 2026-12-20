@@ -15,10 +15,9 @@ class Track < ApplicationRecord
 
   belongs_to :album, foreign_key: :jan_code, primary_key: :jan_code, inverse_of: :tracks
 
-  scope :missing_apple_music_tracks, -> { where.missing(:apple_music_tracks) }
-  scope :missing_line_music_tracks, -> { where.missing(:line_music_tracks) }
-  scope :missing_spotify_tracks, -> { where.missing(:spotify_tracks) }
-  scope :missing_ytmusic_tracks, -> { where.missing(:ytmusic_tracks) }
+  %i[apple_music line_music spotify ytmusic].each do |service|
+    scope :"missing_#{service}_tracks", -> { where.not(id: StreamingCatalog.tracks(service).select(:track_id)) }
+  end
   scope :missing_original_songs, -> { where.missing(:original_songs) }
   scope :original_or_other, -> { where(id: original_or_other_track_ids) }
   scope :touhou_arrangements, -> { where.associated(:original_songs).where.not(id: original_or_other_track_ids).distinct }
@@ -35,11 +34,11 @@ class Track < ApplicationRecord
   end
 
   def image_url
-    spotify_tracks.first&.image_url || apple_music_tracks.first&.image_url || ytmusic_tracks.first&.image_url || line_music_tracks.first&.image_url || album.image_url
+    spotify_track(album)&.image_url || apple_music_track(album)&.image_url || ytmusic_track(album)&.image_url || line_music_track(album)&.image_url || album.image_url
   end
 
   def name
-    spotify_tracks.first&.name || apple_music_tracks.first&.name
+    spotify_track(album)&.name || apple_music_track(album)&.name
   end
 
   def display_album_name
@@ -66,19 +65,30 @@ class Track < ApplicationRecord
   end
 
   def apple_music_track(album)
-    apple_music_tracks.find { it.album_id == album.id }
+    current_track(album, :apple_music)
   end
 
   def line_music_track(album)
-    line_music_tracks.find { it.album_id == album.id }
+    current_track(album, :line_music)
   end
 
   def spotify_track(album)
-    active_spotify_album = album.spotify_album
-    spotify_tracks.find { it.album_id == album.id && it.spotify_album_id == active_spotify_album&.id }
+    current_track(album, :spotify)
   end
 
   def ytmusic_track(album)
-    ytmusic_tracks.find { it.album_id == album.id }
+    current_track(album, :ytmusic)
+  end
+
+  private
+
+  def current_track(album, service)
+    return unless album && album.jan_code == jan_code
+
+    edition = album.public_send("#{service}_album")
+    return unless edition
+
+    matches = public_send("#{service}_tracks").select { |record| StreamingCatalog.matches_edition?(record, edition, service) }
+    matches.first if matches.one?
   end
 end

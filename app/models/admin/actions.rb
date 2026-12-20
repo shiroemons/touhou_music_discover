@@ -133,7 +133,11 @@ module Admin
       end
 
       def missing_track_count(album, target_association)
-        Track.unscoped.where(jan_code: album.jan_code).where.missing(target_association).count
+        missing_track_scope(album, target_association).count
+      end
+
+      def missing_track_scope(album, target_association)
+        Track.unscoped.where(jan_code: album.jan_code).public_send("missing_#{target_association}")
       end
 
       def record_album_fetch_outcome(stats, album:, before_count:, after_count:, target_association:)
@@ -212,11 +216,7 @@ module Admin
       end
 
       def missing_tracks(album, target_association, limit: nil)
-        scope = Track
-                .unscoped
-                .where(jan_code: album.jan_code)
-                .where
-                .missing(target_association)
+        scope = missing_track_scope(album, target_association)
                 .includes(:spotify_tracks, :apple_music_tracks)
                 .order(:isrc)
         scope = scope.limit(limit) if limit.present?
@@ -512,16 +512,8 @@ module Admin
           return error('アルバムが見つかりませんでした')
         end
 
-        if AppleMusicAlbum.exists?(apple_music_id: album_id)
-          apple_music_album = AppleMusicAlbum.find_by(apple_music_id: album_id)
-          album = ::Album.find_or_create_by!(jan_code: am_album.upc)
-          apple_music_album.update(album_id: album.id, payload: am_album.as_json)
-        else
-          am_album = AppleMusicClient::Album.fetch(album_id)
-          return error('アルバムが見つかりませんでした') if am_album.nil?
-
-          apple_music_album = AppleMusicAlbum.find_by(apple_music_id: album_id)
-        end
+        apple_music_album = AppleMusicAlbum.save_album(am_album, expected_id: album_id)
+        return error('アルバムを保存できません。ID・JAN・レーベルを確認してください') unless apple_music_album
 
         AppleMusicClient::Track.fetch_album_tracks(apple_music_album)
 
@@ -533,10 +525,10 @@ module Admin
       self.action_name = 'Apple Music トラックを取得'
 
       def handle(_args)
-        total_count = AppleMusicAlbum.count
+        total_count = AppleMusicAlbum.selected.count
         Admin::ActionProgress.start(total: total_count, message: 'Apple Musicアルバムのトラックを取得しています')
 
-        AppleMusicAlbum.find_each do |apple_music_album|
+        AppleMusicAlbum.selected.find_each do |apple_music_album|
           AppleMusicClient::Track.fetch_album_tracks(apple_music_album)
           Admin::ActionProgress.advance(message: "アルバムを処理しています: #{apple_music_album.name}")
         end
@@ -579,14 +571,15 @@ module Admin
 
           begin
             AppleMusicClient::Track.fetch_tracks_by_isrc(track.isrc)
-            if AppleMusicTrack.unscoped.exists?(track_id: track.id)
-              stats[:acquired_tracks] += 1
-              append_example(stats, :acquired_examples, track_display_name(track))
-              outcome = '取得成功'
-            else
+            if Track.missing_apple_music_tracks.exists?(id: track.id)
               stats[:not_found_tracks] += 1
               append_example(stats, :not_found_examples, track_display_name(track))
               outcome = '未検出'
+            else
+              track.reload
+              stats[:acquired_tracks] += 1
+              append_example(stats, :acquired_examples, track_display_name(track))
+              outcome = '取得成功'
             end
             Admin::ActionProgress.update(
               current: index,
@@ -722,6 +715,35 @@ module Admin
         message = "検出完了: 候補#{detected_count}件"
         message = "#{message}, エラー#{error_count}件" if error_count.positive?
         error_count.positive? ? warn(message) : succeed(message)
+      end
+    end
+
+    class ReviewStreamingAlbum < BaseAction
+      extend OverwritesExistingData
+
+      class << self
+        def field_preview? = true
+        def uses_external_api? = false
+        def preview_partial = 'admin/actions/streaming_album_review_preview'
+        def runnable?(review) = review&.ready?
+
+        def preview(fields:, record:)
+          StreamingAlbumReview.new(record, fields) if record&.album
+        end
+
+        def confirmation(review)
+          I18n.t('admin.actions.review_streaming_album.confirmation', jan: review.jan_code) if review&.ready?
+        end
+      end
+
+      def handle(models:, fields:, action_run_id:, **)
+        review = self.class.preview(fields:, record: models.first)
+        return error(I18n.t('admin.actions.review_streaming_album.no_targets')) unless review
+
+        review.apply!(expected: fields[:expected], action_run_id:)
+        succeed I18n.t('admin.actions.review_streaming_album.success', jan: review.jan_code)
+      rescue StreamingAlbumSelection::Conflict => e
+        error(e.message)
       end
     end
 
@@ -964,9 +986,10 @@ module Admin
 
       def handle(_args)
         count = 0
-        max_count = SpotifyTrack.count
+        tracks = StreamingService.find!(:spotify).current_tracks
+        max_count = tracks.count
         inform "Spotify 楽曲: #{count}/#{max_count} Progress: #{progress_percent(count, max_count)}%"
-        SpotifyTrack.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 100) do |spotify_tracks|
+        tracks.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 100) do |spotify_tracks|
           SpotifyRetry.with_retry(source: 'Admin::Actions::FetchSpotifyAudioFeatures') do |attempt, exception|
             warn "try #{attempt} failed with exception: #{exception}" if attempt.positive?
 
@@ -988,7 +1011,7 @@ module Admin
 
       class << self
         def target_scope
-          SpotifyTrack.unscoped.where.missing(:spotify_track_audio_feature)
+          StreamingService.find!(:spotify).current_tracks.where.missing(:spotify_track_audio_feature)
         end
       end
 
@@ -1257,7 +1280,7 @@ module Admin
       self.action_name = 'すべてのYouTube Music アルバムのペイロードを更新'
 
       def handle(_args)
-        total_count = YtmusicAlbum.count
+        total_count = YtmusicAlbum.selected.count
         success_count = 0
         error_count = 0
         errors = []
@@ -1269,7 +1292,7 @@ module Admin
         processed = 0
         progress = Admin::ActionProgress.current
 
-        YtmusicAlbum.find_in_batches(batch_size: 100) do |batch|
+        YtmusicAlbum.selected.find_in_batches(batch_size: 100) do |batch|
           ParallelRunner.each(batch, mode: :threads, workers: 3) do |ytmusic_album|
             current_index = nil
             mutex.synchronize do
@@ -1344,10 +1367,10 @@ module Admin
 
       def handle(_args)
         count = 0
-        total_count = AppleMusicAlbum.count
+        total_count = AppleMusicAlbum.selected.count
         Admin::ActionProgress.start(total: total_count, message: 'Apple Musicアルバムを更新しています')
 
-        AppleMusicAlbum.eager_load(:album).find_in_batches(batch_size: 20) do |apple_music_albums|
+        AppleMusicAlbum.selected.eager_load(:album).find_in_batches(batch_size: 20) do |apple_music_albums|
           AppleMusicClient::Album.update_albums(apple_music_albums)
           count += apple_music_albums.size
           Admin::ActionProgress.update(
@@ -1369,10 +1392,11 @@ module Admin
 
       def handle(_args)
         count = 0
-        total_count = AppleMusicTrack.count
+        tracks = StreamingService.find!(:apple_music).current_tracks
+        total_count = tracks.count
         Admin::ActionProgress.start(total: total_count, message: 'Apple Musicトラックを更新しています')
 
-        AppleMusicTrack.eager_load(:album, :apple_music_album, :track).find_in_batches(batch_size: 50) do |apple_music_tracks|
+        tracks.eager_load(:album, :apple_music_album, :track).find_in_batches(batch_size: 50) do |apple_music_tracks|
           AppleMusicClient::Track.update_tracks(apple_music_tracks)
           count += apple_music_tracks.size
           Admin::ActionProgress.update(
@@ -1525,8 +1549,8 @@ module Admin
 
       def handle(_args)
         count = 0
-        max_count = SpotifyAlbum.count
-        SpotifyAlbum.eager_load(:album).find_in_batches(batch_size: 20) do |spotify_albums|
+        max_count = SpotifyAlbum.active.count
+        SpotifyAlbum.active.eager_load(:album).find_in_batches(batch_size: 20) do |spotify_albums|
           SpotifyRetry.with_retry(source: 'Admin::Actions::UpdateSpotifyAlbum') do |attempt, exception|
             warn "try #{attempt} failed with exception: #{exception}" if attempt.positive?
 
@@ -1548,8 +1572,9 @@ module Admin
 
       def handle(_args)
         count = 0
-        max_count = SpotifyTrack.count
-        SpotifyTrack.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 50) do |spotify_tracks|
+        tracks = StreamingService.find!(:spotify).current_tracks
+        max_count = tracks.count
+        tracks.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 50) do |spotify_tracks|
           SpotifyRetry.with_retry(source: 'Admin::Actions::UpdateSpotifyTrack') do |attempt, exception|
             warn "try #{attempt} failed with exception: #{exception}" if attempt.positive?
 
@@ -1628,21 +1653,24 @@ module Admin
       self.action_name = 'YouTube Music アルバム・トラックを更新'
 
       def handle(_args)
-        total_count = YtmusicAlbum.count
+        total_count = YtmusicAlbum.selected.count
         Admin::ActionProgress.start(total: total_count, message: 'YouTube Musicアルバム・トラックを更新しています')
+        skipped = []
 
-        YtmusicAlbum.find_each do |ytmusic_album|
+        YtmusicAlbum.selected.find_each do |ytmusic_album|
           album = YtMusic::Album.find(ytmusic_album.browse_id)
           url = "https://music.youtube.com/browse/#{ytmusic_album.browse_id}"
-          ytmusic_album.update_album(album, url) if album
-
-          tracks = ytmusic_album.payload['tracks']
-          ytmusic_album.ytmusic_tracks.each do |ytm_track|
-            track = tracks.find { it['track_number'] == ytm_track.track_number }
-            ytm_track.update_track(track) if track
+          unless album && ytmusic_album.update_album(album, url)
+            Admin::ActionProgress.advance(message: "更新を見送りました: #{ytmusic_album.name}")
+            skipped << ytmusic_album.browse_id
+            next
           end
+
+          YtmusicTrack.process_album(ytmusic_album.album)
           Admin::ActionProgress.advance(message: "アルバムを処理しています: #{ytmusic_album.name}")
         end
+
+        return warn "アルバムと楽曲の更新を見送りました: #{skipped.join(', ')}" if skipped.any?
 
         succeed 'Done!'
       end

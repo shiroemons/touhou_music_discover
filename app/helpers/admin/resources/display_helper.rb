@@ -13,6 +13,7 @@ module Admin
         return admin_line_music_unavailable_tracks_value(record) if attribute.to_s == 'unavailable_catalog_tracks'
 
         value = resource_config.value_for(record, attribute)
+        return t("admin.actions.review_streaming_album.#{value}") if attribute.to_s == 'selection_status'
         return admin_album_title_source_value(record, attribute, value) if record.is_a?(Album) && attribute.to_s.in?(%w[title_source_override display_title_source])
         return admin_ytmusic_distribution_source_value(value) if record.is_a?(YtmusicAlbum) && attribute.to_s == 'distribution_source'
 

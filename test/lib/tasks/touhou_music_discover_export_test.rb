@@ -7,15 +7,9 @@ require 'tmpdir'
 class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
   Rake::Task.define_task(:environment)
   load Rails.root.join('lib/tasks/touhou_music_discover.rake')
-
-  SPOTIFY_EXPORT_PATH = Rails.root.join('tmp/export/spotify_touhou_music.tsv')
-  TOUHOU_MUSIC_WITH_ORIGINAL_SONGS_EXPORT_PATH = Rails.root.join('tmp/export/touhou_music_with_original_songs.tsv')
-  TOUHOU_MUSIC_SLIM_EXPORT_PATH = Rails.root.join('tmp/export/touhou_music_slim.tsv')
+  load Rails.root.join('lib/tasks/streaming.rake')
 
   setup do
-    Rake::Task['touhou_music_discover:export:spotify'].reenable
-    Rake::Task['touhou_music_discover:export:touhou_music_with_original_songs'].reenable
-    Rake::Task['touhou_music_discover:export:touhou_music_slim'].reenable
     Rake::Task['touhou_music_discover:export:for_algolia'].reenable
   end
 
@@ -29,11 +23,7 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
     create_spotify_track(album: active_album, track: active_track, spotify_album: active_spotify_album, spotify_id: 'export-active-spotify-track', name: 'Export Active Spotify Track')
     create_spotify_track(album: inactive_album, track: inactive_track, spotify_album: inactive_spotify_album, spotify_id: 'export-inactive-spotify-track', name: 'Export Inactive Spotify Track')
 
-    # tmp/export/ は並列ワーカープロセス間で共有されるため、自テストの出力ファイルのみを削除する
-    export_path = reset_export(SPOTIFY_EXPORT_PATH)
-    Rake::Task['touhou_music_discover:export:spotify'].invoke
-
-    output = export_path.read
+    output = export_tsv('spotify', 'spotify_touhou_music')
 
     assert_includes output, 'Export Active Spotify Album'
     assert_includes output, 'Export Active Spotify Track'
@@ -64,13 +54,10 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
       end
     end
 
-    # tmp/export/ は並列ワーカープロセス間で共有されるため、自テストの出力ファイルのみを削除する
-    export_path = reset_export(TOUHOU_MUSIC_WITH_ORIGINAL_SONGS_EXPORT_PATH)
+    output = nil
     original_song_queries = count_original_song_selects do
-      Rake::Task['touhou_music_discover:export:touhou_music_with_original_songs'].invoke
+      output = export_tsv('touhou_music_with_original_songs')
     end
-
-    output = export_path.read
 
     tracks.each { |track| assert_includes output, track.isrc }
     original_songs.each { |original_song| assert_includes output, original_song.title }
@@ -107,14 +94,111 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
       payload: {}
     )
 
-    export_path = reset_export(TOUHOU_MUSIC_SLIM_EXPORT_PATH)
-    Rake::Task['touhou_music_discover:export:touhou_music_slim'].invoke
-
-    output = export_path.read
+    output = export_tsv('touhou_music_slim')
 
     assert_includes output, "日本語コレクション\t1\t日本語曲"
     assert_not_includes output, 'English Collection'
     assert_not_includes output, 'English Track'
+  end
+
+  test 'album and track exports agree on editions and prefer the active Spotify album in the payload' do
+    album = Album.create!(jan_code: 'export-editions')
+    track = Track.create!(album:, isrc: 'JPABC1234567')
+    spotify_album = create_spotify_album(album:, spotify_id: 'active', name: 'Active', active: true)
+    spotify_album.update!(payload: { 'artists' => [] }, url: 'spotify/active')
+    %w[other active].each do |source|
+      record = create_spotify_track(album:, track:, spotify_album:, spotify_id: source, name: source)
+      record.update!(payload: { 'album' => { 'id' => source } }, url: "spotify/track/#{source}")
+    end
+
+    %w[new old].each_with_index do |version, index|
+      created_at = (2 - index).days.ago
+      apple = AppleMusicAlbum.create!(album:, apple_music_id: version, name: version, label: Album::TOUHOU_MUSIC_LABEL,
+                                      url: "apple/#{version}", created_at:)
+      AppleMusicTrack.create!(album:, track:, apple_music_album: apple, apple_music_id: version, name: version,
+                              label: Album::TOUHOU_MUSIC_LABEL, url: "apple/track/#{version}", disc_number: 1, track_number: index + 1)
+      youtube = YtmusicAlbum.create!(album:, browse_id: version, name: version, url: "youtube/#{version}", created_at:)
+      YtmusicTrack.create!(album:, track:, ytmusic_album: youtube, video_id: version, playlist_id: version,
+                           name: version, url: "youtube/track/#{version}", track_number: index + 1)
+    end
+    AppleMusicAlbum.create!(album:, apple_music_id: 'empty', name: 'empty', label: Album::TOUHOU_MUSIC_LABEL, url: 'apple/empty')
+
+    albums, full, slim = with_env('REVIEW' => '1') do
+      MusicExport::FILES.map { |name| CSV.parse(export_tsv(name), col_sep: "\t", headers: true) }
+    end
+    track_columns = %w[no spotify_track_url apple_music_track_url youtube_music_track_url]
+
+    assert_equal [album.jan_code], albums['jan']
+    assert_equal [track.isrc], full['isrc']
+    assert_equal 1, slim.size
+    assert_equal %w[spotify/active apple/new youtube/new], albums.first.values_at('spotify_album_url', 'apple_music_album_url', 'ytmusic_album_url')
+    assert_equal %w[spotify/active apple/new youtube/new], full.first.values_at('spotify_album_url', 'apple_music_album_url', 'youtube_music_album_url')
+    assert_equal %w[1 spotify/track/active apple/track/new youtube/track/new], full.first.values_at(*track_columns)
+    assert_equal full.first.values_at(*track_columns), slim.first.values_at(*track_columns)
+  end
+
+  test '同じ版に同じ録音が複数ある場合は順序によらず保留する' do
+    album = Album.create!(jan_code: 'export-stable-order')
+    active = create_spotify_album(album:, spotify_id: 'current', name: 'Current', active: true)
+    inactive = create_spotify_album(album:, spotify_id: 'inactive', name: 'Inactive', active: false)
+    %w[JPABC1234568 JPABC1234567].each do |isrc|
+      track = Track.create!(album:, isrc:)
+      old = create_spotify_track(album:, track:, spotify_album: inactive, spotify_id: "old-#{isrc}", name: 'Old')
+      old.update!(url: "old/#{isrc}", payload: { 'album' => { 'id' => active.spotify_id } })
+      2.times do |version|
+        record = create_spotify_track(album:, track:, spotify_album: active, spotify_id: "#{version}-#{isrc}", name: version)
+        record.update!(url: "spotify/#{version}/#{isrc}")
+      end
+    end
+
+    entry = MusicExport.albums.sole
+    expected = entry.tracks.map { |row| [row.track.isrc, row.spotify] }
+
+    assert_equal %w[JPABC1234567 JPABC1234568], expected.map(&:first)
+    assert(expected.all? { |_, record| record.nil? })
+
+    entry.album.tracks.each { |track| track.spotify_tracks.target.reverse! }
+    actual = entry.tracks.map { |row| [row.track.isrc, row.spotify] }
+
+    assert_equal expected, actual
+  end
+
+  test '採用版の6動画だけを出力し、採用解除後は確認用の出力に限りリンクを外す' do
+    album = Album.create!(jan_code: '4582736137299')
+    good = %w[6Qj4rkdmr74 lmxy9a5uJrk p2_0Zpa5oEQ GMjLnhCRJ9A ErRu2Ta4rts pckcxtKIlTs]
+    wrong = %w[qf9uki9leQk N1m9COWsu1g DzNcrmiDuno kWuADdyxti4 r1Ebsia50Ck hkFZ10290rc]
+    tracks = Array.new(6) { |i| Track.create!(album:, isrc: "JPABC000000#{i}") }
+    { 'MPREb_GUOw9D0oUqP' => good, 'MPREb_YliLHshW0qS' => wrong }.each do |id, videos|
+      edition = YtmusicAlbum.create!(album:, browse_id: id, name: 'Inferno', url: id)
+      videos.each_with_index do |video, index|
+        YtmusicTrack.create!(album:, track: tracks[index], ytmusic_album: edition, video_id: video, url: video,
+                             playlist_id: id, name: index.zero? ? 'Inferno' : video, track_number: index + 1)
+      end
+    end
+    task = Rake::Task['streaming:export']
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        task.execute
+        paths = MusicExport::FILES.map { MusicExport::DIRECTORY.join("#{it}.tsv") }
+        originals = paths.map(&:read)
+
+        assert_includes originals.first, 'MPREb_GUOw9D0oUqP'
+        assert_not_includes originals.join, 'MPREb_YliLHshW0qS'
+        originals.drop(1).each { |text| assert_equal good, CSV.parse(text, headers: true, col_sep: "\t")['youtube_music_track_url'] }
+        wrong.each { |id| assert_not_includes originals.join, id }
+        album.reload.ytmusic_album.update!(selection_status: 'candidate')
+
+        with_env('REVIEW' => '0') { assert_raises(MusicExport::Conflict) { task.execute } }
+        assert_equal originals, paths.map(&:read)
+        with_env('REVIEW' => '1') { task.execute }
+
+        assert_equal [nil] * 6, CSV.parse(paths.last.read, headers: true, col_sep: "\t")['youtube_music_track_url']
+        assert_equal [[album.jan_code, 'ytmusic']], JSON.parse(MusicExport::DIRECTORY.join('streaming_audit.json').read)['holds']
+        StreamingCorrections.write([album.jan_code], MusicExport::DIRECTORY)
+
+        assert_equal ['unlink'], CSV.read(MusicExport::DIRECTORY.join('link_changes.tsv'), headers: true, col_sep: "\t")['action'].uniq
+      end
+    end
   end
 
   test 'Algolia export includes selected albums even when their tracks are stale' do
@@ -284,12 +368,16 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
     )
   end
 
-  # テストDBはRailsがワーカーごとに分離するが、tmp/export/ は分離されず全ワーカープロセスで共有される。
-  # そのため setup で全出力ファイルを消すと他テストの出力を消してしまい競合するので、
-  # 各テストが自分の使うパスだけをrake実行直前にリセットする。
-  def reset_export(path)
-    FileUtils.rm_f(path)
-    path
+  # 開発用の出力と他の並列ワーカーの出力を上書きしないよう、相対パスの起点を分ける。
+  def export_tsv(name, filename = name)
+    task = Rake::Task["touhou_music_discover:export:#{name}"]
+    task.reenable
+    Dir.mktmpdir do |directory|
+      Dir.chdir(directory) do
+        task.invoke
+        File.read("tmp/export/#{filename}.tsv")
+      end
+    end
   end
 
   def with_env(overrides)

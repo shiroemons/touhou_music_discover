@@ -3,8 +3,8 @@
 # 楽曲をアルバムの曲順に並べるための ORDER BY。
 # Track 自身は曲番を持たないため、配信データの曲番を決まった優先順で参照する。
 module TrackAlbumOrder
-  DISC_NUMBER_MODELS = %w[AppleMusicTrack LineMusicTrack SpotifyTrack].freeze
-  TRACK_NUMBER_MODELS = %w[AppleMusicTrack LineMusicTrack YtmusicTrack SpotifyTrack].freeze
+  DISC_NUMBER_SERVICES = %i[spotify apple_music line_music].freeze
+  TRACK_NUMBER_SERVICES = %i[spotify apple_music line_music ytmusic].freeze
   LAST_POSITION = 2_147_483_647
 
   class << self
@@ -13,8 +13,8 @@ module TrackAlbumOrder
 
       [
         tracks[:jan_code].desc,
-        position(:disc_number, DISC_NUMBER_MODELS, default: 1).asc,
-        position(:track_number, TRACK_NUMBER_MODELS, default: LAST_POSITION).asc,
+        position(:disc_number, DISC_NUMBER_SERVICES, default: 1).asc,
+        position(:track_number, TRACK_NUMBER_SERVICES, default: LAST_POSITION).asc,
         tracks[:isrc].asc,
         tracks[:id].asc
       ]
@@ -22,23 +22,15 @@ module TrackAlbumOrder
 
     private
 
-    def position(column, model_names, default:)
-      relations = [active_spotify_positions(column), *model_names.map { |name| streaming_positions(name.constantize, column) }]
-      candidates = relations.map { |relation| Arel::Nodes::Grouping.new(relation.arel.ast) }
+    def position(column, services, default:)
+      candidates = services.map do |service|
+        tracks = StreamingCatalog.candidates(service)
+        table = tracks.klass.arel_table
+        position = tracks.where(table[:track_id].eq(Track.arel_table[:id])).having('COUNT(*) = 1').select(table[column].minimum)
+        Arel::Nodes::Grouping.new(position.arel.ast)
+      end
 
       Arel::Nodes::NamedFunction.new('COALESCE', [*candidates, Arel::Nodes.build_quoted(default)])
-    end
-
-    def active_spotify_positions(column)
-      streaming_positions(SpotifyTrack, column)
-        .joins('INNER JOIN spotify_albums ON spotify_albums.id = spotify_tracks.spotify_album_id')
-        .where('spotify_albums.active = TRUE')
-    end
-
-    def streaming_positions(model_class, column)
-      table = model_class.arel_table
-
-      model_class.unscoped.where(table[:track_id].eq(Track.arel_table[:id])).select(table[column].minimum)
     end
   end
 end

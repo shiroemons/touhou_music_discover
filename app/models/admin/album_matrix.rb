@@ -55,7 +55,7 @@ module Admin
       return ServiceRow.new(service:, state: :absent, album_record: nil, fetched: 0, total: 0, date: nil, url: nil) if candidate.nil?
 
       record = candidate.album_record
-      fetched = candidate.tracks.size
+      fetched = candidate.tracks_by_track_id.size
       # サービスが申告する曲数を満たしていても、ほかのサービスにある曲が欠けていれば足りないとみなす。
       total = [record.total_tracks.to_i, @tracks.size].max
       ServiceRow.new(
