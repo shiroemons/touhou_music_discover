@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class SpotifyAlbum < ApplicationRecord
+  include AffectsAlbumTitle
   include StreamingPayload
 
   immutable_reference :album_id

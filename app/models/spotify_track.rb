@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class SpotifyTrack < ApplicationRecord
+  include AffectsAlbumTitle
   include StreamingPayload
 
   include StreamingTrackParent

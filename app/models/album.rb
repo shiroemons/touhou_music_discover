@@ -57,12 +57,16 @@ class Album < ApplicationRecord
   end
 
   def image_url
-    spotify_album&.image_url || apple_music_album&.image_url || ytmusic_album&.image_url || line_music_album&.image_url
+    preferred = display_title_source
+    ([preferred] + AlbumTitleResolver::SERVICE_PRIORITY.keys).compact.uniq.each do |service|
+      image = public_send("#{service}_album")&.image_url
+      return image if image.present?
+    end
+    nil
   end
 
   def display_title_resolution
-    cache_key = [title_source_override, updated_at&.to_f]
-    return @display_title_resolution_cache.last if @display_title_resolution_cache&.first == cache_key
+    return @display_title_resolution_cache.last if @display_title_resolution_cache&.first == display_title_cache_key
 
     cache_display_title_resolution(AlbumTitleResolver.for(self))
   end
@@ -73,7 +77,10 @@ class Album < ApplicationRecord
   end
 
   def cache_display_title_resolution(resolution)
-    @display_title_resolution_cache = [[title_source_override, updated_at&.to_f], resolution]
+    cache_key = display_title_cache_key
+    stale = @display_title_resolution_cache && @display_title_resolution_cache.first != cache_key
+    AlbumTitleResolver::SERVICE_PRIORITY.each_key { |service| association(:"#{service}_album").reset } if stale
+    @display_title_resolution_cache = [cache_key, resolution]
     resolution
   end
 
@@ -87,5 +94,12 @@ class Album < ApplicationRecord
 
   def display_title_source_override?
     title_source_override.present?
+  end
+
+  private
+
+  def display_title_cache_key
+    versions = AffectsAlbumTitle::Revisions.instance
+    [title_source_override, updated_at, versions.version(id), versions.version(jan_code)]
   end
 end

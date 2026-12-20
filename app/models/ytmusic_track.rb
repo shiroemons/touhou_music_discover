@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class YtmusicTrack < ApplicationRecord
+  include AffectsAlbumTitle
   include StreamingPayload
 
   include StreamingTrackParent
