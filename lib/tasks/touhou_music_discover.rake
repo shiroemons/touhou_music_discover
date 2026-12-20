@@ -321,37 +321,15 @@ namespace :touhou_music_discover do
 
   desc '原曲情報を見て is_touhouフラグを変更する'
   task change_is_touhou_flag: :environment do
-    # Trackのis_touhouフラグを変更
-    Track.includes(:original_songs).each do |track|
-      original_songs = track.original_songs
-      is_touhou = original_songs.all? { it.title != 'オリジナル' } && !original_songs.all? { it.title == 'その他' }
-      track.update(is_touhou:) if track.is_touhou != is_touhou
-    end
-
-    # Albumのis_touhouフラグを変更
-    Album.includes(:tracks).each do |album|
-      # トラック内にis_touhouがtrueがあれば、そのアルバムはis_touhouはtrueとする
-      is_touhou = album.tracks.map(&:is_touhou).any?
-      album.update!(is_touhou:) if album.is_touhou != is_touhou
-    end
+    dry_run = ENV['DRY_RUN'] == '1'
+    count = TouhouFlagUpdate.call(dry_run:)
+    puts "東方フラグの#{dry_run ? '変更予定' : '変更'}: #{count}件"
   end
 
   desc 'アルバムにサークルを紐付ける'
   task associate_album_with_circle: :environment do
-    Album.missing_circles.eager_load(:spotify_album).each do |album|
-      artist_name = album&.spotify_album&.artist_name
-      artist_name = artist_name&.delete_prefix('ZUN / ')
-      artists = artist_name&.split(' / ')
-      artists = artists&.map { Circle::SPOTIFY_ARTIST_TO_CIRCLE[it].presence || it }&.flatten
-      artists&.uniq&.each do |artist|
-        circle = Circle.find_by(name: artist)
-        album.circles.push(circle) if circle.present?
-      end
-      next unless album.circles.empty?
-
-      artist = Circle::JAN_TO_CIRCLE[album.jan_code]
-      circle = Circle.find_by(name: artist)
-      album.circles.push(circle) if circle.present?
-    end
+    dry_run = ENV['DRY_RUN'] == '1'
+    result = CircleAssignmentService.new.assign_missing(dry_run:)
+    puts "サークルの#{dry_run ? '設定予定' : '設定'}: #{result[:assigned]}件 / #{result[:processed]}件"
   end
 end

@@ -370,24 +370,11 @@ module Admin
         total_count = Track.count + Album.count
         Admin::ActionProgress.start(total: total_count, message: '楽曲の東方フラグを再判定しています')
 
-        Track.includes(:original_songs).find_each do |track|
-          original_songs = track.original_songs
-          if original_songs.present?
-            is_touhou = original_songs.all? { it.title != 'オリジナル' } && !original_songs.all? { it.title == 'その他' }
-            track.update(is_touhou:) if track.is_touhou != is_touhou
-          end
-          Admin::ActionProgress.advance(message: "楽曲を処理しています: #{track.jan_code}")
+        count = TouhouFlagUpdate.call do |jan, by|
+          Admin::ActionProgress.advance(message: "アルバムと楽曲を処理しています: #{jan}", by:)
         end
 
-        Album.includes(tracks: :original_songs).find_each do |album|
-          if album.tracks.present? && album.tracks.none? { |track| track.original_songs.empty? }
-            is_touhou = album.tracks.map(&:is_touhou).any?
-            album.update!(is_touhou:) if album.is_touhou != is_touhou
-          end
-          Admin::ActionProgress.advance(message: "アルバムを処理しています: #{album.jan_code}")
-        end
-
-        succeed 'Done!'
+        succeed "東方フラグを#{count}件変更しました"
       end
     end
 
@@ -1278,7 +1265,7 @@ module Admin
       self.action_name = 'サークルを設定'
 
       def handle(_args)
-        result = CircleAssignmentService.new.assign_missing
+        result = CircleAssignmentService.new.assign_missing(progress_callback: method(:record_progress))
         message = "処理完了: 対象#{result[:processed]}件、設定#{result[:assigned]}件、未設定#{result[:unassigned]}件"
 
         if result[:unassigned].positive?
