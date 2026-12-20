@@ -1,0 +1,53 @@
+<% steps = report.steps %>
+<div class="adm-bulk adm-num">
+  <% if report.running? %>
+    <%= render 'admin/actions/bulk_activity', report: %>
+  <% end %>
+
+  <div class="adm-bulk-columns">
+    <section>
+      <h3>全体の進捗 <span><%= report.done %> / <%= steps.size %> 工程完了</span></h3>
+      <div class="adm-bulk-overall" aria-hidden="true">
+        <% steps.each_index do |index| %>
+          <i data-state="<%= report.state(index) %>"></i>
+        <% end %>
+      </div>
+      <ol class="adm-bulk-steps">
+        <% steps.each_with_index do |name, index| %>
+          <% state = report.state(index) %>
+          <% duration = report.step_elapsed(index) %>
+          <li data-state="<%= state %>" aria-current="<%= state == :running ? 'step' : 'false' %>">
+            <span class="adm-bulk-index"><%= state == :done ? '✓' : index + 1 %></span>
+            <span><%= name %></span>
+            <small><%= bulk_duration(duration) if duration %></small>
+            <b><%= { done: '完了', running: '実行中', failed: '失敗', pending: report.ended_at ? '未実行' : '待機中' }.fetch(state) %></b>
+          </li>
+        <% end %>
+      </ol>
+    </section>
+    <% if report.started_at %>
+      <%= render 'admin/actions/bulk_additions', report: %>
+    <% end %>
+  </div>
+
+  <footer class="adm-bulk-times">
+    <% if report.started_at %>
+      <span>開始 <%= report.started_at.strftime('%m/%d %H:%M:%S') %></span>
+      <span>全体の経過 <b><%= bulk_duration(report.elapsed) %></b></span>
+    <% end %>
+    <% if report.ended_at %>
+      <span>終了 <%= report.ended_at.strftime('%m/%d %H:%M:%S') %></span>
+    <% else %>
+      <span>画面更新 <%= report.now.strftime('%H:%M:%S') %></span>
+    <% end %>
+    <% unless report.legacy? %>
+      <span>再試行 <%= report.data['retries'] %>回</span>
+    <% end %>
+  </footer>
+  <% if (youtube = report.data['youtube']) %>
+    <p class="adm-hint">YouTube Music アルバム候補　取得 <%= youtube['acquired_albums'] %>件 · 未検出 <%= youtube['not_found_albums'] %>件 · エラー <%= youtube['errors'] %>件</p>
+  <% end %>
+  <% if report.data['skipped_years'].present? %>
+    <p class="adm-alert adm-alert--warn">Spotify で取得をスキップした年　<%= report.data['skipped_years'].join('、') %></p>
+  <% end %>
+</div>

@@ -331,30 +331,35 @@ module Admin
       self.action_name = '一括取得'
 
       def handle(**_args)
-        Admin::ActionProgress.start(total: 7, message: 'Spotify アルバムを取得しています')
+        progress_callback = progress_recorder&.method(:update_step)
+        progress_recorder&.start_bulk
 
-        SpotifyClient::Album.fetch_touhou_albums
+        SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
 
-        AppleMusicTrack.fetch_tracks_and_albums
+        AppleMusicTrack.fetch_tracks_and_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'YouTube Music アルバムを取得しています')
 
-        YtmusicAlbum.fetch_albums
+        YtmusicAlbum.fetch_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'YouTube Music トラックを取得しています')
 
-        YtmusicTrack.fetch_tracks
+        YtmusicTrack.fetch_tracks(progress_callback:)
         Admin::ActionProgress.advance(message: 'LINE MUSIC アルバムを取得しています')
 
-        LineMusicAlbum.fetch_albums
+        LineMusicAlbum.fetch_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'LINE MUSIC トラックを取得しています')
 
-        LineMusicTrack.fetch_tracks
+        LineMusicTrack.fetch_tracks(progress_callback:)
         Admin::ActionProgress.advance(message: 'サークルを設定しています')
 
-        CircleAssignmentService.new.assign_missing
+        CircleAssignmentService.new.assign_missing(progress_callback:)
+        Admin::ActionProgress.advance(message: 'YouTube Music の配信日を取得しています')
+
+        result = FetchYtmusicDistributionDates.collect(progress_callback)
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
-        succeed 'Done!'
+        message = "一括取得が完了しました\nYouTube Music #{FetchYtmusicDistributionDates.summary(result)}"
+        finish_with_summary(message, errors: result[:target_count] - result[:updated])
       end
     end
 
@@ -1070,15 +1075,20 @@ module Admin
     class FetchYtmusicDistributionDates < BaseAction
       self.action_name = 'YouTube Music配信日を取得'
 
+      def self.collect(progress_callback)
+        DistributionDate::YtmusicCollector.new(apply: true, out: StringIO.new, progress_callback:).run
+      end
+
+      def self.summary(result)
+        "配信日取得完了: 対象 #{result[:target_count]}件 / 更新 #{result[:updated]}件 / " \
+          "配信日算出失敗 #{result[:failed]}件 / 縮退残存 #{result[:degraded].to_i}件 / " \
+          "未検出 #{result[:not_found]}件 / エラー #{result[:error]}件 / " \
+          "取得動画数 #{result[:fetched_videos]}件"
+      end
+
       def handle(_args)
-        result = DistributionDate::YtmusicCollector.new(apply: true, out: StringIO.new, progress_callback: method(:record_progress)).run
-
-        message = "配信日取得完了: 対象 #{result[:target_count]}件 / 更新 #{result[:updated]}件 / " \
-                  "配信日算出失敗 #{result[:failed]}件 / 縮退残存 #{result[:degraded].to_i}件 / " \
-                  "未検出 #{result[:not_found]}件 / エラー #{result[:error]}件 / " \
-                  "取得動画数 #{result[:fetched_videos]}件"
-
-        finish_with_summary(message, errors: result[:error] + result[:failed])
+        result = self.class.collect(method(:record_progress))
+        finish_with_summary(self.class.summary(result), errors: result[:error] + result[:failed])
       end
     end
 

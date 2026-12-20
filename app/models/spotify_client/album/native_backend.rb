@@ -15,12 +15,14 @@ module SpotifyClient
           # 検索は100件境界で next が nil でも、次の offset に結果が存在する。
           break if page.items.size < SEARCH_LIMIT
 
+          yield offset if block_given?
           puts "year:#{year}\toffset: #{offset}"
           # リクエスト間に短いディレイを追加
           sleep 1
         rescue *TIMEOUT_ERRORS => e
           puts "Timeout error during search at offset #{offset} for year:#{year}. Retrying after 10 seconds..."
           puts "Error: #{e.message}"
+          Admin::BulkRetrievalTracker.current&.retry_in(10, 'Spotify 検索のタイムアウト')
           sleep 10
           retry
         end

@@ -308,6 +308,7 @@ class YtmusicAlbum < ApplicationRecord
         "エラー (#{e.class})"
       end
 
+      Admin::BulkRetrievalTracker.current&.youtube_results(stats)
       progress_callback&.call(
         current: index,
         total: total_count,

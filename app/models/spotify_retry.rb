@@ -63,13 +63,17 @@ class SpotifyRetry
       rescue *RATE_LIMIT_ERRORS => e
         attempt += 1
         exception = e
-        sleeper.call(rate_limit_delay(e, source:, tries:, attempt:, max_retry_after:))
+        delay = rate_limit_delay(e, source:, tries:, attempt:, max_retry_after:)
+        Admin::BulkRetrievalTracker.current&.retry_in(delay, 'Spotify のリクエスト制限')
+        sleeper.call(delay)
       rescue *TRANSIENT_ERRORS => e
         attempt += 1
         exception = e
         raise if attempt >= tries
 
-        sleeper.call(transient_delay(attempt))
+        delay = transient_delay(attempt)
+        Admin::BulkRetrievalTracker.current&.retry_in(delay, 'Spotify の一時エラー')
+        sleeper.call(delay)
       end
     end
 

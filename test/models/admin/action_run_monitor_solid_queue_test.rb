@@ -42,6 +42,8 @@ module Admin
 
       worker.update!(last_heartbeat_at: 6.minutes.ago)
 
+      assert_equal worker.reload.last_heartbeat_at, monitor.heartbeat_for(interrupted.job_id)
+      assert_nil monitor.heartbeat_for(blocked.job_id)
       assert_not_predicate monitor, :worker_alive?
       assert_equal 'processing', monitor.refresh(interrupted_run).fetch('status')
 

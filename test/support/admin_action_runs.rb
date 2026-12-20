@@ -17,6 +17,10 @@ class FakeActionJobSource
   def states(job_ids)
     @states.slice(*job_ids)
   end
+
+  def heartbeat_for(job_id)
+    last_worker_heartbeat_at if @states[job_id] == :claimed
+  end
 end
 
 # 実行の一覧や監視を使うテストで include する。

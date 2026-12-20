@@ -1,0 +1,26 @@
+<% counts = report.additions %>
+<section class="adm-bulk-additions">
+  <h3><%= report.legacy? ? '実行期間中の追加（参考）' : '今回の追加' %>
+    <% if report.added_at %>
+      <span>最終追加 <%= report.added_at.strftime('%H:%M:%S') %></span>
+    <% end %>
+  </h3>
+  <dl class="adm-bulk-metrics">
+    <% { 'albums' => 'アルバム', 'tracks' => '楽曲', 'circles_albums' => 'サークル紐付け' }.each do |key, label| %>
+      <div><dt><%= label %></dt><dd>+<%= number_with_delimiter(counts.fetch(key, 0)) %></dd></div>
+    <% end %>
+  </dl>
+  <table>
+    <thead><tr><th scope="col">配信データ</th><th scope="col">アルバム</th><th scope="col">トラック</th></tr></thead>
+    <tbody>
+      <% Admin::StreamingService.all.each do |service| %>
+        <tr>
+          <th scope="row"><span class="adm-svc" data-svc="<%= service.initial.downcase %>" aria-hidden="true"><%= service.initial %></span> <%= service.label %></th>
+          <td>+<%= number_with_delimiter(counts.fetch(service.albums_resource, 0)) %></td>
+          <td>+<%= number_with_delimiter(counts.fetch(service.tracks_resource, 0)) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p class="adm-hint">配信データには、登録済みの作品に新しく付いた配信も含みます。<% if report.legacy? %>実行期間中の他の処理による追加も含みます。<% end %></p>
+</section>

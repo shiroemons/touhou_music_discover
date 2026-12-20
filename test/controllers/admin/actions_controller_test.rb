@@ -326,6 +326,124 @@ module Admin
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
 
+    test '一括取得の工程と工程内の進捗を表示し、次の工程に前の件数を残さない' do
+      run_id = create_action_run(action_key: 'bulk_retrieval', action_label: '一括取得')
+      Admin::ActionRun.start!(run_id)
+      progress = Admin::ActionProgress.new(run_id)
+      progress.start_bulk
+      progress.update_step(current: 17, total: 27, message: 'Spotify アルバムを確認中（2017年の検索結果を190件処理済み）')
+      url = admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+
+      get url
+
+      assert_response :success
+      assert_select '#admin-action-progress h2', '実行中 · 工程 1 / 8'
+      assert_select '.admin-action-progress-percent', '63%'
+      assert_select '.admin-action-progress-meter[aria-valuenow="63"][aria-label="工程 1 / 8"]'
+      assert_select '.admin-action-progress-meta', %r{17 / 27 年分を処理済み}
+      assert_select '.admin-action-progress-meta', /2017年の検索結果を190件処理済み/
+      assert_select '.adm-bulk-steps li', count: 8
+      assert_select '.adm-bulk-steps li:last-child', /YouTube Music 配信日/
+      assert_select '.adm-bulk-steps [aria-current=step]', /Spotify/
+      assert_select '.adm-bulk-steps [data-state=pending]', count: 7
+      assert_select '.adm-bulk-activity', /Apple Music/
+
+      progress.advance(message: 'Apple Music アルバムとトラックを取得しています')
+      get url
+
+      assert_select '#admin-action-progress h2', '実行中 · 工程 2 / 8'
+      assert_select '.admin-action-progress-meter.is-indeterminate'
+      assert_select '.admin-action-progress-percent', '—'
+      assert_select '.adm-bulk-steps [data-state=done]', count: 1
+      assert_select '.admin-action-progress-meta', text: /年分/, count: 0
+
+      progress.update_step(current: 2, total: 5, message: 'Apple Music')
+      get admin_resource_action_run_progress_url('albums', 'bulk_retrieval', run_id),
+          headers: { 'Accept' => Mime[:turbo_stream].to_s }
+
+      assert_includes response.body, '40%'
+      assert_includes response.body, '2 / 5'
+
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :success, message: '完了'))
+      get url
+
+      assert_select '#admin-action-progress h2', '完了'
+      assert_select '.admin-action-progress-percent', '100%'
+      assert_select '.admin-action-progress-meta .adm-num', '8 / 8'
+      assert_select '.adm-bulk-steps [data-state=done]', count: 8
+      assert_select '.adm-bulk-activity', count: 0
+
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :warning, message: '配信日算出失敗 1件'))
+      get url
+
+      assert_select '.admin-action-progress-result.adm-alert--warn', /配信日算出失敗 1件/
+    end
+
+    test '配信日取得の追加前に完了した一括取得は7工程で表示する' do
+      run_id = create_action_run(action_key: 'bulk_retrieval')
+      Admin::ActionRun.update!(run_id, status: 'completed', current: 7, total: 7)
+      get admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+
+      assert_select '.adm-bulk-steps li', count: 7
+      assert_select '.adm-bulk-steps [data-state=done]', count: 7
+      assert_select '.adm-bulk-activity', count: 0
+    end
+
+    test '進捗が止まっている時間と担当ワーカーの応答、再試行までの時間を区別する' do
+      run_id = create_action_run(action_key: 'bulk_retrieval', job_id: 'import')
+      url = admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+      progress = Admin::ActionProgress.new(run_id)
+      travel_to(Time.current.change(usec: 0)) do
+        Admin::ActionRun.start!(run_id)
+        progress.start_bulk
+        travel 20.seconds
+        progress.update_step(current: 4, total: 10, message: 'Spotify')
+        with_action_job_source(FakeActionJobSource.new({ 'import' => :claimed })) { get url }
+
+        assert_select '.adm-bulk-activity', /あと約30秒/
+        assert_select '.adm-bulk-activity', /進捗あり/
+
+        travel 70.seconds
+        source = FakeActionJobSource.new({ 'import' => :claimed }, last_worker_heartbeat_at: 3.seconds.ago)
+        with_action_job_source(source) { get url }
+
+        assert_select '.adm-bulk-activity', /進捗の更新待ち/
+        assert_select '.adm-bulk-activity', /担当ワーカーの応答 3秒前/
+        assert_select '.adm-bulk-activity', text: /あと約/, count: 0
+
+        progress.bulk.retry_in(35, 'Spotify のリクエスト制限')
+        with_action_job_source(source) { get url }
+
+        assert_select '.adm-bulk-activity', /あと35秒で再試行/
+        assert_select '.adm-bulk-activity', text: /更新待ち/, count: 0
+      end
+    end
+
+    test '実行中に追加されたアルバムと配信データを別々に表示し、失敗後にも残す' do
+      run_id = create_action_run(action_key: 'bulk_retrieval')
+      Admin::ActionRun.start!(run_id)
+      progress = Admin::ActionProgress.new(run_id)
+      progress.start_bulk
+      Admin::ActionProgress.with(progress) do
+        album = Album.create!(jan_code: '9876543210099')
+        SpotifyAlbum.create!(album:, spotify_id: 'report', label: Album::TOUHOU_MUSIC_LABEL, name: 'Test', album_type: 'album')
+        progress.update_step(current: 1, total: 27, message: 'Spotify')
+      end
+      get admin_resource_action_run_progress_url('albums', 'bulk_retrieval', run_id),
+          headers: { 'Accept' => Mime[:turbo_stream].to_s }
+
+      assert_includes response.body, '<dt>アルバム</dt><dd>+1</dd>'
+      assert_includes response.body, '<td>+1</td>'
+
+      Admin::ActionRun.fail!(run_id, StandardError.new('接続失敗'))
+      get admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+
+      assert_select '.adm-bulk-steps [data-state=failed]', /Spotify/
+      assert_select '.adm-bulk-steps [data-state=pending]', text: /未実行/, count: 7
+      assert_select '.adm-bulk-additions dd', text: '+1', count: 1
+      assert_select '.adm-bulk-activity', count: 0
+    end
+
     test 'shows a pre-progress failure once without a zero progress count' do
       run_id = create_action_run
       error_message = 'uninitialized constant Admin::Example'

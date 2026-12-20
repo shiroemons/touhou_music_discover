@@ -6,7 +6,7 @@ module Admin
   class ReleaseForecast
     # 同じ日にこれ以上配信されたら、個別の配信ではなく新譜の回とみなす
     MIN_ALBUMS = 20
-    # 分けて出た新譜と、配信日をまだ取っていない取りこぼしの追加は、前の回に含める。新譜の間隔は2か月より短くならない。
+    # 分けて出た新譜で間隔が短くならないよう、近い配信日は同じ回にまとめる。
     SAME_RELEASE_DAYS = 45
     INTERVALS = 8
     # これより少ない実績では、幅が偶然に左右されるので見込みを出さない
@@ -39,20 +39,35 @@ module Admin
       )
     end
 
+    def recent_days(limit: 10)
+      daily_counts.to_a.last(limit)
+    end
+
+    def unconfirmed_count
+      @unconfirmed_count ||= YtmusicAlbum.unscoped.count - confirmed_counts.values.sum
+    end
+
+    def release_dates
+      @release_dates ||= daily_counts.filter_map { |date, count| date if count >= MIN_ALBUMS }
+                                     .slice_when { |previous, following| following - previous > SAME_RELEASE_DAYS }.map(&:first)
+    end
+
+    def dates_needed = [MIN_INTERVALS + 1 - release_dates.size, 0].max
+
     private
 
     def intervals
       @intervals ||= release_dates.each_cons(2).map { |previous, following| (following - previous).to_i }.last(INTERVALS)
     end
 
-    def release_dates
-      @release_dates ||= crowded_dates.slice_when { |previous, following| following - previous > SAME_RELEASE_DAYS }.map(&:first)
+    def daily_counts
+      @daily_counts ||= confirmed_counts.select { |date, _| date <= @today }
     end
 
-    # 取り込んだ直後は配信日がまだない。空のまま除くと、新譜を取り込んでも見込みが前の回のまま残るため、登録日で代える。
-    def crowded_dates
-      date = Arel.sql("COALESCE(distributed_on, (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Tokyo')::date)")
-      YtmusicAlbum.unscoped.group(date).having(Arel.star.count.gteq(MIN_ALBUMS)).pluck(date).select { it <= @today }.sort
+    # 取得途中の暫定日も除き、グラフと予測で同じ配信日を使う。
+    def confirmed_counts
+      @confirmed_counts ||= YtmusicAlbum.unscoped.where.not(id: YtmusicAlbum.unscoped.distribution_missing.select(:id))
+                                        .group(:distributed_on).order(:distributed_on).count
     end
 
     def median(values)

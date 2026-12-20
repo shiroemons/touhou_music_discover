@@ -8,8 +8,10 @@
 <div class="adm-home">
   <%= render 'steps', workflow: @workflow, overview: @overview, export: @export %>
 
+  <%= render 'releases', releases: @overview.releases, forecast: @overview.release_forecast %>
+
   <div class="adm-home-pair">
-    <%= render 'waves', chart: Admin::WaveChart.new(@overview.waves), forecast: @overview.release_forecast %>
+    <%= render 'waves', chart: Admin::WaveChart.new(@overview.waves) %>
     <%= render 'delivery', overview: @overview %>
   </div>
 

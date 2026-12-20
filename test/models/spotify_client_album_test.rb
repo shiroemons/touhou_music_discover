@@ -7,6 +7,7 @@ module SpotifyClient
     test 'searches albums with Spotify search limit and paginates by returned size' do
       calls = []
       processed_ids = []
+      page_offsets = []
       first_page = page_body(
         Array.new(SpotifyClient::Album::SEARCH_LIMIT) { |index| simplified_album_body("search-page-1-#{index}") },
         next_url: 'https://api.spotify.com/v1/search/next'
@@ -22,10 +23,11 @@ module SpotifyClient
 
       with_spotify_album_processor(->(album) { processed_ids << album.id }) do
         stub_const(SpotifyApi, :Album, album_api) do
-          SpotifyClient::Album.search_and_save_albums('label:test year:2026', 2026)
+          SpotifyClient::Album.search_and_save_albums('label:test year:2026', 2026) { |offset| page_offsets << offset }
         end
       end
 
+      assert_equal [SpotifyClient::Album::SEARCH_LIMIT], page_offsets
       assert_equal(
         [SpotifyClient::Album::SEARCH_LIMIT, SpotifyClient::Album::SEARCH_LIMIT],
         calls.map { |call| call.fetch(:limit) }
@@ -44,7 +46,11 @@ module SpotifyClient
       updates = []
       searched_years = []
 
-      with_spotify_album_searcher(->(_keyword, year) { searched_years << year }) do
+      searcher = lambda do |_keyword, year, &page_processed|
+        searched_years << year
+        page_processed.call(10)
+      end
+      with_spotify_album_searcher(searcher) do
         SpotifyClient::Album.fetch_touhou_albums(
           progress_callback: ->(**attrs) { updates << attrs }
         )
@@ -60,6 +66,21 @@ module SpotifyClient
       assert_equal years.size, updates.last.fetch(:current)
       assert_equal years.size, updates.last.fetch(:total)
       assert_includes updates.last.fetch(:message), "#{Time.zone.today.year}年"
+      page = updates.find { it[:message].include?('2001年の検索結果を10件処理済み') }
+
+      assert_equal 1, page.fetch(:current)
+      assert_equal years.size, page.fetch(:total)
+    end
+
+    test 'ページの進捗通知が失敗した年を処理済みにしない' do
+      callback = lambda do |message:, **|
+        raise '進捗の保存に失敗' if message.include?('10件処理済み')
+      end
+      with_spotify_album_searcher(->(_keyword, _year, &page_processed) { page_processed.call(10) }) do
+        error = assert_raises(RuntimeError) { SpotifyClient::Album.fetch_touhou_albums(progress_callback: callback) }
+
+        assert_equal '進捗の保存に失敗', error.message
+      end
     end
 
     test 'continues searching after a full page with no next URL at the 100 result boundary' do
@@ -593,7 +614,7 @@ module SpotifyClient
       singleton_class = SpotifyClient::Album.singleton_class
       original_method = SpotifyClient::Album.method(:search_and_save_albums)
 
-      singleton_class.define_method(:search_and_save_albums) { |keyword, year| searcher.call(keyword, year) }
+      singleton_class.define_method(:search_and_save_albums, searcher)
       yield
     ensure
       singleton_class.define_method(:search_and_save_albums, original_method)

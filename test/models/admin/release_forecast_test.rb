@@ -35,12 +35,22 @@ module Admin
       assert_equal forecast.earliest_on, forecast.latest_on
     end
 
-    test 'counts albums just taken in by their registration date until the release date is known' do
+    test '配信日が未取得の新譜をまとめて登録しても予測の基準日は動かない' do
       release_on('2025-09-30', '2025-12-30', '2026-03-31', '2026-06-29', '2026-09-30')
       # 日本時間では 12月30日
       travel_to(Time.utc(2026, 12, 29, 16)) { release_on(nil) }
 
-      assert_equal Date.new(2027, 3, 31), forecast_on(Date.new(2026, 12, 31)).expected_on
+      assert_equal Date.new(2026, 12, 30), forecast_on(Date.new(2026, 12, 31)).expected_on
+    end
+
+    test 'グラフは取得済みの配信日ごとに集計し、未確定分と未来日は予測にも含めない' do
+      release_on(TODAY - 2, TODAY - 1, TODAY, TODAY + 1, nil, albums: 2)
+      YtmusicAlbum.unscoped.find_by!(distributed_on: TODAY).update!(distribution_source: 'degraded')
+      releases = ReleaseForecast.new(today: TODAY)
+
+      assert_equal [[TODAY - 1, 2], [TODAY, 1]], releases.recent_days(limit: 2)
+      assert_equal 3, releases.unconfirmed_count
+      assert_equal 5, releases.dates_needed
     end
 
     test 'does not count albums added later as a new release while their release date is unknown' do
