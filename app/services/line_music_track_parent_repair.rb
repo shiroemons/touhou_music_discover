@@ -92,42 +92,10 @@ class LineMusicTrackParentRepair
   end
 
   def build_mappings(album, line_tracks)
-    source_track_sets(album).then do |source_sets|
+    LineMusicTrack.source_track_sets_for(album).then do |source_sets|
       return [] if source_sets.empty?
 
       LineMusicTrack.build_track_mappings(source_sets, line_tracks)
-    end
-  end
-
-  def source_track_sets(album)
-    [
-      source_track_set(
-        album,
-        SpotifyAlbum.unscoped.find_by(album_id: album.id, active: true),
-        SpotifyTrack,
-        :spotify_album_id,
-        fallback_priority: 1
-      ),
-      source_track_set(
-        album,
-        AppleMusicAlbum.unscoped.find_by(album_id: album.id),
-        AppleMusicTrack,
-        :apple_music_album_id,
-        fallback_priority: 0
-      )
-    ].compact
-  end
-
-  def source_track_set(album, service_album, track_model, foreign_key, fallback_priority:)
-    return if service_album.blank?
-
-    {
-      service: track_model.name,
-      tracks: track_model.unscoped.where(foreign_key => service_album.id).order(:disc_number, :track_number, :id).to_a,
-      declared_total: service_album.total_tracks.to_i,
-      fallback_priority:
-    }.tap do |source_set|
-      source_set[:tracks] = source_set.fetch(:tracks).select { |track| track.album_id == album.id }
     end
   end
 

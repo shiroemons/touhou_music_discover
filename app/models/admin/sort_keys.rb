@@ -19,7 +19,7 @@ module Admin
 
       def album_distributed_on
         ytmusic_albums = YtmusicAlbum.arel_table
-        subquery(YtmusicAlbum.unscoped.where(ytmusic_albums[:album_id].eq(Album.arel_table[:id])), ytmusic_albums[:distributed_on].minimum)
+        subquery(YtmusicAlbum.unscoped.selected.where(ytmusic_albums[:album_id].eq(Album.arel_table[:id])), ytmusic_albums[:distributed_on].minimum)
       end
 
       def track_distributed_on
@@ -27,7 +27,7 @@ module Admin
         ytmusic_albums = YtmusicAlbum.arel_table
         album_ids = Album.unscoped.where(albums[:jan_code].eq(Track.arel_table[:jan_code])).select(:id)
 
-        subquery(YtmusicAlbum.unscoped.where(album_id: album_ids), ytmusic_albums[:distributed_on].minimum)
+        subquery(YtmusicAlbum.unscoped.selected.where(album_id: album_ids), ytmusic_albums[:distributed_on].minimum)
       end
 
       def circle_albums_count
@@ -39,7 +39,7 @@ module Admin
         links = CirclesAlbum.arel_table
         album_ids = CirclesAlbum.where(links[:circle_id].eq(Circle.arel_table[:id])).select(:album_id)
 
-        subquery(YtmusicAlbum.unscoped.where(album_id: album_ids), ytmusic_albums[:distributed_on].maximum)
+        subquery(YtmusicAlbum.unscoped.selected.where(album_id: album_ids), ytmusic_albums[:distributed_on].maximum)
       end
 
       def original_songs_count

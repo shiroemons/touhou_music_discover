@@ -20,6 +20,7 @@ module Admin
       def latest_dates
         @latest_dates ||= page_links
                           .joins('INNER JOIN ytmusic_albums ON ytmusic_albums.album_id = circles_albums.album_id')
+                          .merge(YtmusicAlbum.unscoped.selected)
                           .group(:circle_id).maximum('ytmusic_albums.distributed_on')
       end
     end

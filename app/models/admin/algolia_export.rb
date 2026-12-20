@@ -73,7 +73,8 @@ module Admin
         { jan_code: Track.where(updated_at: time..).select(:jan_code) },
         { jan_code: Track.where(id: assigned_tracks).select(:jan_code) },
         { id: LineMusicAlbum.unscoped.where(id: replaced_albums).select(:album_id) },
-        *StreamingService.all.map { |service| { id: service.track_class.unscoped.where(recent).select(:album_id) } }
+        { id: StreamingAlbumChange.where(recent).select(:album_id) },
+        *StreamingService.all.map { |service| { id: service.current_tracks.where(recent).select(:album_id) } }
       ].map { |condition| albums.where(condition) }.reduce(:or)
     end
 

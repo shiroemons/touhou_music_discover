@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
 module Admin
-  # 同じアルバムに複数の配信データがある場合は、最初の確定日で一度だけ数える。
+  # 候補や却下済みの版の配信日は使わず、採用版の確定日で数える。
   # 表示を切り替えてもアルバムが消えないよう、日付のないものも末尾に残す。
   class AlbumReleases
     attr_reader :selected
 
     def initialize(albums, selected:)
-      dates = YtmusicAlbum.unscoped.distribution_confirmed.group(:album_id)
-                          .select('album_id, MIN(distributed_on) AS distributed_on')
+      dates = YtmusicAlbum.unscoped.selected.distribution_confirmed.select(:album_id, :distributed_on)
       @albums = albums.joins("LEFT JOIN (#{dates.to_sql}) releases ON releases.album_id = albums.id")
       @selected = selected.to_s.strip.presence
     end

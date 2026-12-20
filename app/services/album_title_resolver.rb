@@ -1,13 +1,7 @@
 # frozen_string_literal: true
 
 class AlbumTitleResolver
-  SERVICE_DEFINITIONS = {
-    spotify: { album_class_name: 'SpotifyAlbum', track_association: :spotify_tracks, active: true },
-    apple_music: { album_class_name: 'AppleMusicAlbum', track_association: :apple_music_tracks },
-    ytmusic: { album_class_name: 'YtmusicAlbum', track_association: :ytmusic_tracks },
-    line_music: { album_class_name: 'LineMusicAlbum', track_association: :line_music_tracks }
-  }.freeze
-  SERVICE_PRIORITY = SERVICE_DEFINITIONS.keys.each_with_index.to_h.freeze
+  SERVICE_PRIORITY = %i[spotify apple_music ytmusic line_music].each_with_index.to_h.freeze
 
   Candidate = Struct.new(
     :service,
@@ -104,7 +98,7 @@ class AlbumTitleResolver
     def for(album)
       return unless album
 
-      new(album).resolve
+      for_many([album]).fetch(album.id)
     end
 
     def for_many(albums)
@@ -117,15 +111,12 @@ class AlbumTitleResolver
                                        .pluck(:jan_code, :id)
                                        .group_by(&:first)
                                        .transform_values { |rows| rows.to_set(&:last) }
-      records_by_service = SERVICE_DEFINITIONS.to_h do |service, definition|
-        model = definition.fetch(:album_class_name).constantize
-        relation = model.unscoped.where(album_id: album_ids)
-        relation = relation.where(active: true) if definition[:active]
-        [service, load_with_tracks(relation, definition.fetch(:track_association)).group_by(&:album_id)]
+      records_by_service = SERVICE_PRIORITY.keys.index_with do |service|
+        load_with_tracks(service, album_ids).group_by(&:album_id)
       end
 
       albums.to_h do |album|
-        platform_albums = SERVICE_DEFINITIONS.keys.index_with do |service|
+        platform_albums = SERVICE_PRIORITY.keys.index_with do |service|
           records_by_service.fetch(service).fetch(album.id, [])
         end
         [album.id, new(album, platform_albums:, expected_track_ids: expected_track_ids_by_jan.fetch(album.jan_code, Set.new)).resolve]
@@ -135,10 +126,12 @@ class AlbumTitleResolver
     private
 
     # 名前と曲順しか使わないため、1件で数百 KB になる JSON の列は読み込まない。
-    def load_with_tracks(relation, association_name)
+    def load_with_tracks(service, album_ids)
+      relation = StreamingCatalog.albums(service).where(album_id: album_ids)
+      association_name = :"#{service}_tracks"
       reflection = relation.klass.reflect_on_association(association_name)
       platform_albums = relation.select(*lightweight_columns(relation.klass)).to_a
-      tracks = reflection.klass.unscoped.where(reflection.foreign_key => platform_albums.map(&:id))
+      tracks = StreamingCatalog.tracks(service, album_ids:).where(reflection.foreign_key => platform_albums.map(&:id))
       tracks = tracks.merge(reflection.klass.unscoped.instance_exec(&reflection.scope)) if reflection.scope
       tracks_by_album_id = tracks.select(*lightweight_columns(reflection.klass)).group_by { |track| track[reflection.foreign_key] }
 
@@ -150,14 +143,14 @@ class AlbumTitleResolver
     end
   end
 
-  def initialize(album, platform_albums: nil, expected_track_ids: nil)
+  def initialize(album, platform_albums:, expected_track_ids:)
     @album = album
-    @platform_albums = platform_albums || load_platform_albums
-    @expected_track_ids = expected_track_ids || Track.unscoped.where(jan_code: album.jan_code).pluck(:id).to_set
+    @platform_albums = platform_albums
+    @expected_track_ids = expected_track_ids
   end
 
   def resolve
-    candidates = SERVICE_DEFINITIONS.keys.flat_map do |service|
+    candidates = SERVICE_PRIORITY.keys.flat_map do |service|
       @platform_albums.fetch(service, []).map { |platform_album| assess(service, platform_album) }
     end
 
@@ -200,20 +193,11 @@ class AlbumTitleResolver
 
   private
 
-  def load_platform_albums
-    SERVICE_DEFINITIONS.to_h do |service, definition|
-      model = definition.fetch(:album_class_name).constantize
-      relation = model.unscoped.where(album_id: @album.id)
-      relation = relation.where(active: true) if definition[:active]
-      [service, relation.includes(definition.fetch(:track_association) => :track).to_a]
-    end
-  end
-
   def candidate_for_override(candidates, override)
     return if override.blank?
 
     service = override.to_sym
-    return unless SERVICE_DEFINITIONS.key?(service)
+    return unless SERVICE_PRIORITY.key?(service)
 
     candidates
       .select { |candidate| candidate.service == service }
@@ -253,8 +237,7 @@ class AlbumTitleResolver
   end
 
   def assess(service, platform_album)
-    definition = SERVICE_DEFINITIONS.fetch(service)
-    tracks = platform_album.public_send(definition.fetch(:track_association)).to_a
+    tracks = platform_album.public_send("#{service}_tracks").to_a
     track_ids = tracks.map(&:track_id)
     reasons = []
 
@@ -281,7 +264,7 @@ class AlbumTitleResolver
       service:,
       album_record: platform_album,
       tracks:,
-      tracks_by_track_id: tracks.index_by(&:track_id),
+      tracks_by_track_id: tracks.group_by(&:track_id).select { |_, rows| rows.one? }.transform_values(&:first),
       usable: reasons.empty?,
       reasons: reasons.freeze,
       japanese_count:,

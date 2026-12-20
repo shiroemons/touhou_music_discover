@@ -39,14 +39,8 @@ class SpotifyAlbumsToAlgoliaPresenter < Presenter
       end || [],
       image_url: extract_image_url(album.spotify_album_payload),
       release_date: album.spotify_album_release_date,
-      tracks: track_objects(active_spotify_tracks(album))
+      tracks: track_objects(StreamingCatalog.for_album(album, :spotify).sort_by { [it.disc_number, it.track_number] })
     }
-  end
-
-  def active_spotify_tracks(album)
-    album.spotify_tracks
-         .select { it.spotify_album_id == album.spotify_album.id }
-         .sort_by { [it.disc_number, it.track_number] }
   end
 
   def track_objects(spotify_tracks)

@@ -31,9 +31,7 @@ module Admin
     def albums_resource = "#{key}_albums"
     def tracks_resource = "#{key}_tracks"
 
-    # Spotify だけは差し替え前のアルバムを履歴として残しており、配信中とみなすのは有効なものだけ。
-    def current_albums
-      key == :spotify ? album_class.unscoped.active : album_class.unscoped
-    end
+    def current_albums = StreamingCatalog.albums(key)
+    def current_tracks = StreamingCatalog.tracks(key)
   end
 end

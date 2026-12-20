@@ -17,39 +17,31 @@ module CatalogSnapshot
   SERVICE_DEFINITIONS = {
     spotify: {
       service: 'spotify',
-      album_class_name: 'SpotifyAlbum',
       track_class_name: 'SpotifyTrack',
       album_external_id: :spotify_id,
       track_external_id: :spotify_id,
-      provider_album_fk: :spotify_album_id,
-      active: true
+      provider_album_fk: :spotify_album_id
     },
     apple_music: {
       service: 'apple_music',
-      album_class_name: 'AppleMusicAlbum',
       track_class_name: 'AppleMusicTrack',
       album_external_id: :apple_music_id,
       track_external_id: :apple_music_id,
-      provider_album_fk: :apple_music_album_id,
-      active: false
+      provider_album_fk: :apple_music_album_id
     },
     ytmusic: {
       service: 'ytmusic',
-      album_class_name: 'YtmusicAlbum',
       track_class_name: 'YtmusicTrack',
       album_external_id: :browse_id,
       track_external_id: :video_id,
-      provider_album_fk: :ytmusic_album_id,
-      active: false
+      provider_album_fk: :ytmusic_album_id
     },
     line_music: {
       service: 'line_music',
-      album_class_name: 'LineMusicAlbum',
       track_class_name: 'LineMusicTrack',
       album_external_id: :line_music_id,
       track_external_id: :line_music_id,
-      provider_album_fk: :line_music_album_id,
-      active: false
+      provider_album_fk: :line_music_album_id
     }
   }.freeze
 

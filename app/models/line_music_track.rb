@@ -46,8 +46,8 @@ class LineMusicTrack < ApplicationRecord
       end
 
       Album.includes(
-        { spotify_album: :spotify_tracks },
-        { apple_music_album: :apple_music_tracks },
+        { spotify_album: { spotify_tracks: :track } },
+        { apple_music_album: { apple_music_tracks: :track } },
         { line_music_album: :line_music_tracks }
       ).where(id: ids).then do |records|
         ParallelRunner.each(records, workers: :line_music, finish: finish_callback) do |r|
@@ -89,12 +89,12 @@ class LineMusicTrack < ApplicationRecord
 
   def self.match_and_save_tracks_for_spotify(spotify_album, line_music_album)
     source_track_set = build_source_track_set(:spotify, spotify_album, spotify_album.spotify_tracks)
-    fetch_match_and_save_tracks([source_track_set], line_music_album)
+    fetch_match_and_save_tracks([source_track_set], line_music_album) if source_track_set
   end
 
   def self.match_and_save_tracks_for_apple_music(apple_music_album, line_music_album)
     source_track_set = build_source_track_set(:apple_music, apple_music_album, apple_music_album.apple_music_tracks)
-    fetch_match_and_save_tracks([source_track_set], line_music_album)
+    fetch_match_and_save_tracks([source_track_set], line_music_album) if source_track_set
   end
 
   def self.source_track_sets_for(album)
@@ -106,10 +106,14 @@ class LineMusicTrack < ApplicationRecord
 
   def self.build_source_track_set(service, streaming_album, tracks)
     return if streaming_album.blank?
+    return unless service == :spotify ? streaming_album.active? : streaming_album.selected?
+
+    matching = StreamingCatalog.for_edition(streaming_album, service, tracks, streaming_album.jan_code)
+    return if matching.empty?
 
     {
       service:,
-      tracks: tracks.to_a,
+      tracks: matching,
       declared_total: streaming_album.total_tracks.to_i,
       fallback_priority: service == :spotify ? 1 : 0
     }

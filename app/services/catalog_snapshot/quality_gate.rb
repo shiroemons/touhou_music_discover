@@ -90,6 +90,12 @@ module CatalogSnapshot
         albums = @catalog.service_albums.fetch(service)
         tracks = @catalog.service_tracks.fetch(service)
         @service_album_by_id[service] = albums.index_by(&:id)
+        tracks.group_by(&:track_id).each do |track_id, rows|
+          next if rows.one?
+
+          @report.add_error(:ambiguous_service_track, 'Multiple service tracks match one canonical track',
+                            service: service_name, track_id:, record_ids: rows.map(&:id))
+        end
 
         validate_unique_service_values(
           albums,

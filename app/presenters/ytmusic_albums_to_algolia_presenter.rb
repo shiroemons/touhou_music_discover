@@ -32,7 +32,7 @@ class YtmusicAlbumsToAlgoliaPresenter < Presenter
       end || [],
       image_url: album.ytmusic_album&.image_url || '',
       release_date: album.ytmusic_album&.release_year,
-      tracks: track_objects(album.ytmusic_tracks.sort_by(&:track_number))
+      tracks: track_objects(StreamingCatalog.for_album(album, :ytmusic).sort_by(&:track_number))
     }
   end
 

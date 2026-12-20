@@ -32,7 +32,7 @@ class LineMusicAlbumsToAlgoliaPresenter < Presenter
       end,
       image_url: album.line_music_album_payload&.dig('image_url').presence || '',
       release_date: album.line_music_album_release_date,
-      tracks: track_objects(album.line_music_tracks.sort_by { [it.disc_number, it.track_number] })
+      tracks: track_objects(StreamingCatalog.for_album(album, :line_music).sort_by { [it.disc_number, it.track_number] })
     }
   end
 
