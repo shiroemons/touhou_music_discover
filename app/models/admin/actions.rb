@@ -1125,6 +1125,18 @@ module Admin
       end
     end
 
+    class RepairYtmusicMultidisc < BaseAction
+      self.action_name = 'YouTube Music 複数枚組の曲順を修復'
+
+      def handle(fields:, **)
+        repair = YtmusicMultidiscRepair.new(fields.fetch(:jans))
+        return repair.preview unless fields[:apply]
+
+        count = repair.apply!(fields.fetch(:confirm))
+        succeed "#{count}曲の動画と配信日情報を更新しました"
+      end
+    end
+
     class FetchMissingYtmusicTracks < BaseAction
       extend TargetCountPreview
 
