@@ -296,6 +296,13 @@
     "@parcel/watcher-win32-arm64" "2.6.0"
     "@parcel/watcher-win32-x64" "2.6.0"
 
+"@playwright/test@npm:flashwright-test@1.64.1-flashwright.16":
+  version "1.64.1-flashwright.16"
+  resolved "https://registry.yarnpkg.com/flashwright-test/-/flashwright-test-1.64.1-flashwright.16.tgz#35c4d13ac361bd5736ca8e83622e82d1f6c3bc78"
+  integrity sha512-ik3b6WmJe5knpMq7j756lpiLxKloRA/3EgscOFWRJi3oThMsc1K8oAdfBo4QoxmeD+m2VzkNYNgXaAjIgrmixQ==
+  dependencies:
+    playwright "npm:flashwright@1.64.1-flashwright.16"
+
 "@rails/actioncable@>=7.0":
   version "8.1.401"
   resolved "https://registry.yarnpkg.com/@rails/actioncable/-/actioncable-8.1.401.tgz#59b5e7c6c3f39a97bd78f7e5ffc132057231af28"
@@ -591,6 +598,18 @@ picomatch@^4.0.4:
   version "4.0.7"
   resolved "https://registry.yarnpkg.com/picomatch/-/picomatch-4.0.7.tgz#6313360034ccb36b3dc61ecbdff78121f90fe21f"
   integrity sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==
+
+"playwright-core@npm:flashwright-core@1.64.1-flashwright.16":
+  version "1.64.1-flashwright.16"
+  resolved "https://registry.yarnpkg.com/flashwright-core/-/flashwright-core-1.64.1-flashwright.16.tgz#4b6ac8205d34cec65f48f4e0cd2b94cf39d89ed7"
+  integrity sha512-SPvcsDNaB20Vyxmw3oepbFKyM10CBQCd79SF5QV4Hudh++fGIWbqe0HbcPdPk3oUPNJxAL38ftKGGJQU8e8SNQ==
+
+"playwright@npm:flashwright@1.64.1-flashwright.16":
+  version "1.64.1-flashwright.16"
+  resolved "https://registry.yarnpkg.com/flashwright/-/flashwright-1.64.1-flashwright.16.tgz#6db6b80659396f89ed6ec0414772dd8272089eeb"
+  integrity sha512-kdN0iAt4djR9mUlqTIiH1raMWe2lZt2eZOQcRvulkEmcQnIM0hn9liHBXBnQjwx3Yg6zgsjqyVAsuGyxFWlXAw==
+  dependencies:
+    playwright-core "npm:flashwright-core@1.64.1-flashwright.16"
 
 source-map-js@^1.2.1:
   version "1.2.2"
