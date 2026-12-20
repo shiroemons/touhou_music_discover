@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'active_support/core_ext/file/atomic'
+require 'csv'
 require 'tmpdir'
 
 class MusicExport
@@ -13,7 +13,7 @@ class MusicExport
     directory = staging || DIRECTORY
     directory.mkpath
     check_audit!(directory) unless staging
-    File.atomic_write(directory.join("#{name}.tsv").to_s, &)
+    ExportFile.tsv(directory.join("#{name}.tsv"), &)
   end
 
   def self.bundle
@@ -36,12 +36,12 @@ class MusicExport
     blocked = audit.values_at(:holds, :ambiguous_tracks, :spotify_parent_conflicts, :parent_conflicts).any?(&:any?)
     raise Conflict, '採用保留または親子の矛盾があります。streaming:audit で確認してください。確認用は REVIEW=1 を指定します' if blocked && ENV['REVIEW'] != '1'
 
-    File.atomic_write(directory.join('streaming_audit.json').to_s) { it.write(JSON.pretty_generate(audit)) }
+    ExportFile.write(directory.join('streaming_audit.json')) { it.write(JSON.pretty_generate(audit)) }
   end
 
   def self.verify!(directory)
     albums, full, slim = FILES.zip([10, 24, 8]).map do |name, columns|
-      rows = directory.join("#{name}.tsv").readlines(chomp: true).map { it.split("\t", -1) }
+      rows = CSV.read(directory.join("#{name}.tsv"), col_sep: "\t")
       raise Conflict, "#{name} の列数が不正です" unless rows.any? && rows.all? { it.size == columns }
 
       rows.drop(1)

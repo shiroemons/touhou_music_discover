@@ -64,6 +64,31 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
     assert_operator original_song_queries, :<=, 1
   end
 
+  test '原曲TSVの入出力で先頭ゼロのJANと同名原曲のコードと引用を保持する' do
+    original = Original.create!(code: 'roundtrip-source', title: '作品', short_title: '作品', original_type: 'windows', series_order: 1)
+    title = "曲名/別名\t\"引用\"\n続き"
+    song = OriginalSong.create!(code: '001001', original:, title:, track_number: 1)
+    OriginalSong.create!(code: '001002', original:, title:, track_number: 2)
+    album = Album.create!(jan_code: '0123456789012')
+    track = Track.create!(album:, isrc: 'JPABC1234567')
+    track.original_songs << song
+
+    Dir.mktmpdir do |directory|
+      Dir.chdir(directory) do
+        Rake::Task['touhou_music_discover:export:touhou_music_with_original_songs'].execute
+        row = CSV.read('tmp/export/touhou_music_with_original_songs.tsv', col_sep: "\t", headers: true).first
+
+        assert_equal album.jan_code, row['jan']
+        assert_equal title, row['original_songs']
+        assert_equal [song.code], JSON.parse(row['original_song_codes'])
+        track.original_songs = []
+        Rake::Task['touhou_music_discover:import:touhou_music_with_original_songs'].execute
+
+        assert_equal [song], track.reload.original_songs
+      end
+    end
+  end
+
   test 'slim export uses one normalized title source for the album' do
     album = Album.create!(jan_code: "export-slim-#{SecureRandom.hex(4)}", is_touhou: true)
     track = Track.create!(album:, isrc: "JPGHI#{SecureRandom.alphanumeric(7).upcase}")

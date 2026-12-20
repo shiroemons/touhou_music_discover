@@ -395,23 +395,22 @@ module Admin
       self.action_name = '原曲未設定の楽曲一覧をエクスポート'
 
       def handle(_args)
-        tsv_data = CSV.generate(col_sep: "\t") do |csv|
-          csv << %w[jan_code isrc circle_name album_name track_name original_songs]
-          Track.includes(:spotify_tracks, :apple_music_tracks).missing_original_songs.order(jan_code: :desc).order(isrc: :asc).each do |track|
+        export_path = Rails.root.join('tmp/admin_exports/missing_original_songs_tracks.tsv')
+        ExportFile.tsv(export_path) do |csv|
+          csv << %w[jan_code isrc circle_name album_name track_name original_songs original_song_codes]
+          Track.includes(:spotify_tracks, :apple_music_tracks, :original_songs).missing_original_songs.order(jan_code: :desc).order(isrc: :asc).each do |track|
             csv << [
               track.jan_code,
               track.isrc,
               track.circle_name,
               track.display_album_name,
               track.display_name,
-              track.original_songs.map(&:title).join('/')
+              track.original_songs.map(&:title).join('/'),
+              OriginalSongTsvImport.export_codes(track.original_songs)
             ]
           end
         end
 
-        export_path = Rails.root.join('tmp/admin_exports/missing_original_songs_tracks.tsv')
-        FileUtils.mkdir_p(export_path.dirname)
-        File.write(export_path, tsv_data)
         succeed "TSVを作成しました: #{export_path.relative_path_from(Rails.root)}"
       end
     end
@@ -1169,24 +1168,16 @@ module Admin
       self.action_name = 'TSVファイルから楽曲と原曲の関連付けをインポート'
 
       def handle(**args)
-        field = args.values_at(:fields).first
-        tsv_file = field['tsv_file']
-        return error('Import error.') unless tsv_file&.content_type&.in?(['text/tab-separated-values'])
+        tsv_file = args.fetch(:fields, {})['tsv_file']
+        return error('TSVファイルを指定してください。') unless tsv_file.respond_to?(:path)
 
-        songs = CSV.table(tsv_file.path, col_sep: "\t", converters: nil, liberal_parsing: true)
-        Admin::ActionProgress.start(total: songs.size, message: 'TSVの楽曲紐づけをインポートしています')
-        songs.each do |song|
-          jan_code = song[:jan_code]
-          isrc = song[:isrc]
-          original_songs = song[:original_songs]
-          track = Track.find_by(jan_code:, isrc:)
-          if track.present? && original_songs.present?
-            original_song_list = OriginalSong.where(title: original_songs.split('/'), is_duplicate: false)
-            track.original_songs = original_song_list
-          end
-          Admin::ActionProgress.advance(message: "楽曲を処理しています: #{jan_code} / #{isrc}")
+        Admin::ActionProgress.start(total: 0, message: 'TSVの内容を検証しています')
+        result = OriginalSongTsvImport.from_file(tsv_file.path) do |current, total|
+          Admin::ActionProgress.update(current:, total:, message: '検証済みの原曲紐づけを反映しています')
         end
-        succeed('Completed!')
+        succeed(result.message)
+      rescue OriginalSongTsvImport::InvalidInput, SystemCallError => e
+        error(e.message)
       end
     end
 

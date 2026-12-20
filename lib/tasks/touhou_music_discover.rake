@@ -6,9 +6,8 @@ namespace :touhou_music_discover do
   namespace :export do
     desc 'Touhou music with original songs file export'
     task touhou_music_with_original_songs: :environment do
-      FileUtils.mkdir_p('tmp/export')
-      File.open('tmp/export/touhou_music_with_original_songs.tsv', 'w') do |f|
-        f.puts("jan\tisrc\ttrack_number\tspotify_album_id\tspotify_track_id\tspotify_album_name\tspotify_track_name\tapple_music_album_id\tapple_music_track_id\tapple_music_album_name\tapple_music_track_name\toriginal_songs\tdisplay_album_name\tdisplay_track_name\tdisplay_title_source")
+      ExportFile.tsv('tmp/export/touhou_music_with_original_songs.tsv') do |f|
+        f << %w[jan isrc track_number spotify_album_id spotify_track_id spotify_album_name spotify_track_name apple_music_album_id apple_music_track_id apple_music_album_name apple_music_track_name original_songs display_album_name display_track_name display_title_source original_song_codes]
         albums = Album.unscoped.includes(:spotify_album, :apple_music_album, tracks: %i[spotify_tracks apple_music_tracks original_songs]).order(jan_code: :asc).to_a
         title_resolutions = AlbumTitleResolver.for_many(albums)
         albums.each do |album|
@@ -40,7 +39,9 @@ namespace :touhou_music_discover do
             # 原曲の紐付けがまだの楽曲を出力する場合、コメントをオフにする
             # next if original_songs.present?
 
-            f.puts("#{jan}\t#{isrc}\t#{track_number}\t#{spotify_album_id}\t#{spotify_track_id}\t#{spotify_album_name}\t#{spotify_track_name}\t#{apple_music_album_id}\t#{apple_music_track_id}\t#{apple_music_album_name}\t#{apple_music_track_name}\t#{original_songs}\t#{display_album_name}\t#{display_track_name}\t#{display_title_source}")
+            f << [jan, isrc, track_number, spotify_album_id, spotify_track_id, spotify_album_name, spotify_track_name,
+                  apple_music_album_id, apple_music_track_id, apple_music_album_name, apple_music_track_name, original_songs,
+                  display_album_name, display_track_name, display_title_source, OriginalSongTsvImport.export_codes(track.original_songs)]
           end
         end
       end
@@ -49,7 +50,7 @@ namespace :touhou_music_discover do
     desc 'Touhou music file export'
     task :touhou_music, [:staging] => :environment do |_, args|
       MusicExport.write('touhou_music', args[:staging]) do |f|
-        f.puts("jan\tisrc\tno\tcircle\tspotify_album_artist_name\tspotify_album_name\tspotify_track_name\tspotify_album_url\tspotify_track_url\tapple_music_album_artist_name\tapple_music_album_name\tapple_music_track_name\tapple_music_album_url\tapple_music_track_url\tyoutube_music_album_artist_name\tyoutube_music_album_name\tyoutube_music_track_name\tyoutube_music_album_url\tyoutube_music_track_url\tline_music_album_artist_name\tline_music_album_name\tline_music_track_name\tline_music_album_url\tline_music_track_url")
+        f << %w[jan isrc no circle spotify_album_artist_name spotify_album_name spotify_track_name spotify_album_url spotify_track_url apple_music_album_artist_name apple_music_album_name apple_music_track_name apple_music_album_url apple_music_track_url youtube_music_album_artist_name youtube_music_album_name youtube_music_track_name youtube_music_album_url youtube_music_track_url line_music_album_artist_name line_music_album_name line_music_track_name line_music_album_url line_music_track_url]
         MusicExport.albums.each do |album|
           jan = album.jan_code
           circle = album.circle_name
@@ -87,7 +88,11 @@ namespace :touhou_music_discover do
             # LINE MUSIC
             line_music_track_url = row.line_music&.url
             line_music_track_name = row.line_music&.name
-            f.puts("#{jan}\t#{isrc}\t#{track_number}\t#{circle}\t#{spotify_album_artist_name}\t#{spotify_album_name}\t#{spotify_track_name}\t#{spotify_album_url}\t#{spotify_track_url}\t#{apple_music_album_artist_name}\t#{apple_music_album_name}\t#{apple_music_track_name}\t#{apple_music_album_url}\t#{apple_music_track_url}\t#{youtube_music_album_artist_name}\t#{youtube_music_album_name}\t#{youtube_music_track_name}\t#{youtube_music_album_url}\t#{youtube_music_track_url}\t#{line_music_album_artist_name}\t#{line_music_album_name}\t#{line_music_track_name}\t#{line_music_album_url}\t#{line_music_track_url}")
+            f << [jan, isrc, track_number, circle, spotify_album_artist_name, spotify_album_name, spotify_track_name,
+                  spotify_album_url, spotify_track_url, apple_music_album_artist_name, apple_music_album_name, apple_music_track_name,
+                  apple_music_album_url, apple_music_track_url, youtube_music_album_artist_name, youtube_music_album_name,
+                  youtube_music_track_name, youtube_music_album_url, youtube_music_track_url, line_music_album_artist_name,
+                  line_music_album_name, line_music_track_name, line_music_album_url, line_music_track_url]
           end
         end
       end
@@ -96,7 +101,7 @@ namespace :touhou_music_discover do
     desc 'Touhou music file slim export'
     task :touhou_music_slim, [:staging] => :environment do |_, args|
       MusicExport.write('touhou_music_slim', args[:staging]) do |f|
-        f.puts("circle\talbum_name\tno\ttrack_name\tapple_music_track_url\tyoutube_music_track_url\tspotify_track_url\tline_music_track_url")
+        f << %w[circle album_name no track_name apple_music_track_url youtube_music_track_url spotify_track_url line_music_track_url]
         albums = MusicExport.albums
         title_resolutions = AlbumTitleResolver.for_many(albums.map(&:album))
         albums.each do |entry|
@@ -114,7 +119,7 @@ namespace :touhou_music_discover do
 
             # Track name: アルバム単位で決定した配信元の表記を使用する
             track_name = title_resolution.display_track_name(row.track)
-            f.puts("#{circle}\t#{album_name}\t#{track_number}\t#{track_name}\t#{apple_music_track_url}\t#{youtube_music_track_url}\t#{spotify_track_url}\t#{line_music_track_url}")
+            f << [circle, album_name, track_number, track_name, apple_music_track_url, youtube_music_track_url, spotify_track_url, line_music_track_url]
           end
         end
       end
@@ -123,7 +128,7 @@ namespace :touhou_music_discover do
     desc 'Touhou music album only file export'
     task :touhou_music_album_only, [:staging] => :environment do |_, args|
       MusicExport.write('touhou_music_album_only', args[:staging]) do |f|
-        f.puts("jan\tcircle\tspotify_album_name\tspotify_album_url\tapple_music_album_name\tapple_music_album_url\tytmusic_album_name\tytmusic_album_url\tline_music_album_name\tline_music_album_url")
+        f << %w[jan circle spotify_album_name spotify_album_url apple_music_album_name apple_music_album_url ytmusic_album_name ytmusic_album_url line_music_album_name line_music_album_url]
         MusicExport.albums(with_tracks: false).each do |album|
           jan = album.jan_code
           circle = album.circle_name
@@ -136,16 +141,16 @@ namespace :touhou_music_discover do
           line_music_album_name = album.line_music_album&.name
           line_music_album_url = album.line_music_album&.url
 
-          f.puts("#{jan}\t#{circle}\t#{spotify_album_name}\t#{spotify_album_url}\t#{apple_music_album_name}\t#{apple_music_album_url}\t#{ytmusic_album_name}\t#{ytmusic_album_url}\t#{line_music_album_name}\t#{line_music_album_url}")
+          f << [jan, circle, spotify_album_name, spotify_album_url, apple_music_album_name, apple_music_album_url,
+                ytmusic_album_name, ytmusic_album_url, line_music_album_name, line_music_album_url]
         end
       end
     end
 
     desc 'Spotify touhou music file export'
     task spotify: :environment do
-      FileUtils.mkdir_p('tmp/export')
-      File.open('tmp/export/spotify_touhou_music.tsv', 'w') do |f|
-        f.puts("JAN\tISRC\tトラック番号\tアルバム名\t楽曲名\tアルバムURL\t楽曲URL")
+      ExportFile.tsv('tmp/export/spotify_touhou_music.tsv') do |f|
+        f << %w[JAN ISRC トラック番号 アルバム名 楽曲名 アルバムURL 楽曲URL]
         SpotifyAlbum.unscoped.active.includes(:album, spotify_tracks: :track)
                     .where(spotify_tracks: { id: StreamingCatalog.tracks(:spotify).select(:id) }).order(:release_date).each do |album|
           jan = album.jan_code
@@ -156,7 +161,7 @@ namespace :touhou_music_discover do
             track_name = track.name
             track_number = track.track_number
             track_url = track.url
-            f.puts("#{jan}\t#{isrc}\t#{track_number}\t#{album_name}\t#{track_name}\t#{album_url}\t#{track_url}")
+            f << [jan, isrc, track_number, album_name, track_name, album_url, track_url]
           end
         end
       end
@@ -206,7 +211,7 @@ namespace :touhou_music_discover do
         albums = scope.eager_load(association => { track: { original_songs: :original } })
                       .where(association => { id: tracks.select(:id) }).preload(:circles, :"#{service}_album").order(:jan_code)
         filename = "touhou_music_#{service == :ytmusic ? :youtube_music : service}_for_algolia.json"
-        File.write(output_dir.join(filename), "#{JSON.pretty_generate(presenter.new(albums).as_json)}\n")
+        ExportFile.write(output_dir.join(filename)) { it.write("#{JSON.pretty_generate(presenter.new(albums).as_json)}\n") }
       end
     end
 
@@ -230,19 +235,18 @@ namespace :touhou_music_discover do
           tsa.concat(rows) if album.album.circles.any? { it.name == '上海アリス幻樂団' }
         end
         prefix = "tmp/random-touhou-music/#{service == :ytmusic ? :youtube_music : service}"
-        File.write("#{prefix}_songs.json", JSON.pretty_generate(songs))
-        File.write("#{prefix}_tsa_songs.json", JSON.pretty_generate(tsa))
+        ExportFile.write("#{prefix}_songs.json") { it.write(JSON.pretty_generate(songs)) }
+        ExportFile.write("#{prefix}_tsa_songs.json") { it.write(JSON.pretty_generate(tsa)) }
       end
     end
 
     desc 'Export newly added albums missing original songs with prioritized Spotify album names and sorted output including YouTube URL'
     task missing_original_songs_albums: :environment do
-      FileUtils.mkdir_p('tmp/export')
       file_path = 'tmp/export/missing_original_songs_albums.tsv'
 
       # TSV ファイルの作成
-      File.open(file_path, 'w') do |file|
-        file.puts("サークル\tアルバム\tYouTube URL")
+      ExportFile.tsv(file_path) do |file|
+        file << ['サークル', 'アルバム', 'YouTube URL']
 
         # `tracks_missing_original_songs` スコープを利用してアルバムを取得
         albums = Album.tracks_missing_original_songs.includes(:circles, :spotify_album, :apple_music_album, :line_music_album, :ytmusic_album).to_a
@@ -265,7 +269,7 @@ namespace :touhou_music_discover do
 
         # TSV ファイルに書き込み
         sorted_result.each do |circle_name, album_name, youtube_url|
-          file.puts("#{circle_name}\t#{album_name}\t#{youtube_url}")
+          file << [circle_name, album_name, youtube_url]
         end
       end
 
@@ -305,45 +309,13 @@ namespace :touhou_music_discover do
   namespace :import do
     desc 'Touhou music with original songs file import'
     task touhou_music_with_original_songs: :environment do
-      songs = CSV.table('tmp/export/touhou_music_with_original_songs.tsv', col_sep: "\t", converters: nil, liberal_parsing: true)
-      songs.each do |song|
-        jan = song[:jan]
-        isrc = song[:isrc]
-        original_songs = song[:original_songs]
-        track = Track.find_by(jan_code: jan, isrc:)
-        if track && original_songs
-          original_song_list = OriginalSong.where(title: original_songs.split('/'), is_duplicate: false)
-          track.original_songs = original_song_list
-        end
-      end
+      puts OriginalSongTsvImport.from_file('tmp/export/touhou_music_with_original_songs.tsv').message
     end
 
     desc 'GitHub fetch Touhou music with original songs file import'
     task fetch_touhou_music_with_original_songs: :environment do
-      url = 'https://raw.githubusercontent.com/shiroemons/touhou_streaming_with_original_songs/main/touhou_music_with_original_songs.tsv'
-      token = ENV.fetch('GITHUB_TOKEN', nil)
-      if token.present?
-        headers = { 'Authorization' => "token #{token}" }
-        response = ExternalApi::Connection.build(:github).get(url) { |req| req.headers.merge!(headers) }
-        songs = CSV.new(response.body, col_sep: "\t", converters: nil, liberal_parsing: true, encoding: 'UTF-8', headers: true)
-        songs = songs.read
-        songs.inspect
-
-        max_songs = songs.size
-        songs.each.with_index(1) do |song, song_count|
-          jan = song['jan']
-          isrc = song['isrc']
-          original_songs = song['original_songs']
-          track = Track.find_by(jan_code: jan, isrc:)
-          if track && original_songs
-            original_song_list = OriginalSong.where(title: original_songs.split('/'), is_duplicate: false)
-            track.original_songs = original_song_list
-          end
-          print "\r東方楽曲: #{song_count}/#{max_songs} Progress: #{(song_count * 100.0 / max_songs).round(1)}%"
-        end
-      else
-        puts 'GITHUB_TOKEN を設定してください。'
-      end
+      result = OriginalSongTsvImport.from_github(token: ENV.fetch('GITHUB_TOKEN', nil))
+      puts result.message
     end
   end
 

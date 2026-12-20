@@ -34,11 +34,11 @@ class StreamingCorrections
       end
     end
     directory.mkpath
-    CSV.open(directory.join('link_changes.tsv'), 'w', col_sep: "\t") do |file|
+    ExportFile.tsv(directory.join('link_changes.tsv')) do |file|
       file << %w[jan isrc service action expected_url replacement_url]
       links.sort_by { it.map(&:to_s) }.each { |link| file << link }
     end
-    directory.join('algolia_removal_candidates.json').write(JSON.pretty_generate(removals))
+    ExportFile.write(directory.join('algolia_removal_candidates.json')) { it.write(JSON.pretty_generate(removals)) }
   end
 
   def self.link(album, service, isrc, old_url, new_url)
