@@ -12,7 +12,7 @@ module AppleMusic
     end
 
     def get(path, params = {})
-      request { connection.get(path, params) }
+      request(require_body: true) { connection.get(path, params) }
     end
 
     def post(path, body = {})
@@ -33,11 +33,11 @@ module AppleMusic
       end
     end
 
-    def request
+    def request(require_body: false)
       response = yield
       case response.status
       when 200..299
-        return if response.status == 204
+        return if response.status == 204 && !require_body
         raise ApiError.new('Invalid Apple Music response', response) unless valid_body?(response.body)
 
         response.body
@@ -64,12 +64,29 @@ module AppleMusic
         return results.is_a?(Hash) && results.values.all? { it.is_a?(Hash) && valid_body?(it) }
       end
 
-      data = body['data']
-      object_keys = %w[attributes relationships]
+      valid_resources?(body['data'])
+    end
+
+    def valid_resources?(data)
       data.is_a?(Array) && data.all? do |item|
-        item.is_a?(Hash) && item['id'].present? &&
-          object_keys.all? { |key| item[key].nil? || item[key].is_a?(Hash) }
+        next false unless item.is_a?(Hash) && item['id'].is_a?(String) && item['id'].present?
+        next false unless valid_attributes?(item['attributes'])
+
+        relationships = item['relationships']
+        next true if relationships.nil?
+        next false unless relationships.is_a?(Hash)
+
+        relationships.slice('albums', 'tracks').values.all? do |relation|
+          relation.is_a?(Hash) && valid_resources?(relation['data'])
+        end
       end
+    end
+
+    def valid_attributes?(attributes)
+      return true if attributes.nil?
+      return false unless attributes.is_a?(Hash)
+
+      %w[discNumber trackNumber trackCount durationInMillis].all? { |key| attributes[key].nil? || attributes[key].is_a?(Integer) }
     end
   end
 end

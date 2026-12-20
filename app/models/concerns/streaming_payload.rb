@@ -14,23 +14,30 @@ module StreamingPayload
     return if payload.nil?
     return errors.add(:payload, 'はJSONオブジェクトで入力してください') unless payload.is_a?(Hash)
 
-    %w[images artists thumbnails].each { |key| validate_objects(payload[key], key) }
+    validate_objects(payload['artists'], 'artists')
+    %w[images thumbnails].each do |key|
+      validate_objects(payload[key], key) { |image| valid_image?(image) }
+    end
     %w[album attributes external_ids linked_from relationships].each do |key|
       errors.add(:payload, "#{key}はオブジェクトで入力してください") unless payload[key].nil? || payload[key].is_a?(Hash)
     end
     return if errors[:payload].any?
 
     validate_objects(payload['tracks'], 'tracks') if is_a?(YtmusicAlbum)
-    validate_collection(payload['tracks'], 'items') if is_a?(SpotifyAlbum)
+    errors.add(:payload, 'Spotifyのアルバムまたは曲目の形式が不正です') if is_a?(SpotifyAlbum) && !SpotifyApi::Response.valid_catalog_item?(payload)
     %w[tracks albums].each { |key| validate_collection(payload.dig('relationships', key), 'data') }
     artwork = payload.dig('attributes', 'artwork')
-    errors.add(:payload, 'artworkの形式が不正です') unless artwork.nil? || artwork.is_a?(Hash)
+    errors.add(:payload, 'artworkの形式が不正です') unless artwork.nil? || valid_image?(artwork)
+  end
+
+  def valid_image?(image)
+    image.is_a?(Hash) && (image['url'].nil? || image['url'].is_a?(String))
   end
 
   def validate_objects(items, key)
-    return if items.nil? || (items.is_a?(Array) && items.all?(Hash))
+    return if items.nil? || (items.is_a?(Array) && items.all? { |item| item.is_a?(Hash) && (!block_given? || yield(item)) })
 
-    errors.add(:payload, "#{key}はオブジェクトの配列で入力してください")
+    errors.add(:payload, "#{key}の配列の形式が不正です")
   end
 
   def validate_collection(collection, key)

@@ -9,7 +9,7 @@ class StreamingResponseTest < ActiveSupport::TestCase
     spotify = SpotifyApi::Client.new(config)
     responses = [
       [400, 'text/html', '<html>'], [400, 'text/plain', 'failed'], [400, 'application/json', '{"error":"failed"}'],
-      [400, 'application/json', '{'], [200, 'application/json', ''], [200, 'application/json', '[]']
+      [400, 'application/json', '{'], [200, 'application/json', ''], [200, 'application/json', '[]'], [204, 'application/json', '']
     ]
     [
       [AppleMusic::ApiError, 'https://api.music.apple.com/v1/test', -> { apple.get('test') }],
@@ -22,6 +22,38 @@ class StreamingResponseTest < ActiveSupport::TestCase
 
         assert_equal status, error.status
       end
+    end
+  end
+
+  test 'Apple Musicの関連アルバムが不正なら成功応答でもHTTP状態を付けて拒否する' do
+    config = Struct.new(:adapter, :authentication_token).new(:net_http, 'stub')
+    client = AppleMusic::Client.new(config)
+    ['invalid', { data: 'invalid' }, { data: [nil] }, { data: [{ id: 'album', attributes: { trackCount: [] } }] }].each do |albums|
+      body = { data: [{ id: 'song', relationships: { albums: } }] }.to_json
+      stub_request(:get, 'https://api.music.apple.com/v1/catalog/jp/songs').to_return(body:, headers: { 'Content-Type' => 'application/json' })
+
+      error = assert_raises(AppleMusic::ApiError) { client.get('catalog/jp/songs') }
+
+      assert_equal 200, error.status
+    end
+  end
+
+  test 'Spotifyの検索結果や識別子が不正なら成功応答でもHTTP状態を付けて拒否する' do
+    config = Struct.new(:adapter, :access_token).new(:net_http, 'stub')
+    client = SpotifyApi::Client.new(config)
+    [
+      ['search', { albums: { items: 'invalid' } }],
+      ['search', { albums: { items: [nil] } }],
+      ['albums/1', { external_ids: [] }],
+      ['albums/1/tracks', { items: [{ linked_from: [] }] }],
+      ['tracks/1', { track_number: [] }],
+      ['tracks/1', { error: 'failed' }]
+    ].each do |path, response|
+      stub_request(:get, "https://api.spotify.com/v1/#{path}").to_return(body: response.to_json, headers: { 'Content-Type' => 'application/json' })
+
+      error = assert_raises(SpotifyApi::ApiError) { client.get(path) }
+
+      assert_equal 200, error.status
     end
   end
 

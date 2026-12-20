@@ -18,7 +18,7 @@ module SpotifyApi
     # 波かっこ付きで渡すこと（get('search', { q: 'touhou' })）。
     # 波かっこを省くとキーワード引数として解釈される。
     def get(path, params = {}, access_token: nil)
-      request { connection.get(path, params) { |req| apply_access_token(req, access_token) } }
+      request(get_path: path) { connection.get(path, params) { |req| apply_access_token(req, access_token) } }
     end
 
     def post(path, body = {}, access_token: nil)
@@ -64,11 +64,11 @@ module SpotifyApi
     # 削除済みの旧 rspotify 経路（RSpotify::Base#method_missing）は、未取得の属性に
     # アクセスされると裏で API を叩き直していた。この暗黙のリクエストが Development Mode の
     # クォータ枯渇の主因だったため、SpotifyApi では同様の仕組みを絶対に実装しない。
-    def request
+    def request(get_path: nil)
       response = yield
       status = response.status
-      return if status == 204
-      return response.body if status.between?(200, 299) && response.body.is_a?(Hash)
+      return if status == 204 && get_path.nil?
+      return response.body if status.between?(200, 299) && valid_body?(response.body, get_path)
 
       body = response.body.is_a?(Hash) && response.body['error'].is_a?(Hash) ? response.body : {}
       message = body.dig('error', 'message') || "Spotify API request failed with status #{status}"
@@ -77,6 +77,18 @@ module SpotifyApi
     rescue Faraday::ParsingError => e
       status = e.response_status
       raise error_class(status, {}).new("Spotify API invalid JSON (HTTP #{status})", status:, response: e.response, retry_after: retry_after(e.response))
+    end
+
+    def valid_body?(body, path)
+      return false unless body.is_a?(Hash) && !body.key?('error')
+
+      case path
+      when 'search' then !body.key?('albums') || Response.valid_page?(body['albums'])
+      when %r{\Aalbums/[^/]+/tracks\z} then Response.valid_page?(body)
+      when %r{\A(?:albums|tracks)/} then Response.valid_catalog_item?(body)
+      when 'audio-features' then body['audio_features'].is_a?(Array) && body['audio_features'].compact.all?(Hash)
+      else true
+      end
     end
 
     def error_class(status, body)
