@@ -50,6 +50,7 @@ export default class extends Controller {
 
       const html = await response.text()
       if (this.request !== request) return
+      if (request.signal.aborted) throw new Error("Request aborted")
       this.hideFetchError()
       Turbo.renderStreamMessage(html)
 

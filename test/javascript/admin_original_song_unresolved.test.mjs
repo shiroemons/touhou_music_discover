@@ -36,15 +36,18 @@ function buildPicker(history = new AdminOriginalSongAssignmentHistory()) {
   picker.unresolvedTerms = []
   picker.displayedPendingTermIds = new Set()
   picker.termEdits = new Map()
+  picker.termRequests = new Map()
+  picker.connection = Symbol()
   picker.requestSequence = 0
   picker.loadedQuery = null
   picker.inputTarget = { value: "" }
   picker.listboxTarget = { setAttribute() {}, removeAttribute() {}, replaceChildren() {} }
   picker.history = history
   for (const name of [
-    "close", "renderSelectedOptions", "syncHiddenValue", "renderUnresolvedTerms", "syncMissingQueryInput",
+    "renderSelectedOptions", "syncHiddenValue", "renderUnresolvedTerms", "syncMissingQueryInput",
     "renderOptions", "renderError", "activateFirstUnresolvedOption"
   ]) picker[name] = () => {}
+  picker.close = () => picker.cancelSearch()
   history.register(picker.element, picker)
   return picker
 }
@@ -52,12 +55,15 @@ function buildPicker(history = new AdminOriginalSongAssignmentHistory()) {
 async function withRequests(callback) {
   const previousFetch = globalThis.fetch
   const previousWindow = globalThis.window
+  const previousDocument = globalThis.document
   const requests = []
   globalThis.window = { location: { origin: "http://example.test" } }
-  globalThis.fetch = (url) => new Promise((resolve) => {
+  globalThis.document = { querySelector: () => ({ content: "csrf-token" }) }
+  globalThis.fetch = (url, options) => new Promise((resolve) => {
     const { searchParams } = new URL(url)
     requests.push({
-      text: searchParams.get("text") ?? searchParams.get("q"),
+      text: options.method === "POST" ? JSON.parse(options.body).text : searchParams.get("q"),
+      options,
       respond: (data) => resolve({ ok: true, json: async () => data }),
       fail: () => resolve({ ok: false, status: 503 })
     })
@@ -68,6 +74,7 @@ async function withRequests(callback) {
   } finally {
     globalThis.fetch = previousFetch
     globalThis.window = previousWindow
+    globalThis.document = previousDocument
   }
 }
 
@@ -165,6 +172,8 @@ test("applies a paste even when the search field is used before the response", a
   await withRequests(async (requests) => {
     const picker = buildPicker()
     const paste = picker.resolvePastedText("A")
+    assert.equal(requests[0].options.method, "POST")
+    assert.equal(requests[0].options.headers["X-CSRF-Token"], "csrf-token")
     const search = picker.loadOptions("a", { activateFirst: true })
     requests[1].respond({ options: [SONG_B] })
     await search

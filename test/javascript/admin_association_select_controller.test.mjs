@@ -107,6 +107,31 @@ test("ignores a stale association failure after a newer query has started", asyn
   }
 })
 
+test("discards the old JSON body and aborts its fetch without clearing the new busy state", async (context) => {
+  const originalWindow = globalThis.window
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { globalThis.window = originalWindow })
+  const pending = new Map()
+  context.mock.method(globalThis, "fetch", async (url, { signal }) => ({
+    ok: true,
+    json: () => new Promise((resolve) => pending.set(new URL(url).searchParams.get("q"), { signal, resolve }))
+  }))
+
+  const controller = buildController()
+  const old = controller.loadOptions("old", { activateFirst: true })
+  await Promise.resolve()
+  const current = controller.loadOptions("new", { activateFirst: true })
+  await Promise.resolve()
+  assert.equal(pending.get("old").signal.aborted, true)
+  pending.get("old").resolve({ options: ["old"] })
+  await old
+  assert.equal(controller.listboxTarget.attributes["aria-busy"], "true")
+  pending.get("new").resolve({ options: ["new"] })
+  await current
+  assert.deepEqual(controller.renderedOptions, ["new"])
+  assert.equal(controller.listboxTarget.attributes["aria-busy"], undefined)
+})
+
 function buildTypingController({ value, loadedQuery, multiple = false }) {
   const controller = buildController()
   const options = [{ dataset: { value: "album-1", label: "Album 1" } }]

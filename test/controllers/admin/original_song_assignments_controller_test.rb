@@ -344,8 +344,8 @@ module Admin
       second_song = create_original_song(code: 'ASSIGN-PASTE-002', title: 'Paste Second')
       third_song = create_original_song(code: 'ASSIGN-PASTE-003', title: 'Paste Third')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: "#{first_song.title} / #{second_song.title}、#{third_song.code}" }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: "#{first_song.title} / #{second_song.title}、#{third_song.code}" }
 
       assert_response :success
       resolutions = response.parsed_body.fetch('resolutions')
@@ -364,14 +364,14 @@ module Admin
       fifth_song = create_original_song(code: 'ASSIGN-PASTE-ROWS-005', title: 'シンデレラケージ　～ Kagome-Kagome')
       sixth_song = create_original_song(code: 'ASSIGN-PASTE-ROWS-006', title: 'エクステンドアッシュ　～ 蓬莱人')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: {
-            text: <<~TEXT
-              #{first_song.title}/#{second_song.title}
-              #{third_song.title}/#{fourth_song.title}
-              #{fifth_song.title}/#{sixth_song.title}
-            TEXT
-          }
+      post admin_resolve_track_original_song_assignments_url,
+           params: {
+             text: <<~TEXT
+               #{first_song.title}/#{second_song.title}
+               #{third_song.title}/#{fourth_song.title}
+               #{fifth_song.title}/#{sixth_song.title}
+             TEXT
+           }
 
       assert_response :success
       resolutions = response.parsed_body.fetch('resolutions')
@@ -389,8 +389,8 @@ module Admin
       slash_song = create_original_song(code: 'ASSIGN-PASTE-DELIMITER-002', title: 'Paste／Delimiter Song')
       ascii_comma_song = create_original_song(code: 'ASSIGN-PASTE-DELIMITER-003', title: 'Paste, Delimiter Song')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: "#{comma_song.title}\n#{slash_song.title}\n#{ascii_comma_song.title}" }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: "#{comma_song.title}\n#{slash_song.title}\n#{ascii_comma_song.title}" }
 
       assert_response :success
       resolutions = response.parsed_body.fetch('resolutions')
@@ -407,8 +407,8 @@ module Admin
       ascii_comma_song = create_original_song(code: 'ASSIGN-PASTE-MIXED-003', title: 'Paste, Known Song')
       plain_song = create_original_song(code: 'ASSIGN-PASTE-MIXED-004', title: 'Paste Plain Song')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: "#{comma_song.title}、#{slash_song.title}／#{ascii_comma_song.title},#{plain_song.title}" }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: "#{comma_song.title}、#{slash_song.title}／#{ascii_comma_song.title},#{plain_song.title}" }
 
       assert_response :success
       resolutions = response.parsed_body.fetch('resolutions')
@@ -423,8 +423,8 @@ module Admin
       first_song = create_original_song(code: 'ASSIGN-AMBIGUOUS-001', title: 'Ambiguous Paste Song')
       second_song = create_original_song(code: 'ASSIGN-AMBIGUOUS-002', title: 'Ambiguous Paste Song')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: 'Ambiguous Paste Song' }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: 'Ambiguous Paste Song' }
 
       assert_response :success
       options = response.parsed_body.fetch('resolutions').first.fetch('options')
@@ -436,8 +436,8 @@ module Admin
     test 'resolves pasted titles with normalized spaces' do
       song = create_original_song(code: 'ASSIGN-SPACE-001', title: 'Space　Normalized Song')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: 'Space Normalized Song' }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: 'Space Normalized Song' }
 
       assert_response :success
       options = response.parsed_body.fetch('resolutions').first.fetch('options')
@@ -449,8 +449,8 @@ module Admin
     test 'resolves pasted titles with compact tilde spacing' do
       song = create_original_song(code: 'ASSIGN-TILDE-001', title: '最後の一人は慣れてるから　～ Stone Goddess')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: '最後の一人は慣れてるから ～Stone Goddess' }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: '最後の一人は慣れてるから ～Stone Goddess' }
 
       assert_response :success
       options = response.parsed_body.fetch('resolutions').first.fetch('options')
@@ -462,8 +462,8 @@ module Admin
     test 'resolves pasted titles with normalized question marks' do
       song = create_original_song(code: 'ASSIGN-QUESTION-001', title: 'U.N.オーエンは彼女なのか？')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: { text: 'U.N.オーエンは彼女なのか?' }
+      post admin_resolve_track_original_song_assignments_url,
+           params: { text: 'U.N.オーエンは彼女なのか?' }
 
       assert_response :success
       options = response.parsed_body.fetch('resolutions').first.fetch('options')
@@ -476,15 +476,15 @@ module Admin
       first_song = create_original_song(code: 'ASSIGN-LABEL-001', title: '妖魔夜行')
       second_song = create_original_song(code: 'ASSIGN-LABEL-002', title: 'U.N.オーエンは彼女なのか？')
 
-      get admin_resolve_track_original_song_assignments_url,
-          params: {
-            text: <<~TEXT
-              """
-              原曲: 妖魔夜行
-              原曲： U.N.オーエンは彼女なのか?
-              """
-            TEXT
-          }
+      post admin_resolve_track_original_song_assignments_url,
+           params: {
+             text: <<~TEXT
+               """
+               原曲: 妖魔夜行
+               原曲： U.N.オーエンは彼女なのか?
+               """
+             TEXT
+           }
 
       assert_response :success
       resolutions = response.parsed_body.fetch('resolutions')
@@ -493,6 +493,16 @@ module Admin
 
       assert_equal ['妖魔夜行', 'U.N.オーエンは彼女なのか?'], resolution_queries
       assert_equal [[first_song.code], [second_song.code]], resolution_option_values
+    end
+
+    test 'rejects a paste exceeding the resolution limit without returning partial matches' do
+      queries = Array.new(31) { |index| "Pasted song #{index}" }
+
+      post admin_resolve_track_original_song_assignments_url, params: { text: queries.join("\n") }, as: :json
+
+      assert_response :unprocessable_content
+      assert_equal I18n.t('admin.original_song_assignments.paste_limit', count: 30), response.parsed_body.fetch('error')
+      assert_not response.parsed_body.key?('resolutions')
     end
 
     test 'uses the query only to choose albums and keeps every track inside them' do

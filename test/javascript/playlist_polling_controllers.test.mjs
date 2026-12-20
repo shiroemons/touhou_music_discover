@@ -94,6 +94,39 @@ test("skips overlapping playlist count refresh requests", async () => {
   }
 })
 
+test("does not render an in-flight progress response after disconnect", async (context) => {
+  for (const [ControllerClass, fetchMethod] of [
+    [ProgressPollingController, "fetchProgress"],
+    [PlaylistRefreshPollingController, "fetchRefreshCounts"]
+  ]) {
+    let respond
+    let signal
+    const previousTurbo = globalThis.Turbo
+    let rendered = false
+    globalThis.Turbo = { renderStreamMessage() { rendered = true } }
+    const fetchMock = context.mock.method(globalThis, "fetch", async (_url, options) => {
+      signal = options.signal
+      return { ok: true, text: () => new Promise((resolve) => { respond = resolve }) }
+    })
+
+    try {
+      const controller = buildController(ControllerClass, "/progress")
+      const loading = controller[fetchMethod]()
+      await Promise.resolve()
+      controller.disconnect()
+      assert.equal(signal.aborted, true)
+      respond("<turbo-stream></turbo-stream>")
+      await loading
+      assert.equal(rendered, false)
+      assert.equal(controller.fetching, false)
+      assert.equal(controller.errorShown, false)
+    } finally {
+      fetchMock.mock.restore()
+      globalThis.Turbo = previousTurbo
+    }
+  }
+})
+
 test("retries a failed progress request from the visible error state", async () => {
   const previousFetch = globalThis.fetch
   const previousConsoleError = console.error
