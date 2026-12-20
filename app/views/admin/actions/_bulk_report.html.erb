@@ -1,4 +1,4 @@
-<% steps = Admin::BulkRetrievalReport::STEPS %>
+<% steps = report.steps %>
 <div class="adm-bulk adm-num">
   <% if report.running? %>
     <%= render 'admin/actions/bulk_activity', report: %>

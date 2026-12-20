@@ -5,13 +5,15 @@ module Admin
     STEPS = BulkRetrievalTracker::STEPS
     QUIET_AFTER = 60
 
-    attr_reader :data, :done, :now, :started_at, :ended_at, :heartbeat, :updated_at
+    attr_reader :data, :steps, :done, :now, :started_at, :ended_at, :heartbeat, :updated_at
 
     def initialize(run, heartbeat: nil, now: Time.current)
       @run = run
       @data = run.fetch('bulk', {})
       @step = run.fetch('step_progress', {})
-      @done = run['current'].to_i.clamp(0, STEPS.size)
+      # 配信日取得を追加する前に始まったジョブは7工程のまま表示する。
+      @steps = run['total'].to_i.positive? ? STEPS.first(run['total'].to_i) : STEPS
+      @done = run['current'].to_i.clamp(0, steps.size)
       @now = now
       @heartbeat = heartbeat
       @started_at = timestamp('started_at')
@@ -19,9 +21,9 @@ module Admin
       @updated_at = [timestamp('updated_at'), added_at].compact.max
     end
 
-    def running? = @run['status'] == 'processing' && done < STEPS.size
+    def running? = @run['status'] == 'processing' && done < steps.size
     def legacy? = data.empty?
-    def next_step = STEPS[done + 1]
+    def next_step = steps[done + 1]
 
     def state(index)
       return :done if index < done

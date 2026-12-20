@@ -353,9 +353,13 @@ module Admin
         Admin::ActionProgress.advance(message: 'サークルを設定しています')
 
         CircleAssignmentService.new.assign_missing(progress_callback:)
+        Admin::ActionProgress.advance(message: 'YouTube Music の配信日を取得しています')
+
+        result = FetchYtmusicDistributionDates.collect(progress_callback)
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
-        succeed '一括取得が完了しました'
+        message = "一括取得が完了しました\nYouTube Music #{FetchYtmusicDistributionDates.summary(result)}"
+        finish_with_summary(message, errors: result[:target_count] - result[:updated])
       end
     end
 
@@ -1071,15 +1075,20 @@ module Admin
     class FetchYtmusicDistributionDates < BaseAction
       self.action_name = 'YouTube Music配信日を取得'
 
+      def self.collect(progress_callback)
+        DistributionDate::YtmusicCollector.new(apply: true, out: StringIO.new, progress_callback:).run
+      end
+
+      def self.summary(result)
+        "配信日取得完了: 対象 #{result[:target_count]}件 / 更新 #{result[:updated]}件 / " \
+          "配信日算出失敗 #{result[:failed]}件 / 縮退残存 #{result[:degraded].to_i}件 / " \
+          "未検出 #{result[:not_found]}件 / エラー #{result[:error]}件 / " \
+          "取得動画数 #{result[:fetched_videos]}件"
+      end
+
       def handle(_args)
-        result = DistributionDate::YtmusicCollector.new(apply: true, out: StringIO.new, progress_callback: method(:record_progress)).run
-
-        message = "配信日取得完了: 対象 #{result[:target_count]}件 / 更新 #{result[:updated]}件 / " \
-                  "配信日算出失敗 #{result[:failed]}件 / 縮退残存 #{result[:degraded].to_i}件 / " \
-                  "未検出 #{result[:not_found]}件 / エラー #{result[:error]}件 / " \
-                  "取得動画数 #{result[:fetched_videos]}件"
-
-        finish_with_summary(message, errors: result[:error] + result[:failed])
+        result = self.class.collect(method(:record_progress))
+        finish_with_summary(self.class.summary(result), errors: result[:error] + result[:failed])
       end
     end
 

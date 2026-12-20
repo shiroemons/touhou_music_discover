@@ -35,11 +35,6 @@ module DistributionDate
     # 一度のAPPLYで ParallelRunner.each に渡すスライスサイズ。
     SLICE_SIZE = 1000
 
-    # 対象抽出条件: YtmusicAlbum.distribution_missing スコープと同じSQL
-    # (配信日が未確定、前回の集計がfailedだった、または縮退したまま残っている動画がある行)。
-    DISTRIBUTION_MISSING_SQL = "distributed_on IS NULL OR distribution_source = 'failed' OR " \
-                               "distribution_track_metadata @> '[{\"degraded\": true}]'"
-
     # collect_album 1件の処理結果。動画メタデータを何件取得できたかも一緒に集計したいため、
     # シンボル単体ではなくstatus/fetched_countを持つStructにしている。
     CollectOutcome = Struct.new(:status, :fetched_count, keyword_init: true)
@@ -114,7 +109,7 @@ module DistributionDate
 
     def target_ids
       scope = YtmusicAlbum.unscoped.order(:id)
-      scope = scope.where(DISTRIBUTION_MISSING_SQL) unless all?
+      scope = scope.distribution_missing unless all?
       scope = scope.limit(limit) if limit
       scope.pluck(:id)
     end

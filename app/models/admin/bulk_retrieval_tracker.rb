@@ -6,7 +6,7 @@ module Admin
     STEPS = [
       'Spotify アルバム', 'Apple Music アルバムとトラック',
       'YouTube Music アルバム', 'YouTube Music トラック',
-      'LINE MUSIC アルバム', 'LINE MUSIC トラック', 'サークル設定'
+      'LINE MUSIC アルバム', 'LINE MUSIC トラック', 'サークル設定', 'YouTube Music 配信日'
     ].freeze
     TABLES = (%w[albums tracks circles_albums] + StreamingService.all.flat_map { [it.albums_resource, it.tracks_resource] }).freeze
 

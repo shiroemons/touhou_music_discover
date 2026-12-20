@@ -78,7 +78,7 @@ module Admin
       end
     end
 
-    # サークルは一括取得の最後に自動で付き、配信もその途中で揃うため、実行中は手を出させない。
+    # 一括取得中にサークルや配信日も更新されるため、実行中は手を出させない。
     def complete_step
       return running_step(:complete, bulk_run) if bulk_run
 

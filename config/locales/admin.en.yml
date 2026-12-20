@@ -855,8 +855,8 @@ en:
         description: "Sets circles from streaming artist names, only for albums that have no circle yet."
       bulk_retrieval:
         name: "Import new releases"
-        hint: "Searches the four services in order, then assigns circles"
-        description: "Fetches missing data from Spotify, Apple Music, YouTube Music and LINE MUSIC in order, then sets circles."
+        hint: "Imports from four services, assigns circles and looks up YouTube Music release dates"
+        description: "Fetches missing data from Spotify, Apple Music, YouTube Music and LINE MUSIC, assigns circles, then looks up unconfirmed YouTube Music release dates for both new and existing albums."
       fetch_apple_music_album_by_id:
         name: "Fetch one album by ID"
         hint: "Enter an album ID; its tracks are saved too"

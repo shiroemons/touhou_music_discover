@@ -337,20 +337,21 @@ module Admin
       get url
 
       assert_response :success
-      assert_select '#admin-action-progress h2', '実行中 · 工程 1 / 7'
+      assert_select '#admin-action-progress h2', '実行中 · 工程 1 / 8'
       assert_select '.admin-action-progress-percent', '63%'
-      assert_select '.admin-action-progress-meter[aria-valuenow="63"][aria-label="工程 1 / 7"]'
+      assert_select '.admin-action-progress-meter[aria-valuenow="63"][aria-label="工程 1 / 8"]'
       assert_select '.admin-action-progress-meta', %r{17 / 27 年分を処理済み}
       assert_select '.admin-action-progress-meta', /2017年の検索結果を190件処理済み/
-      assert_select '.adm-bulk-steps li', count: 7
+      assert_select '.adm-bulk-steps li', count: 8
+      assert_select '.adm-bulk-steps li:last-child', /YouTube Music 配信日/
       assert_select '.adm-bulk-steps [aria-current=step]', /Spotify/
-      assert_select '.adm-bulk-steps [data-state=pending]', count: 6
+      assert_select '.adm-bulk-steps [data-state=pending]', count: 7
       assert_select '.adm-bulk-activity', /Apple Music/
 
       progress.advance(message: 'Apple Music アルバムとトラックを取得しています')
       get url
 
-      assert_select '#admin-action-progress h2', '実行中 · 工程 2 / 7'
+      assert_select '#admin-action-progress h2', '実行中 · 工程 2 / 8'
       assert_select '.admin-action-progress-meter.is-indeterminate'
       assert_select '.admin-action-progress-percent', '—'
       assert_select '.adm-bulk-steps [data-state=done]', count: 1
@@ -368,7 +369,22 @@ module Admin
 
       assert_select '#admin-action-progress h2', '完了'
       assert_select '.admin-action-progress-percent', '100%'
-      assert_select '.admin-action-progress-meta .adm-num', '7 / 7'
+      assert_select '.admin-action-progress-meta .adm-num', '8 / 8'
+      assert_select '.adm-bulk-steps [data-state=done]', count: 8
+      assert_select '.adm-bulk-activity', count: 0
+
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :warning, message: '配信日算出失敗 1件'))
+      get url
+
+      assert_select '.admin-action-progress-result.adm-alert--warn', /配信日算出失敗 1件/
+    end
+
+    test '配信日取得の追加前に完了した一括取得は7工程で表示する' do
+      run_id = create_action_run(action_key: 'bulk_retrieval')
+      Admin::ActionRun.update!(run_id, status: 'completed', current: 7, total: 7)
+      get admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+
+      assert_select '.adm-bulk-steps li', count: 7
       assert_select '.adm-bulk-steps [data-state=done]', count: 7
       assert_select '.adm-bulk-activity', count: 0
     end
@@ -423,7 +439,7 @@ module Admin
       get admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
 
       assert_select '.adm-bulk-steps [data-state=failed]', /Spotify/
-      assert_select '.adm-bulk-steps [data-state=pending]', text: /未実行/, count: 6
+      assert_select '.adm-bulk-steps [data-state=pending]', text: /未実行/, count: 7
       assert_select '.adm-bulk-additions dd', text: '+1', count: 1
       assert_select '.adm-bulk-activity', count: 0
     end

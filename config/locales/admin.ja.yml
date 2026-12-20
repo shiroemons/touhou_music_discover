@@ -881,8 +881,8 @@ ja:
         description: "サークルが未設定のアルバムだけを対象に、配信サービスのアーティスト名からサークルを設定します。"
       bulk_retrieval:
         name: "新譜を取り込む（一括取得）"
-        hint: "4つのサービスを順に探して登録し、最後にサークルを付けます"
-        description: "Spotify・Apple Music・YouTube Music・LINE MUSICの未取得分を順に取得し、最後にサークルを設定します。"
+        hint: "4サービスの新譜を登録し、サークルを設定して YouTube Music の配信日を調べます"
+        description: "Spotify・Apple Music・YouTube Music・LINE MUSICの未取得分を順に取得し、サークルを設定します。最後に、登録済みの作品も含めて YouTube Music の未確定の配信日を調べます。"
       fetch_apple_music_album_by_id:
         name: "IDを指定して1枚取得"
         hint: "アルバムIDを入力します。曲も一緒に保存します"
