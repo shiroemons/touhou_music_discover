@@ -527,6 +527,7 @@ en:
       unresolved_message: "%{terms} has no original song yet. Saving discards this text. Save anyway?"
       leave_message: "You have unsaved original songs. Leave without saving?"
       paste_hint: "Multi-line paste with delimiters assigns one line per track. Without delimiters, all lines go to the current track. Hold Shift to assign one line per track. Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z to redo."
+      paste_limit: "Too many original songs. Enter no more than %{count} at a time."
       save: "Save"
       empty: "No tracks found."
       empty_description: "There are no tracks missing original songs."
@@ -1019,7 +1020,7 @@ en:
       import_tracks_with_original_songs:
         name: "Assign original songs from TSV"
         hint: "Replaces the original songs of the tracks in the file"
-        description: "Replaces the original songs of the tracks in the TSV file with its original songs column. Tracks with an empty column are left as is."
+        description: 'Upload a UTF-8 TSV (up to 64 MiB, 100,000 rows and 65,536 characters per cell) with jan or jan_code, isrc and an original song column. Use a JSON array of original song codes in original_song_codes (e.g. ["010101"]) or [] to clear the links. When the code column is blank, original_songs is used to resolve titles. If both columns are blank, links are kept. Any unresolved titles or invalid rows cancel the entire import.'
         fields:
           tsv_file:
             label: "TSV file"

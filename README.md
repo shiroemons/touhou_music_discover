@@ -463,15 +463,21 @@ Spotifyはセキュリティ強化のため、HTTPのリダイレクトURIおよ
   just import fetch-touhou-music
   ```
 
-- 原曲付きリストを`./tmp/touhou_music_with_original_songs.tsv`に出力
+- 原曲付きリストを`./tmp/export/touhou_music_with_original_songs.tsv`に出力
   ```shell
   just export touhou-music-with-original-songs
   ```
 
-- 原曲付きリストを`./tmp/touhou_music_with_original_songs.tsv`を読み込み原曲紐付けを行う
+- 原曲付きリスト `./tmp/export/touhou_music_with_original_songs.tsv` を読み込み原曲紐付けを行う
   ```shell
   just import touhou-music-with-original-songs
   ```
+
+  - 管理画面・ローカル・GitHubからの取り込みは共通で、UTF-8のTSV（64 MiB、データ10万行、1セル65,536文字まで）を受け付けます。
+  - `jan` または `jan_code` と `isrc` が必須です。両方のJAN列がある場合は一致が必要です。
+  - `original_song_codes` に原曲コードのJSON文字列配列（例 `["010101","010102"]`）を指定すると原曲を置き換えます。`[]` は明示的な全解除です。
+  - コード列が空欄の場合、旧形式の `original_songs` の `/` 区切りのタイトルを一意に特定できる場合だけ取り込みます。両方が空欄の場合は既存の紐付けを維持します。
+  - 入力に不正な行や未解決の原曲があれば更新を中止します。全件の検証に成功した場合のみ一括で反映します。
 
 - 東方同人音楽流通 配信曲リスト出力
   ```shell

@@ -3,6 +3,11 @@
 class Original < ApplicationRecord
   self.primary_key = :code
 
+  immutable_reference :code
+  validates :code, presence: true, uniqueness: true
+  validates :title, :original_type, :series_order, presence: true
+  validate { errors.add(:short_title, :blank) if short_title.nil? }
+
   enum :original_type, {
     windows: 'windows',
     pc98: 'pc98',

@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 class LineMusicAlbum < ApplicationRecord
+  include AffectsAlbumTitle
+  include StreamingPayload
+
+  immutable_reference :album_id
+  validates :line_music_id, presence: true, uniqueness: { scope: :album_id }
+  validates :name, presence: true
+
   MAX_STRICT_TRACK_COUNT_DIFFERENCE = 1
 
   default_scope { includes(:album).order('albums.jan_code desc') }
@@ -191,7 +198,7 @@ class LineMusicAlbum < ApplicationRecord
               next
             end
 
-            line_music_album.update(
+            line_music_album.update!(
               name: lm_album.album_title,
               url: default_url(line_music_album.line_music_id),
               total_tracks: lm_album.track_total_count,
@@ -235,9 +242,9 @@ class LineMusicAlbum < ApplicationRecord
     end
 
     line_music_album = ::LineMusicAlbum.find_or_initialize_by(line_music_id: lm_album.album_id)
-    reparented = line_music_album.persisted? && line_music_album.album_id.present? && line_music_album.album_id != album_id
-
     line_music_album.transaction do
+      line_music_album.lock! if line_music_album.persisted?
+      reparented = line_music_album.persisted? && line_music_album.album_id != album_id
       line_music_album.assign_attributes(
         album_id:,
         name: album_title,
@@ -246,7 +253,7 @@ class LineMusicAlbum < ApplicationRecord
         total_tracks: lm_album.track_total_count,
         payload: lm_album.as_json
       )
-      line_music_album.save!
+      line_music_album.save!(context: reparented ? :reparent : nil)
 
       if reparented
         ::LineMusicTrack.unscoped.where(line_music_album_id: line_music_album.id).delete_all

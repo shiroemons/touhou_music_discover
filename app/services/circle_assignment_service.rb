@@ -3,15 +3,15 @@
 class CircleAssignmentService
   STREAMING_ALBUM_ASSOCIATIONS = %i[spotify_album apple_music_album line_music_album].freeze
 
-  def assign_missing(progress_callback: nil)
+  def assign_missing(progress_callback: nil, dry_run: false)
     processed_count = 0
     assigned_count = 0
 
     albums = Album.missing_circles
     total = albums.count if progress_callback
-    albums.includes(STREAMING_ALBUM_ASSOCIATIONS).find_each do |album|
+    albums.preload(:circles, *STREAMING_ALBUM_ASSOCIATIONS).find_each do |album|
       processed_count += 1
-      assigned_count += 1 if assign(album).positive?
+      assigned_count += 1 if assign(album, dry_run:).positive?
       progress_callback&.call(current: processed_count, total:, message: "サークルを設定中（#{assigned_count}件設定済み）")
     end
 
@@ -22,14 +22,13 @@ class CircleAssignmentService
     }
   end
 
-  def assign(album)
-    circle_names_for(album).each do |circle_name|
-      add_circle(album, circle_name)
-    end
-
-    add_circle(album, Circle::JAN_TO_CIRCLE[album.jan_code]) if album.circles.empty?
-
-    album.circles.size
+  def assign(album, dry_run: false)
+    names = circle_names_for(album)
+    candidates = Circle.where(name: names).index_by(&:name).values_at(*names).compact
+    candidates = Circle.where(name: Circle::JAN_TO_CIRCLE[album.jan_code]).to_a if candidates.empty? && album.circles.empty?
+    additions = candidates - album.circles.to_a
+    album.circles.concat(additions) unless dry_run || additions.empty?
+    candidates.size
   end
 
   private
@@ -56,12 +55,5 @@ class CircleAssignmentService
 
   def circle_names_from_streaming_artist(artist_name)
     Circle::SPOTIFY_ARTIST_TO_CIRCLE[artist_name].presence || artist_name
-  end
-
-  def add_circle(album, circle_name)
-    return if circle_name.blank?
-
-    circle = Circle.find_by(name: circle_name)
-    album.circles << circle if circle.present?
   end
 end

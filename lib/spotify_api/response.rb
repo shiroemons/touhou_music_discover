@@ -10,6 +10,19 @@ module SpotifyApi
   # 既存の書き方がそのまま動く。
   class Response
     class << self
+      def valid_page?(page)
+        page.is_a?(Hash) && page['items'].is_a?(Array) && page['items'].all? { valid_catalog_item?(it) }
+      end
+
+      def valid_catalog_item?(item)
+        return false unless item.is_a?(Hash)
+        return false unless %w[album external_ids external_urls linked_from].all? { |key| item[key].nil? || item[key].is_a?(Hash) }
+        return false unless %w[disc_number track_number total_tracks duration_ms].all? { |key| item[key].nil? || item[key].is_a?(Integer) }
+        return false unless item['release_date'].nil? || item['release_date'].is_a?(String)
+
+        item['tracks'].nil? || valid_page?(item['tracks'])
+      end
+
       # Hash はこのクラスで包み、Array は各要素を包んだ配列にし、
       # それ以外（nil やスカラー）はそのまま返す。
       def build(value)

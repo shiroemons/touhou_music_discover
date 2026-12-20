@@ -23,7 +23,7 @@ export default class extends Controller {
     this.selectedLabel = this.inputTarget.value
     this.query = null
     this.loadedQuery = null
-    this.requestSequence = 0
+    this.requestSequence = (this.requestSequence || 0) + 1
     this.retryAction = null
     this.syncSelectedState()
     this.renderSelectedOptions()
@@ -31,7 +31,7 @@ export default class extends Controller {
   }
 
   disconnect() {
-    clearTimeout(this.searchTimer)
+    this.cancelSearch()
     clearTimeout(this.blurTimer)
   }
 
@@ -71,6 +71,8 @@ export default class extends Controller {
   cancelSearch() {
     clearTimeout(this.searchTimer)
     this.requestSequence += 1
+    this.searchRequest?.abort()
+    this.searchRequest = null
     this.activationPending = false
     this.listboxTarget.removeAttribute("aria-busy")
   }
@@ -236,6 +238,7 @@ export default class extends Controller {
   }
 
   async loadOptions(query, { activateFirst, force = false }) {
+    this.cancelSearch()
     this.query = query
     if (!this.hasUrlValue) {
       this.filterStaticOptions(query, { activateFirst })
@@ -248,8 +251,10 @@ export default class extends Controller {
       return
     }
 
-    const requestId = this.requestSequence + 1
-    this.requestSequence = requestId
+    const requestId = this.requestSequence
+    const request = new AbortController()
+    this.searchRequest = request
+    const timeout = setTimeout(() => request.abort(), 10000)
     this.retryAction = null
     this.activationPending = activateFirst
     this.listboxTarget.setAttribute("aria-busy", "true")
@@ -264,6 +269,7 @@ export default class extends Controller {
       }
 
       const response = await fetch(url.toString(), {
+        signal: request.signal,
         headers: {
           Accept: "application/json"
         }
@@ -273,6 +279,7 @@ export default class extends Controller {
 
       const data = await response.json()
       if (requestId !== this.requestSequence) return
+      if (request.signal.aborted) throw new Error("Request aborted")
 
       this.loadedQuery = query
       this.retryAction = null
@@ -283,7 +290,9 @@ export default class extends Controller {
         this.renderError(() => this.loadOptions(query, { activateFirst, force: true }))
       }
     } finally {
+      clearTimeout(timeout)
       if (requestId === this.requestSequence) {
+        this.searchRequest = null
         this.activationPending = false
         this.listboxTarget.removeAttribute("aria-busy")
       }

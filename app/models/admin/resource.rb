@@ -611,6 +611,7 @@ module Admin
             model_class_name: 'Track',
             identifier_attributes: %i[isrc],
             detail_attributes: %i[id ytmusic_album_distributed_on display_name display_album_name circle_name jan_code isrc streaming_tracks_status is_touhou original_songs_count created_at updated_at],
+            readonly_attributes: %i[jan_code],
             form_attributes: %i[jan_code isrc is_touhou],
             search_scope: ->(scope, pattern) { Admin::CatalogSearch.tracks(scope, pattern) },
             filter_definitions: [

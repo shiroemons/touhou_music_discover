@@ -5,6 +5,28 @@ require 'test_helper'
 class StreamingCatalogTest < ActiveSupport::TestCase
   include AdminCatalogFactory
 
+  test '一括取得後も採用版と曲の更新が同じインスタンスの名前と画像に反映される' do
+    album = create_catalog_album('9794500000040', services: %i[spotify line_music ytmusic], name: 'Current')
+    album.spotify_album.update!(payload: { 'images' => [{ 'url' => 'old' }] })
+    album.line_music_album.update!(name: 'ライン', payload: { 'image_url' => 'line' })
+    album.update!(title_source_override: 'line_music')
+    track = album.tracks.sole
+    Album.preload_display_titles([album])
+
+    assert_equal 'ライン', track.album_name
+    assert_equal 'line', track.image_url
+    LineMusicAlbum.find(album.line_music_album.id).update!(name: '更新', payload: { 'image_url' => 'new' })
+    LineMusicTrack.find_by!(track:).update!(name: '曲名')
+
+    assert_equal '更新', album.display_name
+    assert_equal '曲名', track.name
+    assert_equal 'new', track.image_url
+    album.update!(title_source_override: 'ytmusic')
+    album.ytmusic_tracks.sole.update!(name: '動画')
+
+    assert_equal '動画', track.name
+  end
+
   test 'only the selected Apple Music edition supplies titles, images, positions and Algolia tracks' do
     album = create_catalog_album('9794500000010', tracks: 2, services: [:apple_music], name: 'Current')
     album.update!(is_touhou: true, title_source_override: 'apple_music')

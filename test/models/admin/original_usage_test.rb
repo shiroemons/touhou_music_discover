@@ -93,15 +93,14 @@ module Admin
     end
 
     test 'splits every track into exactly one of the totals' do
-      arrangement, original, mixed, _unassigned, dangling = create_tracks(5)
+      arrangement, original, mixed, _unassigned, removed = create_tracks(5)
       song, = create_songs('W-1', 'W-1-1')
       other = create_songs('W-9', 'W-9-1').first.tap { it.update!(title: 'オリジナル') }
       arrangement.original_songs << song
       original.original_songs << other
       mixed.original_songs << [song, other]
-      dangling.original_songs << create_songs('W-2', 'W-2-1')
-      # 原曲だけが消えて、紐づけが残った状態にする
-      OriginalSong.where(code: 'W-2-1').delete_all
+      removed.original_songs << create_songs('W-2', 'W-2-1')
+      OriginalSong.find('W-2-1').destroy!
 
       totals = OriginalUsage.new.totals
 

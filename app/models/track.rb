@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Track < ApplicationRecord
+  include AffectsAlbumTitle
+
   ORIGINAL_OR_OTHER_TITLES = %w[オリジナル その他].freeze
 
   has_many :tracks_original_songs, dependent: :destroy
@@ -14,6 +16,10 @@ class Track < ApplicationRecord
   has_many :ytmusic_tracks, dependent: :destroy
 
   belongs_to :album, foreign_key: :jan_code, primary_key: :jan_code, inverse_of: :tracks
+
+  immutable_reference :jan_code
+  validates :jan_code, presence: true
+  validates :isrc, presence: true, uniqueness: { scope: :jan_code }
 
   %i[apple_music line_music spotify ytmusic].each do |service|
     scope :"missing_#{service}_tracks", -> { where.not(id: StreamingCatalog.tracks(service).select(:track_id)) }
@@ -30,15 +36,15 @@ class Track < ApplicationRecord
   delegate :circle_name, :ytmusic_album_distributed_on, to: :album
 
   def album_name
-    album.spotify_album&.name || album.apple_music_album&.name
+    display_album_name
   end
 
   def image_url
-    spotify_track(album)&.image_url || apple_music_track(album)&.image_url || ytmusic_track(album)&.image_url || line_music_track(album)&.image_url || album.image_url
+    album&.image_url
   end
 
   def name
-    spotify_track(album)&.name || apple_music_track(album)&.name
+    display_name
   end
 
   def display_album_name

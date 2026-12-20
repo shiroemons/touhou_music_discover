@@ -10,7 +10,9 @@ module AppleMusicClient
       known_ids = Array(apple_music_album.payload&.dig('relationships', 'tracks', 'data')).pluck('id')
       saved = apple_music_album.apple_music_tracks.includes(:track).to_a
       complete = StreamingTrackImport.complete?(apple_music_album, saved, :apple_music_id, known_ids) do |row|
-        AppleMusicTrack.matching_parent?(row.payload, apple_music_album) && row.payload.dig('attributes', 'isrc') == row.isrc
+        row.apple_music_album_id == apple_music_album.id && row.duration_ms.to_i.positive? && row.artist_name.present? &&
+          row.payload['id'] == row.apple_music_id && AppleMusicTrack.matching_parent?(row.payload, apple_music_album) &&
+          row.payload.dig('attributes', 'isrc') == row.isrc
       end
       return if complete
 

@@ -9,9 +9,11 @@
   "scripts": {
     "build": "esbuild app/javascript/*.* --bundle --sourcemap --outdir=app/assets/builds",
     "build:css": "tailwindcss -i ./app/assets/stylesheets/application.css -o ./app/assets/builds/application.css",
-    "test:javascript": "node --test test/javascript/*.test.mjs"
+    "test:javascript": "node --test test/javascript/*.test.mjs",
+    "test:browser": "playwright test --config test/browser/playwright.config.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "npm:flashwright-test@1.64.1-flashwright.16",
     "@tailwindcss/cli": "4.3.5",
     "daisyui": "5.8.1",
     "tailwindcss": "4.3.5"

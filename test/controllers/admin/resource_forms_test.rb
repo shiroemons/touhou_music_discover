@@ -145,7 +145,11 @@ module Admin
 
       assert_select 'input#circles_name[required]'
 
-      get admin_edit_resource_url('circles', Circle.create!(name: ''))
+      legacy = Circle.new(name: '')
+
+      assert_not legacy.valid?
+      legacy.save!(validate: false)
+      get admin_edit_resource_url('circles', legacy)
 
       assert_select 'form.adm-form [required]', count: 0
     end

@@ -139,3 +139,11 @@ jobs:
       - name: Run system tests
         run: |
           bundle exec rails test test/system
+
+      - name: Install Chromium for Flashwright
+        run: |
+          yarn playwright install --with-deps chromium
+
+      - name: Run browser regression
+        run: |
+          bundle exec ruby test/browser/admin_regression_check.rb

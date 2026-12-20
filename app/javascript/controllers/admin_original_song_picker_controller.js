@@ -40,7 +40,10 @@ export default class extends Controller {
     this.termEdits = new Map()
     this.activeIndex = -1
     this.loadedQuery = null
-    this.requestSequence = 0
+    this.requestSequence = (this.requestSequence || 0) + 1
+    this.connection = Symbol()
+    this.termRequests = new Map()
+    this.optionSequence = 0
     this.retryAction = null
     this.shiftKeyDown = false
     this.history = originalSongAssignmentHistoryFor(this.element)
@@ -51,14 +54,18 @@ export default class extends Controller {
     this.renderSelectedOptions()
     this.syncHiddenValue()
     this.renderUnresolvedTerms()
-    this.close()
+    this.closeSearch()
     // Turbo は描画のあとで画面を先頭へ戻すので、その後にフォーカスしないと下のほうの行が見えない。
     if (this.autofocusValue) this.autofocusFrame = requestAnimationFrame(() => this.focusInputQuietly())
   }
 
   disconnect() {
     cancelAnimationFrame(this.autofocusFrame)
-    clearTimeout(this.searchTimer)
+    clearTimeout(this.blurTimer)
+    this.cancelSearch()
+    this.connection = null
+    this.termRequests.forEach((request) => request.abort())
+    this.termRequests.clear()
     this.termEdits.forEach((edit) => clearTimeout(edit.timer))
     this.element.removeEventListener("admin-original-song-picker:resolve-row", this.resolveRowPasteHandler)
     this.history.unregister(this.element)
@@ -83,6 +90,7 @@ export default class extends Controller {
 
   focus() {
     // 候補一覧は欄の下に重なるので、開くと未確定の語の選択肢や修正欄が隠れる。
+    clearTimeout(this.blurTimer)
     if (this.focusingQuietly || this.prefersUnresolvedTerms()) return
 
     this.open()
@@ -107,8 +115,7 @@ export default class extends Controller {
 
   // 次の候補が届くまでは、打ち直す前の候補が見えている。そのまま Enter を受けると、違う原曲が付く。
   forgetCandidates() {
-    this.requestSequence += 1
-    this.listboxTarget.removeAttribute("aria-busy")
+    this.cancelSearch()
     // 変換の確定だけでは文字が変わらず、見えている候補は正しい。
     if (this.inputTarget.value === this.loadedQuery) return
 
@@ -158,7 +165,8 @@ export default class extends Controller {
 
   blur() {
     this.shiftKeyDown = false
-    setTimeout(() => {
+    clearTimeout(this.blurTimer)
+    this.blurTimer = setTimeout(() => {
       if (this.element.contains(document.activeElement)) return
 
       this.close()
@@ -219,7 +227,7 @@ export default class extends Controller {
     const query = event.currentTarget.value.trim()
     if (!query) return
 
-    this.updateTerm(term.id, { query })
+    this.updateTerm(term.id, { query, error: null })
     edit.timer = setTimeout(() => this.resolveEditedTerm(term.id), 250)
   }
 
@@ -256,15 +264,15 @@ export default class extends Controller {
 
     event.preventDefault()
     const rows = this.pastedRows(text)
+    if (rows.every((row) => row === "")) return
     if (rows.length > 1) {
-      const pastedText = rows.join("\n")
       if (this.shouldDistributePastedRows(rows)) {
-        this.resolvePastedRows(pastedText)
+        this.resolvePastedRows(rows)
       } else {
-        this.resolvePastedText(pastedText)
+        this.resolvePastedText(rows.join("\n"))
       }
     } else {
-      this.resolvePastedText(rows[0] || text.trim())
+      this.resolvePastedText(rows[0])
     }
   }
 
@@ -297,10 +305,12 @@ export default class extends Controller {
     }
 
     this.listboxTarget.hidden = false
+    this.inputTarget.setAttribute("aria-controls", this.listboxTarget.id)
     this.inputTarget.setAttribute("aria-expanded", "true")
   }
 
   close() {
+    this.cancelSearch()
     this.listboxTarget.hidden = true
     this.inputTarget.setAttribute("aria-expanded", "false")
     this.activeIndex = -1
@@ -308,14 +318,19 @@ export default class extends Controller {
   }
 
   closeSearch() {
-    clearTimeout(this.searchTimer)
-    this.requestSequence += 1
     this.retryAction = null
     this.loadedQuery = null
     this.currentOptions = []
-    this.listboxTarget.removeAttribute("aria-busy")
     this.listboxTarget.replaceChildren()
     this.close()
+  }
+
+  cancelSearch() {
+    clearTimeout(this.searchTimer)
+    this.requestSequence += 1
+    this.searchRequest?.abort()
+    this.searchRequest = null
+    this.listboxTarget.removeAttribute("aria-busy")
   }
 
   prefersUnresolvedTerms() {
@@ -333,14 +348,16 @@ export default class extends Controller {
   }
 
   async loadOptions(query, { activateFirst, force = false }) {
+    this.cancelSearch()
     if (!this.hasUrlValue || (!force && this.loadedQuery === query)) {
       this.activeIndex = activateFirst && this.visibleOptions().length > 0 ? 0 : -1
       this.updateActiveOption()
       return
     }
 
-    const requestId = this.requestSequence + 1
-    this.requestSequence = requestId
+    const requestId = this.requestSequence
+    const request = new AbortController()
+    this.searchRequest = request
     this.retryAction = null
     this.listboxTarget.setAttribute("aria-busy", "true")
 
@@ -348,8 +365,8 @@ export default class extends Controller {
       const url = new URL(this.urlValue, window.location.origin)
       url.searchParams.set("q", query)
 
-      const data = await this.fetchJson(url)
-      if (requestId !== this.requestSequence) return
+      const data = await this.fetchJson(url, request)
+      if (requestId !== this.requestSequence || request.signal.aborted) return
 
       this.loadedQuery = query
       this.currentOptions = data.options || []
@@ -362,6 +379,7 @@ export default class extends Controller {
       }
     } finally {
       if (requestId === this.requestSequence) {
+        this.searchRequest = null
         this.listboxTarget.removeAttribute("aria-busy")
       }
     }
@@ -376,18 +394,27 @@ export default class extends Controller {
     this.applySelection({ options: this.selectedOptions, unresolved: [...this.unresolvedTerms, term] })
     this.history.update(entry, this.element, this.selectedOptions, this.unresolvedTerms)
 
+    const history = this.history
     await this.resolvePendingTerm(term)
-    this.history.complete(entry)
+    history.complete(entry)
   }
 
   async resolvePendingTerm(term) {
+    const connection = this.connection
+    const history = this.history
     const displayTimer = setTimeout(() => {
+      if (this.connection !== connection) return
       this.displayedPendingTermIds.add(term.id)
       this.renderUnresolvedTerms()
     }, PENDING_TERM_DISPLAY_DELAY)
 
     const outcome = await this.lookUpTerm(term)
     clearTimeout(displayTimer)
+    if (this.connection !== connection) {
+      history.settle(this.element, term.id, failedOriginalSongTermOutcome(term))
+      return
+    }
+    if (!outcome) return
     this.displayedPendingTermIds.delete(term.id)
 
     this.history.settle(this.element, term.id, outcome)
@@ -396,13 +423,14 @@ export default class extends Controller {
   }
 
   async resolveEditedTerm(termId) {
+    const connection = this.connection
     const edit = this.restartTermEdit(termId)
     const { sequence } = edit
     const term = this.unresolvedTerms.find((candidate) => candidate.id === termId)
     if (!term) return
 
     const outcome = await this.lookUpTerm(term)
-    if (edit.sequence !== sequence) return
+    if (this.connection !== connection || edit.sequence !== sequence || !outcome) return
 
     const selection = settleOriginalSongTerm(this.selection, termId, outcome)
     if (outcome.options.length === 0) {
@@ -415,30 +443,61 @@ export default class extends Controller {
   }
 
   async lookUpTerm(term) {
+    this.termRequests.get(term.id)?.abort()
+    const request = new AbortController()
+    this.termRequests.set(term.id, request)
     try {
       const url = new URL(this.resolveUrlValue, window.location.origin)
-      url.searchParams.set("text", term.query)
-
-      const data = await this.fetchJson(url)
+      const data = await this.fetchJson(url, request, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
+        },
+        body: JSON.stringify({ text: term.query })
+      })
+      if (this.termRequests.get(term.id) !== request) return null
       return originalSongTermOutcome(term, data.resolutions || [])
-    } catch (_error) {
-      return failedOriginalSongTermOutcome(term)
+    } catch (error) {
+      if (this.termRequests.get(term.id) !== request) return null
+      const outcome = failedOriginalSongTermOutcome(term)
+      if (error.resolutionError) {
+        outcome.unresolved[0].error = error.resolutionError
+        outcome.unresolved[0].editable = true
+      }
+      return outcome
+    } finally {
+      if (this.termRequests.get(term.id) === request) this.termRequests.delete(term.id)
     }
   }
 
-  async fetchJson(url) {
-    const response = await fetch(url.toString(), {
-      headers: {
-        Accept: "application/json"
+  async fetchJson(url, request, options = {}) {
+    const timeout = setTimeout(() => request.abort(), 10000)
+    try {
+      const response = await fetch(url.toString(), {
+        ...options,
+        signal: request.signal,
+        headers: { Accept: "application/json", ...options.headers }
+      })
+      if (response.status === 422) {
+        const data = await response.json()
+        const error = new Error("HTTP 422")
+        error.resolutionError = data.error
+        throw error
       }
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-    return response.json()
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await response.json()
+      if (request.signal.aborted) throw new Error("Request aborted")
+      return data
+    } finally {
+      clearTimeout(timeout)
+    }
   }
 
   // 修正欄へ入力するたびに番号を進め、前の入力に対する応答を捨てる。
   restartTermEdit(termId) {
+    this.termRequests.get(termId)?.abort()
+    this.termRequests.delete(termId)
     const edit = this.termEdits.get(termId) || { sequence: 0, timer: null }
     clearTimeout(edit.timer)
     edit.sequence += 1
@@ -541,6 +600,7 @@ export default class extends Controller {
       empty.textContent = "候補がありません"
       this.listboxTarget.replaceChildren(empty)
       this.activeIndex = -1
+      this.updateActiveOption()
       return
     }
 
@@ -568,6 +628,7 @@ export default class extends Controller {
     container.append(message, button)
     this.listboxTarget.replaceChildren(container)
     this.activeIndex = -1
+    this.updateActiveOption()
   }
 
   // Turbo のキャッシュから戻った画面には、前に作った要素が残っている。
@@ -585,6 +646,7 @@ export default class extends Controller {
 
   // 修正欄への入力や変換の途中で描き直すことがあるので、残る語の要素は作り直さない。
   renderUnresolvedTerms() {
+    const previousActive = this.unresolvedElement.querySelector(".admin-original-song-option.is-active")
     const terms = this.unresolvedTerms.filter((term) => (
       term.state !== "pending" || this.displayedPendingTermIds.has(term.id)
     ))
@@ -603,6 +665,10 @@ export default class extends Controller {
       }
     })
     this.unresolvedElement.hidden = terms.length === 0
+    if (previousActive) {
+      this.activeIndex = this.visibleOptions().indexOf(previousActive)
+      this.updateActiveOption()
+    }
     if (losesFocus) this.focusInputQuietly()
   }
 
@@ -635,6 +701,7 @@ export default class extends Controller {
 
     const options = document.createElement("div")
     options.className = "admin-original-song-unresolved-options"
+    options.id = `${this.listboxTarget.id}-${term.id}`
     options.setAttribute("role", "listbox")
 
     heading.append(query, label, retryButton, removeButton)
@@ -671,7 +738,7 @@ export default class extends Controller {
   unresolvedLabel(term) {
     switch (term.state) {
       case "pending": return "候補を確認中です"
-      case "failed": return this.errorTextValue
+      case "failed": return term.error || this.errorTextValue
       case "ambiguous": return "候補が複数あります。選んでください"
       default: return "候補が見つかりません"
     }
@@ -713,6 +780,8 @@ export default class extends Controller {
 
   buildOption(option) {
     const button = this.buildButton("admin-original-song-option", "mousedown->admin-original-song-picker#choose")
+    this.optionSequence += 1
+    button.id = `${this.listboxTarget.id}-option-${this.optionSequence}`
     button.setAttribute("role", "option")
     button.setAttribute("aria-selected", "false")
     button.setAttribute("data-admin-original-song-picker-target", "option")
@@ -760,6 +829,9 @@ export default class extends Controller {
   }
 
   updateActiveOption() {
+    this.inputTarget.removeAttribute("aria-activedescendant")
+    this.inputTarget.setAttribute("aria-controls", this.listboxTarget.id)
+    this.inputTarget.setAttribute("aria-expanded", String(!this.listboxTarget.hidden))
     this.element.querySelectorAll(".admin-original-song-option.is-active").forEach((option) => {
       option.classList.remove("is-active")
       option.setAttribute("aria-selected", "false")
@@ -770,12 +842,14 @@ export default class extends Controller {
 
     activeOption.classList.add("is-active")
     activeOption.setAttribute("aria-selected", "true")
+    this.inputTarget.setAttribute("aria-controls", activeOption.closest('[role="listbox"]').id)
+    this.inputTarget.setAttribute("aria-expanded", "true")
+    this.inputTarget.setAttribute("aria-activedescendant", activeOption.id)
     activeOption.scrollIntoView({ block: "nearest" })
   }
 
   visibleOptions() {
-    const unresolvedOptions = this.listboxTarget.hidden ? this.unresolvedOptions() : []
-    if (unresolvedOptions.length > 0) return unresolvedOptions
+    if (this.listboxTarget.hidden) return this.unresolvedOptions()
 
     return Array.from(this.listboxTarget.querySelectorAll(".admin-original-song-option"))
   }
@@ -784,13 +858,13 @@ export default class extends Controller {
     return Array.from(this.unresolvedElement.querySelectorAll(".admin-original-song-option"))
   }
 
-  resolvePastedRows(text) {
-    const rows = this.pastedRows(text).filter(Boolean)
+  resolvePastedRows(rows) {
     const pickerElements = this.pickerElementsForDistribution()
     const startIndex = pickerElements.indexOf(this.element)
     if (startIndex < 0) return
 
     const targets = rows.map((rowText, offset) => {
+      if (!rowText) return null
       const pickerElement = pickerElements[startIndex + offset]
       if (!pickerElement) return null
 
@@ -803,8 +877,9 @@ export default class extends Controller {
         text: rowText
       }
     }).filter(Boolean)
-    if (rows.length > targets.length) {
-      showAdminToast(this.overflowTextValue.replace("%{count}", rows.length - targets.length), { variant: "warning" })
+    const overflow = rows.filter(Boolean).length - targets.length
+    if (overflow > 0) {
+      showAdminToast(this.overflowTextValue.replace("%{count}", overflow), { variant: "warning" })
     }
     if (targets.length === 0) return
 
@@ -832,28 +907,17 @@ export default class extends Controller {
   }
 
   pastedRows(text) {
-    const rows = text
+    return text
       .replace(/\r\n/g, "\n")
       .replace(/\r/g, "\n")
+      // 表計算ソフトが付ける最後の改行は行区切り。途中の空行と末尾の空セルは配布位置を消費する。
+      .replace(/\n$/, "")
       .split("\n")
       .map((row) => this.pastedRowValue(row))
-
-    while (rows.length > 0 && rows[0] === "") {
-      rows.shift()
-    }
-
-    while (rows.length > 0 && rows[rows.length - 1] === "") {
-      rows.pop()
-    }
-
-    return rows
   }
 
   pastedRowValue(row) {
-    const cells = row.split("\t").map((cell) => cell.trim()).filter(Boolean)
-    if (cells.length > 0) return this.normalizePastedCell(cells[cells.length - 1])
-
-    return this.normalizePastedCell(row)
+    return this.normalizePastedCell(row.split("\t").at(-1))
   }
 
   normalizePastedCell(value) {

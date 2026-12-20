@@ -16,6 +16,9 @@ export default class extends Controller {
 
   disconnect() {
     this.stopPolling()
+    this.request?.abort()
+    this.request = null
+    this.fetching = false
   }
 
   poll() {
@@ -37,16 +40,23 @@ export default class extends Controller {
     if (this.fetching) return
 
     this.fetching = true
+    const request = new AbortController()
+    this.request = request
+    const timeout = setTimeout(() => request.abort(), 10000)
 
     try {
       const response = await fetch(this.urlValue, {
+        signal: request.signal,
         headers: {
           'Accept': 'text/vnd.turbo-stream.html'
         }
       })
+      if (this.request !== request) return
 
       if (response.ok) {
         const html = await response.text()
+        if (this.request !== request) return
+        if (request.signal.aborted) throw new Error("Request aborted")
         Turbo.renderStreamMessage(html)
 
         // 完了またはエラー時はポーリング停止
@@ -63,11 +73,16 @@ export default class extends Controller {
         throw new Error(`Progress request failed: ${response.status}`)
       }
     } catch (error) {
+      if (this.request !== request) return
       console.error('Progress fetch error:', error)
       this.stopPolling()
       this.showError()
     } finally {
-      this.fetching = false
+      clearTimeout(timeout)
+      if (this.request === request) {
+        this.request = null
+        this.fetching = false
+      }
     }
   }
 

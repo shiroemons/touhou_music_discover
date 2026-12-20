@@ -909,10 +909,14 @@ module Admin
         }
       }
 
-      assert_redirected_to admin_resource_path('spotify_tracks', spotify_track)
-      spotify_track.reload
+      assert_response :unprocessable_content
+      assert_equal album.id, spotify_track.reload.album_id
+      patch admin_resource_url('spotify_tracks', spotify_track), params: {
+        record: { name: '変更後', spotify_id: 'spotify-admin-edit-mutated-track' }
+      }
 
-      assert_equal other_album.id, spotify_track.album_id
+      assert_redirected_to admin_resource_path('spotify_tracks', spotify_track)
+      assert_equal '変更後', spotify_track.reload.name
       assert_equal 'spotify-admin-edit-readonly-track', spotify_track.spotify_id
     end
 
@@ -1369,6 +1373,13 @@ module Admin
         label: Album::TOUHOU_MUSIC_LABEL,
         payload: {}
       )
+
+      ['[]', 'null', '1', '{"images":["x"]}', '{"tracks":{"items":{}}}'].each do |payload|
+        patch admin_resource_url('spotify_albums', spotify_album), params: { record: { payload: } }
+
+        assert_response :unprocessable_content
+        assert_empty spotify_album.reload.payload
+      end
 
       patch admin_resource_url('spotify_albums', spotify_album), params: { record: { payload: '{invalid' } }
 

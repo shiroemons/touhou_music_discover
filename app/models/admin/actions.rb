@@ -370,24 +370,11 @@ module Admin
         total_count = Track.count + Album.count
         Admin::ActionProgress.start(total: total_count, message: '楽曲の東方フラグを再判定しています')
 
-        Track.includes(:original_songs).find_each do |track|
-          original_songs = track.original_songs
-          if original_songs.present?
-            is_touhou = original_songs.all? { it.title != 'オリジナル' } && !original_songs.all? { it.title == 'その他' }
-            track.update(is_touhou:) if track.is_touhou != is_touhou
-          end
-          Admin::ActionProgress.advance(message: "楽曲を処理しています: #{track.jan_code}")
+        count = TouhouFlagUpdate.call do |jan, by|
+          Admin::ActionProgress.advance(message: "アルバムと楽曲を処理しています: #{jan}", by:)
         end
 
-        Album.includes(tracks: :original_songs).find_each do |album|
-          if album.tracks.present? && album.tracks.none? { |track| track.original_songs.empty? }
-            is_touhou = album.tracks.map(&:is_touhou).any?
-            album.update!(is_touhou:) if album.is_touhou != is_touhou
-          end
-          Admin::ActionProgress.advance(message: "アルバムを処理しています: #{album.jan_code}")
-        end
-
-        succeed 'Done!'
+        succeed "東方フラグを#{count}件変更しました"
       end
     end
 
@@ -395,23 +382,22 @@ module Admin
       self.action_name = '原曲未設定の楽曲一覧をエクスポート'
 
       def handle(_args)
-        tsv_data = CSV.generate(col_sep: "\t") do |csv|
-          csv << %w[jan_code isrc circle_name album_name track_name original_songs]
-          Track.includes(:spotify_tracks, :apple_music_tracks).missing_original_songs.order(jan_code: :desc).order(isrc: :asc).each do |track|
+        export_path = Rails.root.join('tmp/admin_exports/missing_original_songs_tracks.tsv')
+        ExportFile.tsv(export_path) do |csv|
+          csv << %w[jan_code isrc circle_name album_name track_name original_songs original_song_codes]
+          Track.includes(:spotify_tracks, :apple_music_tracks, :original_songs).missing_original_songs.order(jan_code: :desc).order(isrc: :asc).each do |track|
             csv << [
               track.jan_code,
               track.isrc,
               track.circle_name,
               track.display_album_name,
               track.display_name,
-              track.original_songs.map(&:title).join('/')
+              track.original_songs.map(&:title).join('/'),
+              OriginalSongTsvImport.export_codes(track.original_songs)
             ]
           end
         end
 
-        export_path = Rails.root.join('tmp/admin_exports/missing_original_songs_tracks.tsv')
-        FileUtils.mkdir_p(export_path.dirname)
-        File.write(export_path, tsv_data)
         succeed "TSVを作成しました: #{export_path.relative_path_from(Rails.root)}"
       end
     end
@@ -1125,6 +1111,18 @@ module Admin
       end
     end
 
+    class RepairYtmusicVideos < BaseAction
+      self.action_name = 'YouTube Music の動画情報を修復'
+
+      def handle(fields:, **)
+        repair = YtmusicVideoRepair.new(fields.fetch(:jans))
+        return repair.preview unless fields[:apply]
+
+        count = repair.apply!(fields.fetch(:confirm))
+        succeed "#{count}曲の動画と配信日情報を更新しました"
+      end
+    end
+
     class RepairYtmusicMultidisc < BaseAction
       self.action_name = 'YouTube Music 複数枚組の曲順を修復'
 
@@ -1169,24 +1167,16 @@ module Admin
       self.action_name = 'TSVファイルから楽曲と原曲の関連付けをインポート'
 
       def handle(**args)
-        field = args.values_at(:fields).first
-        tsv_file = field['tsv_file']
-        return error('Import error.') unless tsv_file&.content_type&.in?(['text/tab-separated-values'])
+        tsv_file = args.fetch(:fields, {})['tsv_file']
+        return error('TSVファイルを指定してください。') unless tsv_file.respond_to?(:path)
 
-        songs = CSV.table(tsv_file.path, col_sep: "\t", converters: nil, liberal_parsing: true)
-        Admin::ActionProgress.start(total: songs.size, message: 'TSVの楽曲紐づけをインポートしています')
-        songs.each do |song|
-          jan_code = song[:jan_code]
-          isrc = song[:isrc]
-          original_songs = song[:original_songs]
-          track = Track.find_by(jan_code:, isrc:)
-          if track.present? && original_songs.present?
-            original_song_list = OriginalSong.where(title: original_songs.split('/'), is_duplicate: false)
-            track.original_songs = original_song_list
-          end
-          Admin::ActionProgress.advance(message: "楽曲を処理しています: #{jan_code} / #{isrc}")
+        Admin::ActionProgress.start(total: 0, message: 'TSVの内容を検証しています')
+        result = OriginalSongTsvImport.from_file(tsv_file.path) do |current, total|
+          Admin::ActionProgress.update(current:, total:, message: '検証済みの原曲紐づけを反映しています')
         end
-        succeed('Completed!')
+        succeed(result.message)
+      rescue OriginalSongTsvImport::InvalidInput, SystemCallError => e
+        error(e.message)
       end
     end
 
@@ -1275,7 +1265,7 @@ module Admin
       self.action_name = 'サークルを設定'
 
       def handle(_args)
-        result = CircleAssignmentService.new.assign_missing
+        result = CircleAssignmentService.new.assign_missing(progress_callback: method(:record_progress))
         message = "処理完了: 対象#{result[:processed]}件、設定#{result[:assigned]}件、未設定#{result[:unassigned]}件"
 
         if result[:unassigned].positive?

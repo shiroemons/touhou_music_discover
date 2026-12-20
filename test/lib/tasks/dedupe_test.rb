@@ -35,8 +35,12 @@ class DedupeTaskTest < ActiveSupport::TestCase
     apple_music_id = "dedupe-task-am-#{SecureRandom.hex(4)}"
 
     ActiveRecord::Base.connection.remove_index(:apple_music_albums, name: 'index_apple_music_albums_on_apple_music_id')
-    2.times do
-      AppleMusicAlbum.create!(album:, apple_music_id:, name: 'Dedupe Task Album', label: Album::TOUHOU_MUSIC_LABEL)
-    end
+    edition = AppleMusicAlbum.create!(album:, apple_music_id:, name: 'Dedupe Task Album', label: Album::TOUHOU_MUSIC_LABEL)
+    duplicate = edition.dup
+    duplicate.selection_status = 'candidate'
+
+    assert_not duplicate.valid?
+    assert duplicate.errors.of_kind?(:apple_music_id, :taken)
+    duplicate.save!(validate: false)
   end
 end

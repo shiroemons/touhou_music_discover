@@ -23,6 +23,7 @@ module CatalogSnapshot
 
       service_records = load_service_records(album_ids:)
       title_resolutions = AlbumTitleResolver.for_many(albums)
+      albums.each { |album| album.cache_display_title_resolution(title_resolutions.fetch(album.id)) }
       release_resolutions = albums.to_h do |album|
         service_albums = CatalogSnapshot::SERVICE_DEFINITIONS.keys.index_with do |service|
           service_records.fetch(service).fetch(:albums).select { |record| record.album_id == album.id }

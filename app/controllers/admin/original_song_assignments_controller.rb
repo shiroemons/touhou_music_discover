@@ -14,6 +14,7 @@ module Admin
     DESK_ROWS = 30
     ALBUM_HEADING_ROWS = 2
     PASTED_ORIGINAL_SONG_DELIMITER_PATTERN = %r{[,、，/／]+}
+    PASTED_ORIGINAL_SONG_LIMIT = 30
 
     helper_method :album_view?
 
@@ -64,7 +65,13 @@ module Admin
     end
 
     def resolve
-      render json: { resolutions: pasted_original_song_resolutions }
+      queries = pasted_original_song_queries
+      if queries.size > PASTED_ORIGINAL_SONG_LIMIT
+        return render json: { error: t('admin.original_song_assignments.paste_limit', count: PASTED_ORIGINAL_SONG_LIMIT) },
+                      status: :unprocessable_content
+      end
+
+      render json: { resolutions: pasted_original_song_resolutions(queries) }
     end
 
     private
@@ -276,8 +283,8 @@ module Admin
       original_song_scope.limit(Admin::Resource::FORM_ASSOCIATION_AUTOCOMPLETE_LIMIT).map { |original_song| Admin::OriginalSongOption.for(original_song) }
     end
 
-    def pasted_original_song_resolutions
-      pasted_original_song_queries.map do |query|
+    def pasted_original_song_resolutions(queries)
+      queries.map do |query|
         {
           query:,
           options: candidate_original_songs(query).limit(10).map { |original_song| Admin::OriginalSongOption.for(original_song) }
@@ -288,7 +295,7 @@ module Admin
     def pasted_original_song_queries
       params.fetch(:text, '').to_s.each_line.flat_map do |line|
         pasted_original_song_queries_from_line(line)
-      end.compact_blank.uniq.first(30)
+      end.compact_blank.uniq
     end
 
     def pasted_original_song_queries_from_line(line)

@@ -5,12 +5,53 @@ require 'rake'
 require 'tmpdir'
 
 class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
+  include AdminCatalogFactory
+
   Rake::Task.define_task(:environment)
   load Rails.root.join('lib/tasks/touhou_music_discover.rake')
   load Rails.root.join('lib/tasks/streaming.rake')
 
   setup do
     Rake::Task['touhou_music_discover:export:for_algolia'].reenable
+  end
+
+  test 'CLIと管理画面で原曲未確定を保留し混在する曲を同じ基準で判定する' do
+    empty = Album.create!(jan_code: 'empty')
+    album = create_catalog_album('mixed', tracks: 3, services: [])
+    original, mixed, unknown = album.tracks.order(:isrc).to_a
+    original.original_songs << create_admin_original_song('original', title: 'オリジナル')
+    mixed.original_songs << [create_admin_original_song('other', title: 'その他'), create_admin_original_song('song')]
+    mixed.update!(is_touhou: false)
+    album.update!(is_touhou: false)
+    task = Rake::Task['touhou_music_discover:change_is_touhou_flag']
+    state = -> { [empty, album, original, mixed, unknown].map { it.reload.is_touhou } }
+    before = state.call
+    output, = capture_io { with_env('DRY_RUN' => '1') { task.execute } }
+
+    assert_includes output, '変更予定: 2件'
+    assert_equal before, state.call
+    capture_io { with_env('DRY_RUN' => '0') { task.execute } }
+
+    assert_equal [true, false, false, true, true], state.call
+    original.update!(is_touhou: true)
+    mixed.update!(is_touhou: false)
+    Admin::Actions::ChangeTouhouFlag.new.handle({})
+
+    assert_equal [true, false, false, true, true], state.call
+  end
+
+  test 'サークル設定はLINE MUSICだけでもプレビューと本適用が一致する' do
+    album = create_catalog_album('line-only', services: [:line_music])
+    circle = Circle.create!(name: '配信サークル')
+    album.line_music_album.update!(payload: { 'artists' => [{ 'artist_name' => circle.name }] })
+    task = Rake::Task['touhou_music_discover:associate_album_with_circle']
+    output, = capture_io { with_env('DRY_RUN' => '1') { task.execute } }
+
+    assert_includes output, '設定予定: 1件'
+    assert_empty album.reload.circles
+    capture_io { with_env('DRY_RUN' => '0') { task.execute } }
+
+    assert_equal [circle], album.reload.circles.to_a
   end
 
   test 'spotify export outputs active spotify albums only' do
@@ -62,6 +103,31 @@ class TouhouMusicDiscoverExportTest < ActiveSupport::TestCase
     tracks.each { |track| assert_includes output, track.isrc }
     original_songs.each { |original_song| assert_includes output, original_song.title }
     assert_operator original_song_queries, :<=, 1
+  end
+
+  test '原曲TSVの入出力で先頭ゼロのJANと同名原曲のコードと引用を保持する' do
+    original = Original.create!(code: 'roundtrip-source', title: '作品', short_title: '作品', original_type: 'windows', series_order: 1)
+    title = "曲名/別名\t\"引用\"\n続き"
+    song = OriginalSong.create!(code: '001001', original:, title:, track_number: 1)
+    OriginalSong.create!(code: '001002', original:, title:, track_number: 2)
+    album = Album.create!(jan_code: '0123456789012')
+    track = Track.create!(album:, isrc: 'JPABC1234567')
+    track.original_songs << song
+
+    Dir.mktmpdir do |directory|
+      Dir.chdir(directory) do
+        Rake::Task['touhou_music_discover:export:touhou_music_with_original_songs'].execute
+        row = CSV.read('tmp/export/touhou_music_with_original_songs.tsv', col_sep: "\t", headers: true).first
+
+        assert_equal album.jan_code, row['jan']
+        assert_equal title, row['original_songs']
+        assert_equal [song.code], JSON.parse(row['original_song_codes'])
+        track.original_songs = []
+        Rake::Task['touhou_music_discover:import:touhou_music_with_original_songs'].execute
+
+        assert_equal [song], track.reload.original_songs
+      end
+    end
   end
 
   test 'slim export uses one normalized title source for the album' do

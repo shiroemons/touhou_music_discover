@@ -12,16 +12,11 @@ module AppleMusic
     end
 
     def get(path, params = {})
-      response = connection.get(path, params)
-      handle_response(response)
+      request(require_body: true) { connection.get(path, params) }
     end
 
     def post(path, body = {})
-      response = connection.post(path, body) do |req|
-        req.headers['Content-Type'] = 'application/json'
-        req.body = body.to_json
-      end
-      handle_response(response)
+      request { connection.post(path, body) }
     end
 
     private
@@ -38,9 +33,13 @@ module AppleMusic
       end
     end
 
-    def handle_response(response)
+    def request(require_body: false)
+      response = yield
       case response.status
       when 200..299
+        return if response.status == 204 && !require_body
+        raise ApiError.new('Invalid Apple Music response', response) unless valid_body?(response.body)
+
         response.body
       when 401
         raise ApiError.new('Unauthorized. Please check your authentication credentials.', response)
@@ -49,9 +48,45 @@ module AppleMusic
       when 429
         raise ApiError.new('Rate limit exceeded. Please try again later.', response)
       else
-        error_message = response.body.dig('errors', 0, 'detail') || "Request failed with status #{response.status}"
-        raise ApiError.new(error_message, response)
+        errors = response.body['errors'] if response.body.is_a?(Hash)
+        detail = errors.first['detail'] if errors.is_a?(Array) && errors.first.is_a?(Hash)
+        raise ApiError.new(detail.presence || 'Request failed', response)
       end
+    rescue Faraday::ParsingError => e
+      raise ApiError.new('Invalid JSON', e.response)
+    end
+
+    def valid_body?(body)
+      return false unless body.is_a?(Hash)
+
+      if body.key?('results')
+        results = body['results']
+        return results.is_a?(Hash) && results.values.all? { it.is_a?(Hash) && valid_body?(it) }
+      end
+
+      valid_resources?(body['data'])
+    end
+
+    def valid_resources?(data)
+      data.is_a?(Array) && data.all? do |item|
+        next false unless item.is_a?(Hash) && item['id'].is_a?(String) && item['id'].present?
+        next false unless valid_attributes?(item['attributes'])
+
+        relationships = item['relationships']
+        next true if relationships.nil?
+        next false unless relationships.is_a?(Hash)
+
+        relationships.slice('albums', 'tracks').values.all? do |relation|
+          relation.is_a?(Hash) && valid_resources?(relation['data'])
+        end
+      end
+    end
+
+    def valid_attributes?(attributes)
+      return true if attributes.nil?
+      return false unless attributes.is_a?(Hash)
+
+      %w[discNumber trackNumber trackCount durationInMillis].all? { |key| attributes[key].nil? || attributes[key].is_a?(Integer) }
     end
   end
 end

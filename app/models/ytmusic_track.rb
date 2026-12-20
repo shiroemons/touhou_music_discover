@@ -1,6 +1,16 @@
 # frozen_string_literal: true
 
 class YtmusicTrack < ApplicationRecord
+  include AffectsAlbumTitle
+  include StreamingPayload
+
+  include StreamingTrackParent
+
+  check_parent :ytmusic_album
+  validates :track_id, uniqueness: { scope: :ytmusic_album_id }
+  validates :name, :video_id, presence: true
+  validates :playlist_id, presence: true, if: :will_save_change_to_video_id?
+
   default_scope { includes(:album).order('albums.jan_code desc').order(track_number: :asc) }
 
   belongs_to :album
@@ -52,21 +62,16 @@ class YtmusicTrack < ApplicationRecord
     ytm_album = album.ytmusic_album
     return unless ytm_album&.selected?
 
-    matched = YtmusicAlbum::Match.new(album, ytm_album.payload).tracks
-    return if matched.empty? || matched.size != ytm_album.total_tracks
+    matched = matched_videos(album, ytm_album)
+    return if matched.empty?
 
-    existing = ytm_album.ytmusic_tracks.index_by(&:track_id)
-    complete = matched.all? do |track_id, video|
-      row = existing[track_id]
-      row && row.album_id == album.id && row.video_id == video['video_id'] && row.playlist_id == video['playlist_id'] &&
-        row.url.present? && row.url == video['url'] && row.name == video['title'] && row.track_number == video['track_number']
-    end
-    return if complete
+    existing = ytm_album.ytmusic_tracks.to_a
+    return if existing.size == matched.size && existing.all? { |row| row.album_id == album.id && row.matches_video?(matched[row.track_id]) }
 
     ytm_album.with_lock do
-      next unless ytm_album.selected?
+      next unless ytm_album.selected? && ytm_album.album_id == album.id
 
-      YtmusicAlbum::Match.new(ytm_album.album, ytm_album.payload).tracks.each do |track_id, video|
+      matched_videos(ytm_album.album, ytm_album).each do |track_id, video|
         persist_video(ytm_album, track_id, video)
       end
     end
@@ -76,32 +81,61 @@ class YtmusicTrack < ApplicationRecord
     ytm_album.with_lock do
       next if ytm_album.album_id != album_id || !ytm_album.selected?
 
-      matched = YtmusicAlbum::Match.new(ytm_album.album, ytm_album.payload).tracks
-      next unless matched.size == ytm_album.total_tracks && matched[track_id] && matched[track_id] == ytm_track
+      matched = matched_videos(ytm_album.album, ytm_album)
+      next unless matched[track_id] && matched[track_id] == ytm_track
 
       persist_video(ytm_album, track_id, ytm_track)
     end
   end
 
+  def self.matched_videos(album, edition)
+    match = YtmusicAlbum::Match.new(album, edition.payload)
+    matched = match.tracks
+    return matched if YtmusicAlbum::Match.valid_listing?(matched.values, edition.total_tracks, edition.playlist_url)
+
+    Rails.logger.warn "YouTube Music #{album.jan_code} 保留 #{match.reason || '曲数・再生先が不完全'}"
+    {}
+  end
+  private_class_method :matched_videos
+
   def self.persist_video(edition, track_id, video)
     video_id, playlist_id, url = video.values_at('video_id', 'playlist_id', 'url')
-    return if video_id.blank? || playlist_id.blank? || url != "https://music.youtube.com/watch?v=#{video_id}&list=#{playlist_id}"
-
     row = unscoped.find_or_initialize_by(ytmusic_album_id: edition.id, track_id:)
-    return if row.persisted? && (row.album_id != edition.album_id || row.video_id != video_id)
+    if row.persisted?
+      return row.update_track(video)
+    elsif unscoped.exists?(ytmusic_album_id: edition.id, video_id:)
+      Rails.logger.warn "YouTube Music #{edition.browse_id} 保留 #{video_id} は別の曲に登録済み"
+      return
+    end
 
     row.update!(album_id: edition.album_id, video_id:, playlist_id:, url:, name: video['title'],
                 track_number: video['track_number'], payload: video)
   end
   private_class_method :persist_video
 
+  def matches_video?(video)
+    fields = %w[video_id playlist_id url title track_number]
+    video && video_id == video['video_id'] && playlist_id == video['playlist_id'] &&
+      url == video['url'] && name == video['title'] && track_number == video['track_number'] &&
+      payload.is_a?(Hash) && payload.values_at(*fields) == video.values_at(*fields)
+  end
+
   def update_track(ytm_track)
     return false unless ytmusic_album.selected? && ytmusic_album.album_id == album_id && track.jan_code == jan_code
-    return false if video_id != ytm_track['video_id'] || playlist_id != ytm_track['playlist_id'] || track_number != ytm_track['track_number']
-    return false unless Array(ytmusic_album.payload&.dig('tracks')).include?(ytm_track)
+
+    items = ytmusic_album.payload&.dig('tracks')
+    return false unless YtmusicAlbum::Match.valid_listing?(items, ytmusic_album.total_tracks, ytmusic_album.playlist_url)
+    return false unless items.include?(ytm_track)
+
+    if video_id != ytm_track['video_id'] || playlist_id != ytm_track['playlist_id'] || track_number != ytm_track['track_number'] ||
+       (payload.is_a?(Hash) && payload['video_id'].present? && payload['video_id'] != video_id)
+      Rails.logger.warn "YouTube Music #{id} 保留 登録済み動画・曲番と取得内容が不一致"
+      return false
+    end
 
     update(
       name: ytm_track['title'],
+      url: ytm_track['url'],
       track_number: ytm_track['track_number'],
       payload: ytm_track
     )

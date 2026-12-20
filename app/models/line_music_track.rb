@@ -1,6 +1,15 @@
 # frozen_string_literal: true
 
 class LineMusicTrack < ApplicationRecord
+  include AffectsAlbumTitle
+  include StreamingPayload
+
+  include StreamingTrackParent
+
+  check_parent :line_music_album
+  validates :line_music_id, presence: true, uniqueness: { scope: :line_music_album_id }
+  validates :name, presence: true
+
   class SourceAlbumMismatchError < StandardError; end
   class SourceTrackMismatchError < StandardError; end
 
@@ -48,7 +57,7 @@ class LineMusicTrack < ApplicationRecord
       Album.includes(
         { spotify_album: { spotify_tracks: :track } },
         { apple_music_album: { apple_music_tracks: :track } },
-        { line_music_album: :line_music_tracks }
+        { line_music_album: { line_music_tracks: :track } }
       ).where(id: ids).then do |records|
         ParallelRunner.each(records, workers: :line_music, finish: finish_callback) do |r|
           process_album(r)
@@ -70,7 +79,7 @@ class LineMusicTrack < ApplicationRecord
 
     lm_album = album.line_music_album
 
-    if lm_album.total_tracks == lm_album.line_music_tracks.size
+    if complete?(lm_album)
       Rails.logger.info "すべてのトラックが既に登録済みのためスキップします: #{lm_album.name} (#{lm_album.line_music_tracks.size}/#{lm_album.total_tracks})"
       return
     end
@@ -85,6 +94,14 @@ class LineMusicTrack < ApplicationRecord
 
     fetch_match_and_save_tracks(source_track_sets, lm_album)
     Rails.logger.info "トラック処理完了: #{lm_album.name} (現在: #{lm_album.line_music_tracks.reload.size}/#{lm_album.total_tracks})"
+  end
+
+  def self.complete?(edition)
+    StreamingTrackImport.complete?(edition, edition.line_music_tracks.to_a, :line_music_id, []) do |row|
+      row.line_music_album_id == edition.id && row.payload['track_id'] == row.line_music_id &&
+        row.payload.dig('album', 'album_id') == edition.line_music_id &&
+        row.payload.values_at('disc_number', 'track_number') == [row.disc_number, row.track_number]
+    end
   end
 
   def self.match_and_save_tracks_for_spotify(spotify_album, line_music_album)
@@ -281,14 +298,10 @@ class LineMusicTrack < ApplicationRecord
     url = "https://music.line.me/webapp/track/#{lm_track.track_id}"
     Rails.logger.info "LINE MUSIC トラック情報保存: #{lm_track.track_title} (ID: #{lm_track.track_id})"
 
-    line_music_track = ::LineMusicTrack.find_or_create_by!(
+    line_music_track = ::LineMusicTrack.find_or_initialize_by(
       line_music_album_id: lm_album.id,
       line_music_id: lm_track.track_id
-    ) do |record|
-      record.album_id = canonical_album_id
-      record.track_id = track_id
-      record.name = lm_track.track_title
-    end
+    )
 
     line_music_track.update!(
       album_id: canonical_album_id,

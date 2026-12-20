@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 class SpotifyAlbum < ApplicationRecord
+  include AffectsAlbumTitle
+  include StreamingPayload
+
+  immutable_reference :album_id
+  validates :spotify_id, presence: true, uniqueness: true
+  validates :name, :label, :album_type, presence: true
+
   default_scope { includes(:album).order('albums.jan_code desc') }
 
   has_many :spotify_tracks,
@@ -58,9 +65,9 @@ class SpotifyAlbum < ApplicationRecord
 
   def artist_name
     # payload['artists']が1つ以上でその1つの名前がZUNの場合は、ZUNを削除して連結する
-    return payload['artists'].reject { it['name'] == 'ZUN' }.map { it['name'] }.join(' / ') if payload['artists'].size > 1 && payload['artists'].any? { it['name'] == 'ZUN' }
-
-    payload['artists']&.map { it['name'] }&.join(' / ')
+    names = Array(payload&.fetch('artists', nil)).pluck('name')
+    names.delete('ZUN') if names.size > 1
+    names.join(' / ').presence
   end
 
   def image_url
@@ -132,7 +139,8 @@ class SpotifyAlbum < ApplicationRecord
   def edition_complete?(rows = matching_tracks)
     known_ids = Array(payload&.dig('tracks', 'items')).map { it.dig('linked_from', 'id') || it['id'] }
     StreamingTrackImport.complete?(self, rows, :spotify_id, known_ids) do |row|
-      row.payload.dig('external_ids', 'isrc') == row.isrc && row.payload['linked_from'].blank?
+      row.spotify_album_id == id && row.duration_ms.to_i.positive? && row.payload['id'] == row.spotify_id &&
+        row.payload.dig('external_ids', 'isrc') == row.isrc && row.payload['linked_from'].blank?
     end
   end
 

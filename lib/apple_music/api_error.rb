@@ -2,11 +2,12 @@
 
 module AppleMusic
   class ApiError < StandardError
-    attr_reader :response
+    attr_reader :response, :status
 
     def initialize(message, response = nil)
-      super(message)
       @response = response
+      @status = response&.status
+      super("Apple Music HTTP #{status}: #{message}")
     end
   end
 end

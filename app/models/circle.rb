@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Circle < ApplicationRecord
+  validates :name, presence: true, uniqueness: true
+
   has_many :circles_albums, dependent: :destroy
   has_many :albums, through: :circles_albums
 

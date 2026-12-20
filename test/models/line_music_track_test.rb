@@ -63,6 +63,26 @@ class LineMusicTrackTest < ActiveSupport::TestCase
     end
   end
 
+  test '同数でも曲IDや盤内位置が違えば再確認し完全なら再取得しない' do
+    album, sources, edition = create_apple_music_catalog(track_titles: %w[A B], line_total_tracks: 2)
+    rows = sources.map do |source|
+      number = source.track_number
+      payload = { 'track_id' => "id#{number}", 'album' => { 'album_id' => edition.line_music_id },
+                  'disc_number' => 1, 'track_number' => number }
+      LineMusicTrack.create!(album:, line_music_album: edition, track: source.track, name: source.name, url: 'url',
+                             line_music_id: payload['track_id'], disc_number: 1, track_number: number, payload:)
+    end
+
+    assert LineMusicTrack.complete?(edition.reload)
+    LineMusicTrack.process_album(album.reload)
+    rows.last.update!(line_music_id: 'different')
+
+    assert_not LineMusicTrack.complete?(edition.reload)
+    rows.last.update!(line_music_id: 'id2', track_number: 1, payload: rows.last.payload.merge('track_number' => 1))
+
+    assert_not LineMusicTrack.complete?(edition.reload)
+  end
+
   test 'reports progress while fetching LINE MUSIC tracks' do
     album = Album.create!(jan_code: "line-music-track-progress-#{SecureRandom.hex(4)}")
     updates = []

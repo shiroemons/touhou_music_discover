@@ -529,6 +529,7 @@ ja:
       unresolved_message: "%{terms}は、まだ原曲が決まっていません。保存すると、この文字は消えます。このまま保存しますか？"
       leave_message: "保存していない原曲があります。保存せずに移動しますか？"
       paste_hint: "複数行は区切り文字があれば曲ごとに配布。区切り文字なしは現在の曲へ。Shift貼り付けで1行ずつ配布。Ctrl/Cmd+Zで戻し、Ctrl/Cmd+Shift+Zでやり直せます。"
+      paste_limit: "原曲が多すぎます。1回につき%{count}曲以内に分けてください。"
       save: "保存"
       empty: "対象の楽曲はありません。"
       empty_description: "原曲未設定の楽曲はありません。"
@@ -1043,7 +1044,7 @@ ja:
       import_tracks_with_original_songs:
         name: "TSVから原曲を付ける"
         hint: "TSVに書いた曲の原曲を、書いた内容に置き換えます"
-        description: "TSVにある楽曲の原曲を、原曲の列の内容に置き換えます。列が空の楽曲は変えません。"
+        description: 'UTF-8のTSV（64 MiB、10万行、1セル65,536文字まで）を指定します。janまたはjan_code、isrcと原曲の列が必要です。original_song_codesは原曲コードのJSON配列（例 ["010101"]）で、[]を指定すると紐づけを解除します。コード列が空欄のときはoriginal_songsの原曲名を使用し、両方が空欄なら現状を維持します。解決できない原曲名や不正な行があれば、全件の更新を中止します。'
         fields:
           tsv_file:
             label: "TSVファイル"

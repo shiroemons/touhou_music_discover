@@ -3,6 +3,10 @@
 class OriginalSong < ApplicationRecord
   self.primary_key = :code
 
+  immutable_reference :code
+  validates :code, presence: true, uniqueness: true
+  validates :title, :track_number, presence: true
+
   # 紐づけが消えるたびに曲を更新する。原曲付けの保存と違う順で曲を押さえると、互いに待ち合って保存が失敗する。
   before_destroy { tracks.reorder(:id).lock('FOR UPDATE OF tracks').load }
 

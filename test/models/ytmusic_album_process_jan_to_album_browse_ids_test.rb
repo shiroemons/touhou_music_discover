@@ -9,6 +9,10 @@ class YtmusicAlbumProcessJanToAlbumBrowseIdsTest < ActiveSupport::TestCase
         'title' => title,
         'playlist_url' => playlist_url,
         'track_total_count' => track_total_count,
+        'tracks' => (1..track_total_count).map do |n|
+          { 'track_number' => n, 'title' => "曲#{n}", 'video_id' => "v#{n}", 'playlist_id' => 'test',
+            'url' => "https://music.youtube.com/watch?v=v#{n}&list=test" }
+        end,
         'year' => year
       }
     end

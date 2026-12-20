@@ -22,7 +22,7 @@ function distributeRows(text, { rowsBelow }) {
   controller.history = { controllerFor: () => ({ historyChange: () => ({}) }), begin: () => ({}) }
 
   try {
-    controller.resolvePastedRows(text)
+    controller.resolvePastedRows(controller.pastedRows(text))
   } finally {
     globalThis.window = previousWindow
   }
@@ -39,6 +39,17 @@ test("tells how many pasted rows did not fit and assigns the others", () => {
 test("stays quiet when every pasted row fits", () => {
   assert.deepEqual(distributeRows("A / B\nC / D", { rowsBelow: 2 }).toasts, [])
   assert.deepEqual(distributeRows("A / B\nC / D", { rowsBelow: 3 }).toasts, [])
+})
+
+test("keeps blank rows and empty final TSV cells in their original positions", () => {
+  const { assigned, toasts } = distributeRows("\r\ntrack 1\tSong A\r\ntrack 2\t\r\nSong C\r\n", { rowsBelow: 4 })
+
+  assert.deepEqual(assigned, [[], ["Song A"], [], ["Song C"]])
+  assert.deepEqual(toasts, [])
+})
+
+test("does not use the track title if the only pasted original-song cell is empty", () => {
+  assert.deepEqual(buildController().pastedRows("Track name\t"), [""])
 })
 
 test("opens the candidates on the side with more room", () => {
@@ -144,6 +155,48 @@ test("ignores a stale search failure after a newer query has started", async () 
     globalThis.fetch = previousFetch
     globalThis.window = previousWindow
   }
+})
+
+test("ignores JSON completed after a newer search and leaves its candidates in place", async (context) => {
+  const originalWindow = globalThis.window
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { globalThis.window = originalWindow })
+  const pending = new Map()
+  context.mock.method(globalThis, "fetch", async (url, { signal }) => ({
+    ok: true,
+    json: () => new Promise((resolve) => pending.set(new URL(url).searchParams.get("q"), { signal, resolve }))
+  }))
+
+  const controller = buildController()
+  const old = controller.loadOptions("old", { activateFirst: true })
+  await Promise.resolve()
+  const current = controller.loadOptions("new", { activateFirst: true })
+  await Promise.resolve()
+  pending.get("new").resolve({ options: ["new"] })
+  await current
+  assert.equal(pending.get("old").signal.aborted, true)
+  pending.get("old").resolve({ options: ["old"] })
+  await old
+  assert.deepEqual(controller.renderedOptions, ["new"])
+  assert.equal(controller.loadedQuery, "new")
+})
+
+test("releases the search busy state and offers retry when the request times out", async (context) => {
+  const originalWindow = globalThis.window
+  globalThis.window = { location: { origin: "http://example.test" } }
+  context.after(() => { globalThis.window = originalWindow })
+  context.mock.timers.enable({ apis: ["setTimeout"] })
+  context.mock.method(globalThis, "fetch", (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason))
+  }))
+  const controller = buildController()
+  const loading = controller.loadOptions("slow", { activateFirst: true })
+  context.mock.timers.tick(10000)
+  await loading
+
+  assert.equal(controller.listboxTarget.attributes["aria-busy"], undefined)
+  assert.equal(controller.errorShown, true)
+  assert.equal(typeof controller.retryAction, "function")
 })
 
 function buildKeyboardController({ options = [], activeIndex = -1 } = {}) {
