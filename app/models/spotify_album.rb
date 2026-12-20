@@ -138,7 +138,8 @@ class SpotifyAlbum < ApplicationRecord
   def edition_complete?(rows = matching_tracks)
     known_ids = Array(payload&.dig('tracks', 'items')).map { it.dig('linked_from', 'id') || it['id'] }
     StreamingTrackImport.complete?(self, rows, :spotify_id, known_ids) do |row|
-      row.payload.dig('external_ids', 'isrc') == row.isrc && row.payload['linked_from'].blank?
+      row.spotify_album_id == id && row.duration_ms.to_i.positive? && row.payload['id'] == row.spotify_id &&
+        row.payload.dig('external_ids', 'isrc') == row.isrc && row.payload['linked_from'].blank?
     end
   end
 

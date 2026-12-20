@@ -99,6 +99,29 @@ class AppleMusicTrackTest < ActiveSupport::TestCase
     assert_equal song.url, row.reload.url
   end
 
+  test 'ISRCから既存作品の不足曲を補い、完全な曲目は再取得しない' do
+    album = create_apple_music_album
+    album.update!(total_tracks: 1, payload: { 'relationships' => { 'tracks' => { 'data' => [{ 'id' => 'one' }] } } })
+    song = build_api_track(id: 'one', isrc: 'recording')
+    song.define_singleton_method(:albums) { { 'data' => [{ 'id' => album.apple_music_id }] } }
+    songs = Class.new
+    songs.define_singleton_method(:get_collection_by_isrc) { |_| [song] }
+    requests = []
+    albums = Class.new
+    albums.define_singleton_method(:get_relationship) do |id, *|
+      requests << id
+      [song]
+    end
+    stub_const(AppleMusic, :Song, songs) do
+      stub_const(AppleMusic, :Album, albums) do
+        2.times { AppleMusicClient::Track.fetch_tracks_by_isrc(song.isrc) }
+      end
+    end
+
+    assert_equal [album.apple_music_id], requests
+    assert_equal song.id, album.apple_music_tracks.sole.apple_music_id
+  end
+
   private
 
   def create_apple_music_album

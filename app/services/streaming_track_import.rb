@@ -27,21 +27,22 @@ class StreamingTrackImport
   end
 
   def self.complete?(edition, tracks, id_key, known_ids)
-    return false if edition.total_tracks.nil? || tracks.size != edition.total_tracks
+    return false unless edition.total_tracks.to_i.positive? && tracks.size == edition.total_tracks
+    return false if tracks.map(&:track_id).uniq.size != tracks.size
 
     ids = tracks.map { it.public_send(id_key) }
     return false if ids.any?(&:blank?) || ids.uniq.size != ids.size || ids.first(known_ids.size) != known_ids
 
     valid = tracks.all? do |row|
-      row.album_id == edition.album_id && row.track.jan_code == edition.jan_code && row.isrc.present? &&
-        row.name.present? && row.url.present? && row.duration_ms.to_i.positive? &&
-        row.payload&.dig('id') == row.public_send(id_key) && yield(row)
+      row.album_id == edition.album_id && row.track&.jan_code == edition.jan_code && row.isrc.present? &&
+        row.name.present? && row.url.present? && row.payload.is_a?(Hash) && yield(row)
     end
     return false unless valid
 
     discs = tracks.group_by(&:disc_number)
-    discs.keys.compact.sort == (1..discs.size).to_a && discs.values.all? do |disc|
-      disc.filter_map(&:track_number).sort == (1..disc.size).to_a
-    end
+    return false unless discs.keys.compact.sort == (1..discs.size).to_a
+
+    contiguous = ->(rows) { rows.map(&:track_number) == (1..rows.size).to_a }
+    contiguous.call(tracks) || discs.values.all?(&contiguous)
   end
 end
