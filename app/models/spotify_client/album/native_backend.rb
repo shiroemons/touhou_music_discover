@@ -15,6 +15,7 @@ module SpotifyClient
           # 検索は100件境界で next が nil でも、次の offset に結果が存在する。
           break if page.items.size < SEARCH_LIMIT
 
+          yield offset if block_given?
           puts "year:#{year}\toffset: #{offset}"
           # リクエスト間に短いディレイを追加
           sleep 1

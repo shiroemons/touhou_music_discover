@@ -1,10 +1,11 @@
 <% status = action_run.fetch('status', 'processing') %>
-<% total = action_run.fetch('total', 0).to_i %>
-<% current = action_run.fetch('current', 0).to_i %>
+<% progress = admin_action_progress(action_run) %>
 <% active_status = Admin::ActionRun.active_status?(status) %>
 <% queued = status == 'queued' %>
-<% progress_not_started = status == 'error' && current.zero? && total.zero? %>
-<% percent = total.positive? ? [(current.to_f / total * 100).round, 100].min : (status == 'completed' ? 100 : 0) %>
+<% progress_not_started = status == 'error' && action_run['current'].to_i.zero? && action_run['total'].to_i.zero? %>
+<% indeterminate = status == 'processing' && progress.percent.nil? %>
+<% percent = progress.percent || 0 %>
+<% status_label = t("admin.actions.progress.statuses.#{status}", default: status.humanize) %>
 
 <section
   id="admin-action-progress"
@@ -13,8 +14,8 @@
   data-polling="<%= active_status %>"
 >
   <header class="adm-panel-head">
-    <h2 aria-live="polite" aria-atomic="true"><%= t("admin.actions.progress.statuses.#{status}", default: status.humanize) %></h2>
-    <span class="adm-num admin-action-progress-percent"><%= queued || progress_not_started ? '—' : "#{percent}%" %></span>
+    <h2 aria-live="polite" aria-atomic="true"><%= [status_label, progress.step].compact.join(' · ') %></h2>
+    <span class="adm-num admin-action-progress-percent"><%= queued || progress_not_started || (progress.step && indeterminate) ? '—' : "#{percent}%" %></span>
   </header>
   <div class="adm-panel-body">
     <div class="adm-alert adm-alert--crit"
@@ -31,12 +32,13 @@
     </div>
 
     <div
-      class="adm-progress-bar admin-action-progress-meter <%= 'is-indeterminate' if total.zero? && status == 'processing' %>"
+      class="adm-progress-bar admin-action-progress-meter <%= 'is-indeterminate' if indeterminate %>"
       role="progressbar"
       aria-valuemin="0"
       aria-valuemax="100"
-      aria-valuetext="<%= t("admin.actions.progress.statuses.#{status}", default: status.humanize) %>"
-      <% unless queued || progress_not_started || (status == 'processing' && total.zero?) %>
+      aria-label="<%= progress.step || status_label %>"
+      aria-valuetext="<%= progress.count || status_label %>"
+      <% unless queued || progress_not_started || indeterminate %>
         aria-valuenow="<%= percent %>"
       <% end %>
     >
@@ -44,8 +46,8 @@
     </div>
 
     <div class="adm-progress-text admin-action-progress-meta">
-      <% if total.positive? %>
-        <span class="adm-num"><%= t('admin.actions.progress.count', current:, total:) %></span>
+      <% if progress.count %>
+        <span class="adm-num"><%= progress.count %></span>
       <% end %>
       <% if active_status && action_run['message'].present? %>
         <span><%= action_run['message'] %></span>

@@ -331,27 +331,28 @@ module Admin
       self.action_name = '一括取得'
 
       def handle(**_args)
+        progress_callback = progress_recorder&.method(:update_step)
         Admin::ActionProgress.start(total: 7, message: 'Spotify アルバムを取得しています')
 
-        SpotifyClient::Album.fetch_touhou_albums
+        SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
 
-        AppleMusicTrack.fetch_tracks_and_albums
+        AppleMusicTrack.fetch_tracks_and_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'YouTube Music アルバムを取得しています')
 
-        YtmusicAlbum.fetch_albums
+        YtmusicAlbum.fetch_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'YouTube Music トラックを取得しています')
 
-        YtmusicTrack.fetch_tracks
+        YtmusicTrack.fetch_tracks(progress_callback:)
         Admin::ActionProgress.advance(message: 'LINE MUSIC アルバムを取得しています')
 
-        LineMusicAlbum.fetch_albums
+        LineMusicAlbum.fetch_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'LINE MUSIC トラックを取得しています')
 
-        LineMusicTrack.fetch_tracks
+        LineMusicTrack.fetch_tracks(progress_callback:)
         Admin::ActionProgress.advance(message: 'サークルを設定しています')
 
-        CircleAssignmentService.new.assign_missing
+        CircleAssignmentService.new.assign_missing(progress_callback:)
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
         succeed 'Done!'

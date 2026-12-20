@@ -61,6 +61,13 @@ module Admin
       end
     end
 
+    # 工程内で対象が切り替わると件数はリセットされる。完了した工程数とは別に記録する。
+    def update_step(current:, total:, message:, **)
+      @mutex.synchronize do
+        persist(message:, step_progress: { current:, total: })
+      end
+    end
+
     def record_message(message)
       text = message.to_s
       if (match = text.match(PROGRESS_PATTERN))
@@ -75,10 +82,11 @@ module Admin
 
     private
 
-    def persist(message: nil)
+    def persist(message: nil, step_progress: {})
       attrs = {
         current: @current,
         total: @total,
+        step_progress:,
         message: message.presence,
         updated_at: Time.current.iso8601
       }

@@ -15,8 +15,11 @@ class AppleMusicTrack < ApplicationRecord
   scope :is_touhou, -> { eager_load(:track).where(tracks: { is_touhou: true }) }
   scope :non_touhou, -> { eager_load(:track).where(tracks: { is_touhou: false }) }
 
-  def self.fetch_tracks_and_albums
-    Track.missing_apple_music_tracks.find_each do |track|
+  def self.fetch_tracks_and_albums(progress_callback: nil)
+    tracks = Track.missing_apple_music_tracks
+    total = tracks.count if progress_callback
+    tracks.find_each.with_index do |track, index|
+      progress_callback&.call(current: index, total:, message: "Apple Music アルバムとトラックを取得中（#{track.isrc}）")
       AppleMusicClient::Track.fetch_tracks_by_isrc(track.isrc)
     end
   end

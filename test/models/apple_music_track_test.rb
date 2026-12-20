@@ -61,6 +61,22 @@ class AppleMusicTrackTest < ActiveSupport::TestCase
     end
   end
 
+  test '未取得の楽曲を問い合わせる前に処理済み件数とISRCを通知する' do
+    album = Album.create!(jan_code: "apple-progress-#{SecureRandom.hex(4)}")
+    2.times { Track.create!(album:, isrc: "ISRC#{SecureRandom.hex(4)}") }
+    fetched = []
+    updates = []
+    client = Class.new
+    client.define_singleton_method(:fetch_tracks_by_isrc) { |isrc| fetched << isrc }
+
+    stub_const(AppleMusicClient, :Track, client) do
+      AppleMusicTrack.fetch_tracks_and_albums(progress_callback: ->(**attrs) { updates << attrs })
+    end
+
+    assert_equal [[0, 2], [1, 2]], updates.pluck(:current, :total)
+    fetched.zip(updates).each { |isrc, update| assert_includes update[:message], isrc }
+  end
+
   private
 
   def create_apple_music_album

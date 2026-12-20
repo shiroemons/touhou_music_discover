@@ -27,9 +27,11 @@ class CircleAssignmentServiceTest < ActiveSupport::TestCase
       }
     )
 
-    result = CircleAssignmentService.new.assign_missing
+    updates = []
+    result = CircleAssignmentService.new.assign_missing(progress_callback: ->(**attrs) { updates << attrs })
 
     assert_equal [circle], album.reload.circles.to_a
+    assert_equal [1, 1], updates.last.values_at(:current, :total)
     assert_equal({ processed: 1, assigned: 1, unassigned: 0 }, result)
   end
 

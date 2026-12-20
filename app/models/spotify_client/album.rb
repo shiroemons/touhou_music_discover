@@ -2,6 +2,8 @@
 
 module SpotifyClient
   class Album
+    class ProgressError < StandardError; end
+
     LIMIT = 50
     SEARCH_LIMIT = 10
     JAN_SEARCH_LIMIT = 10
@@ -24,7 +26,7 @@ module SpotifyClient
         progress_callback&.call(
           current: processed_count,
           total: years.size,
-          message: "Spotify アルバムを処理しています: #{year}年 (#{processed_count}/#{years.size})"
+          message: "Spotify アルバムの確認を終了しました（#{year}年）"
         )
       end
 
@@ -34,6 +36,7 @@ module SpotifyClient
       # これは元々の挙動と同じであり、今回の変更によるリグレッションではない。
       ParallelRunner.each(years, workers: :spotify, finish: finish_callback) do |year|
         keyword = "#{KEYWORD} year:#{year}"
+        report_search_progress(progress_callback, year, processed_count, years.size)
         # 全カタログ取得の処理であり、年単位でスキップするとアルバムが欠落してしまうため、
         # デフォルト(tries: 5)より大きいリトライ回数を明示的に指定する。
         # ただし旧実装(429を無限リトライしていた)と異なり上限は設けてあり、
@@ -41,15 +44,30 @@ module SpotifyClient
         SpotifyRetry.with_retry(source: 'SpotifyClient::Album.fetch_touhou_albums', tries: 10) do |attempt, exception|
           puts "Retrying year:#{year} (attempt #{attempt}) after #{exception.class}: #{exception.message}" if attempt.positive?
 
-          search_and_save_albums(keyword, year)
+          search_and_save_albums(keyword, year) do |offset|
+            report_search_progress(progress_callback, year, processed_count, years.size, offset)
+          end
         end
+      rescue ProgressError => e
+        # 進捗の保存失敗を検索失敗と取り違えて、その年の残りを飛ばさない。
+        raise e.cause
       rescue StandardError => e
         puts "Max retries reached for year:#{year}. Skipping... (#{e.class}: #{e.message})"
       end
     end
 
-    def self.search_and_save_albums(keyword, year)
-      backend.search_and_save_albums(keyword, year)
+    def self.report_search_progress(callback, year, current, total, offset = nil)
+      return unless callback
+
+      detail = offset ? "#{year}年の検索結果を#{offset}件処理済み" : "#{year}年"
+      callback.call(current:, total:, message: "Spotify アルバムを確認中（#{detail}）")
+    rescue StandardError => e
+      raise ProgressError, e.message
+    end
+    private_class_method :report_search_progress
+
+    def self.search_and_save_albums(keyword, year, &)
+      backend.search_and_save_albums(keyword, year, &)
     end
 
     def self.process_album(s_album)

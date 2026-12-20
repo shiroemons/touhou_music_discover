@@ -326,6 +326,46 @@ module Admin
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
 
+    test '一括取得の工程と工程内の進捗を表示し、次の工程に前の件数を残さない' do
+      run_id = create_action_run(action_key: 'bulk_retrieval', action_label: '一括取得')
+      Admin::ActionRun.start!(run_id)
+      progress = Admin::ActionProgress.new(run_id)
+      progress.start(total: 7)
+      progress.update_step(current: 17, total: 27, message: 'Spotify アルバムを確認中（2017年の検索結果を190件処理済み）')
+      url = admin_resource_action_run_url('albums', 'bulk_retrieval', run_id)
+
+      get url
+
+      assert_response :success
+      assert_select '#admin-action-progress h2', '実行中 · 工程 1 / 7'
+      assert_select '.admin-action-progress-percent', '63%'
+      assert_select '.admin-action-progress-meter[aria-valuenow="63"][aria-label="工程 1 / 7"]'
+      assert_select '.admin-action-progress-meta', %r{17 / 27 年分を処理済み}
+      assert_select '.admin-action-progress-meta', /2017年の検索結果を190件処理済み/
+
+      progress.advance(message: 'Apple Music アルバムとトラックを取得しています')
+      get url
+
+      assert_select '#admin-action-progress h2', '実行中 · 工程 2 / 7'
+      assert_select '.admin-action-progress-meter.is-indeterminate'
+      assert_select '.admin-action-progress-percent', '—'
+      assert_select '.admin-action-progress-meta', text: /年分/, count: 0
+
+      progress.update_step(current: 2, total: 5, message: 'Apple Music')
+      get admin_resource_action_run_progress_url('albums', 'bulk_retrieval', run_id),
+          headers: { 'Accept' => Mime[:turbo_stream].to_s }
+
+      assert_includes response.body, '40%'
+      assert_includes response.body, '2 / 5'
+
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :success, message: '完了'))
+      get url
+
+      assert_select '#admin-action-progress h2', '完了'
+      assert_select '.admin-action-progress-percent', '100%'
+      assert_select '.admin-action-progress-meta .adm-num', '7 / 7'
+    end
+
     test 'shows a pre-progress failure once without a zero progress count' do
       run_id = create_action_run
       error_message = 'uninitialized constant Admin::Example'

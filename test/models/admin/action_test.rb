@@ -254,6 +254,31 @@ module Admin
       assert_includes result.message, '4582736139200: YouTube Music API request failed (HTTP 403)'
     end
 
+    test '一括取得では年ごとの進捗と完了した工程数を別々に記録する' do
+      updates = []
+      fetch = lambda do |progress_callback:|
+        progress_callback.call(current: 17, total: 27, message: '2017年の検索結果を10件処理済み')
+      end
+
+      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, fetch) do
+        with_action_run_method(:update!, ->(_run_id, attrs) { updates << attrs }) do
+          Admin::ActionProgress.with(Admin::ActionProgress.new('run-id')) do
+            result = Admin::Resource.find!('albums').action_for!('bulk_retrieval').run
+
+            assert_predicate result, :success?, result.message
+          end
+        end
+      end
+
+      spotify = updates.find { it[:message].include?('2017年') }
+      apple = updates.find { it[:message].include?('Apple Music') }
+
+      assert_equal [0, 7, { current: 17, total: 27 }], spotify.values_at(:current, :total, :step_progress)
+      assert_equal [1, 7, {}], apple.values_at(:current, :total, :step_progress)
+      assert_equal (0..7).to_a, updates.pluck(:current).uniq
+      assert_equal [7, 7, {}], updates.last.values_at(:current, :total, :step_progress)
+    end
+
     test 'records YouTube Music distribution date progress from a parallel callback thread' do
       updates = []
       updates_mutex = Mutex.new

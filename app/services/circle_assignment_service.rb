@@ -3,13 +3,16 @@
 class CircleAssignmentService
   STREAMING_ALBUM_ASSOCIATIONS = %i[spotify_album apple_music_album line_music_album].freeze
 
-  def assign_missing
+  def assign_missing(progress_callback: nil)
     processed_count = 0
     assigned_count = 0
 
-    Album.missing_circles.includes(STREAMING_ALBUM_ASSOCIATIONS).find_each do |album|
+    albums = Album.missing_circles
+    total = albums.count if progress_callback
+    albums.includes(STREAMING_ALBUM_ASSOCIATIONS).find_each do |album|
       processed_count += 1
       assigned_count += 1 if assign(album).positive?
+      progress_callback&.call(current: processed_count, total:, message: "サークルを設定中（#{assigned_count}件設定済み）")
     end
 
     {

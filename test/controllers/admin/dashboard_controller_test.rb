@@ -103,13 +103,15 @@ module Admin
       register_album('9799000000010', registered_at: 2.days.ago)
       register_album('9799000000020', registered_at: 5.minutes.ago)
       run = start_action_run('albums', 'bulk_retrieval', enqueued_at: 1.hour.ago)
-      ActionRun.update!(run, current: 3, total: 7, message: 'YouTube Music トラックを取得しています')
+      ActionRun.update!(run, current: 3, total: 7, step_progress: { current: 25, total: 50 }, message: 'YouTube Music トラックを取得しています')
 
       while_running(run) { get admin_root_url }
 
       assert_home_step 'originals', 'now', '要対応 · 2曲 / 2枚', primary: '原曲を付ける'
-      assert_select 'details[data-step=take_in][data-state=running] .adm-step-st', '実行中 · 3 / 7'
-      assert_select 'details[data-step=complete][data-state=running] .adm-step-st', '実行中 · 3 / 7'
+      assert_select 'details[data-step=take_in][data-state=running] .adm-step-st', '実行中 · 工程 4 / 7'
+      assert_select 'details[data-step=complete][data-state=running] .adm-step-st', '実行中 · 工程 4 / 7'
+      assert_select 'details[data-step=take_in] .adm-run', %r{25 / 50}
+      assert_select 'details[data-step=take_in] .adm-run i[style="inline-size: 50%"]'
       assert_select 'details[data-step=take_in]', /YouTube Music トラックを取得しています/
       assert_select '.adm-next a.adm-next-item', count: 1
       assert_select '.adm-lead', '取り込み中のアルバムは、終わってから付けます。'

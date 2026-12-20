@@ -42,8 +42,8 @@ module Admin
     end
 
     def home_run_status(run)
-      progress = t('admin.actions.progress.count', current: run['current'], total: run['total']) if run['total'].to_i.positive?
-      [t("admin.active_runs.states.#{run['job_state']}"), progress].compact.join(' · ')
+      progress = admin_action_progress(run)
+      [t("admin.active_runs.states.#{run['job_state']}"), progress.step || progress.count].compact.join(' · ')
     end
 
     def home_forecast_timing(forecast)

@@ -736,6 +736,8 @@ en:
         queued: "Waiting for the background action to start."
         started: "Action started."
         count: "%{current} / %{total}"
+        step: "Step %{current} / %{total}"
+        years: "%{current} / %{total} years processed"
         not_started: "The action failed before progress tracking started."
         interrupted: "The action stopped before it finished. Run it again if needed."
         next_step: "See the next step"
