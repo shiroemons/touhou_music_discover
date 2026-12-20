@@ -205,7 +205,8 @@ class YtmusicAlbum < ApplicationRecord
 
     match = Match.new(self.album, incoming)
     if match.verifiable?
-      return false if match.tracks.empty? || Array(incoming['tracks']).size != album.track_total_count
+      matched = match.tracks
+      return false if matched.empty?
     elsif new_record?
       self.selection_reason = '照合できる配信版がないため要確認'
     elsif selected? && payload&.dig('artists').present?
@@ -214,8 +215,13 @@ class YtmusicAlbum < ApplicationRecord
     if persisted?
       known = Array(payload&.dig('tracks')).grep(Hash).select { it['video_id'].present? && it['track_number'].to_i.positive? }
       return false unless known.all? { incoming['tracks'].dig(it['track_number'].to_i - 1, 'video_id') == it['video_id'] }
-      return false unless ytmusic_tracks.all? do |row|
+
+      rows = ytmusic_tracks.to_a
+      return false if rows.map(&:track_number).uniq.size != rows.size
+      return false unless rows.all? do |row|
         video = incoming['tracks'][row.track_number.to_i - 1]
+        next false if matched && matched[row.track_id] != video
+
         row.track_number.to_i.positive? && video && row.video_id == video['video_id'] && row.playlist_id == video['playlist_id']
       end
     end

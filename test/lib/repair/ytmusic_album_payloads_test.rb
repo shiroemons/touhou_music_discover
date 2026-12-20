@@ -268,6 +268,26 @@ module Repair
       assert_equal 'https://music.youtube.com/watch?v=v1&list=PL1', row.url
     end
 
+    test 'sync_tracks: 同じ動画と曲番を複数の楽曲が参照する場合はアルバムごと保留する' do
+      album = create_album
+      ytmusic_album = create_ytmusic_album(album:, payload: payload_with_tracks([degraded_track(track_number: 1)]))
+      rows = Array.new(2) do |index|
+        row = create_ytmusic_track(ytmusic_album:, album:, track: create_track(album), track_number: 1, name: "Old #{index}")
+        row.update!(video_id: 'v1', playlist_id: 'PL1', payload: {})
+        row
+      end
+      before = ytmusic_album.attributes
+      fixed = build_fixed_album
+      stub_const(YtMusic, :Album, stub_find_client { |_| fixed }) do
+        result = run_repair(apply: true, base_interval: 0, sync_tracks: true)
+
+        assert_equal 1, result[:still_degraded]
+      end
+
+      assert_equal before, ytmusic_album.reload.attributes
+      assert_equal(['Old 0', 'Old 1'], rows.map { it.reload.name })
+    end
+
     test 'sync_tracks: 必須項目欠落と既存の動画の矛盾があれば部分更新しない' do
       album = create_album
       track1 = create_track(album)

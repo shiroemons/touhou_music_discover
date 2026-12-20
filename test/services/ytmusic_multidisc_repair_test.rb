@@ -84,6 +84,21 @@ class YtmusicMultidiscRepairTest < ActiveSupport::TestCase
     assert_includes audit.call[:reasons], '曲数不一致'
   end
 
+  test '曲番と動画が一致しても内部楽曲の順序が異なる場合は通常更新を保留する' do
+    @rows.zip(@items.reverse_each).each do |row, item|
+      row.update!(item.slice('track_number', 'video_id', 'playlist_id', 'url'))
+    end
+    edition = @edition.reload
+    incoming = edition.payload
+    response = Struct.new(:title, :playlist_url, :track_total_count, :playable_track_count, :year).new('作品', edition.playlist_url, 3, 3, nil)
+    response.define_singleton_method(:degraded?) { false }
+    response.define_singleton_method(:as_json) { incoming }
+    url = "https://music.youtube.com/browse/#{edition.browse_id}"
+
+    assert_equal @rows.map(&:track_id).zip(@items).to_h, matched
+    assert_not edition.update_album(response, url)
+  end
+
   test '複数枚組の先頭盤で確認済みの別動画を汎用修復で置き換えない' do
     @repair.apply!(@repair.preview[:token])
     row = @rows.first.reload
