@@ -7,7 +7,9 @@ class AppleMusicAlbum < ApplicationRecord
   include StreamingEdition
 
   immutable_reference :album_id
-  validates :apple_music_id, presence: true, uniqueness: true
+  validates :apple_music_id, presence: true
+  # 一意制約導入前の重複整理では、同じIDの行を削除する前に属性を統合する。
+  validates :apple_music_id, uniqueness: true, if: :will_save_change_to_apple_music_id?
   validates :name, :label, presence: true
 
   default_scope { includes(:album).order('albums.jan_code desc') }

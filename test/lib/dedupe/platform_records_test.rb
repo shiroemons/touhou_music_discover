@@ -416,9 +416,18 @@ module Dedupe
       Track.create!(album:, isrc: "JPDD#{SecureRandom.alphanumeric(8).upcase}")
     end
 
+    # 重複だけを許容した旧データを作る。親の不一致など、別の検証エラーはそのまま失敗させる。
+    def create_legacy_record(model, **attributes)
+      record = model.new(**attributes)
+      duplicate = record.invalid? && record.errors.all? { it.type == :taken }
+      record.save!(validate: !duplicate)
+      record
+    end
+
     # name / url / release_date などを上書きしたい場合は attributes に渡す。
     def create_apple_music_album(album:, apple_music_id:, created_at: Time.current, **attributes)
-      AppleMusicAlbum.create!(
+      create_legacy_record(
+        AppleMusicAlbum,
         album:,
         apple_music_id:,
         name: 'Dedupe Apple Music Album',
@@ -429,7 +438,8 @@ module Dedupe
 
     def create_apple_music_track(apple_music_album:, track:, apple_music_id:, name: 'Dedupe Apple Music Track',
                                  created_at: Time.current)
-      AppleMusicTrack.create!(
+      create_legacy_record(
+        AppleMusicTrack,
         album: apple_music_album.album,
         apple_music_album:,
         track:,
@@ -449,7 +459,8 @@ module Dedupe
     end
 
     def create_line_music_track(line_music_album:, track:, line_music_id:, created_at: Time.current)
-      LineMusicTrack.create!(
+      create_legacy_record(
+        LineMusicTrack,
         album: line_music_album.album,
         line_music_album:,
         track:,
@@ -462,7 +473,8 @@ module Dedupe
 
     def create_ytmusic_album(album:, browse_id: nil, name: 'Dedupe YouTube Music Album', video_ids: [],
                              created_at: Time.current)
-      YtmusicAlbum.create!(
+      create_legacy_record(
+        YtmusicAlbum,
         album:,
         browse_id: browse_id || "dedupe-yta-#{SecureRandom.hex(4)}",
         name:,
@@ -471,7 +483,8 @@ module Dedupe
     end
 
     def create_ytmusic_track(ytmusic_album:, track:, video_id:, created_at: Time.current)
-      YtmusicTrack.create!(
+      create_legacy_record(
+        YtmusicTrack,
         album: ytmusic_album.album,
         ytmusic_album:,
         track:,
@@ -497,7 +510,8 @@ module Dedupe
     end
 
     def create_spotify_track(spotify_album:, track:, spotify_id:, created_at: Time.current)
-      SpotifyTrack.create!(
+      create_legacy_record(
+        SpotifyTrack,
         album: spotify_album.album,
         spotify_album:,
         track:,

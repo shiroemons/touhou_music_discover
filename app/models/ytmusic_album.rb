@@ -5,7 +5,9 @@ class YtmusicAlbum < ApplicationRecord
   include StreamingPayload
 
   immutable_reference :album_id
-  validates :browse_id, presence: true, uniqueness: { scope: :album_id }
+  validates :browse_id, presence: true
+  # 一意制約導入前の重複整理では、同じIDの行を削除する前に属性を統合する。
+  validates :browse_id, uniqueness: { scope: :album_id }, if: :will_save_change_to_browse_id?
   validates :name, presence: true
 
   include StreamingEdition

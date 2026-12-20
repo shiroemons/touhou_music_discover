@@ -65,7 +65,8 @@ module Admin
     test 'lists circles without albums, even one without a name' do
       prepare_circles
       empty = Circle.create!(name: 'Empty')
-      Circle.create!(name: '')
+      # 名前の検証導入前から残る行も表示する。
+      Circle.new(name: '').save!(validate: false)
 
       get admin_circle_totals_url
 

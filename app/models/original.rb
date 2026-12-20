@@ -6,7 +6,7 @@ class Original < ApplicationRecord
   immutable_reference :code
   validates :code, presence: true, uniqueness: true
   validates :title, :original_type, :series_order, presence: true
-  validates :short_title, exclusion: { in: [nil] }
+  validate { errors.add(:short_title, :blank) if short_title.nil? }
 
   enum :original_type, {
     windows: 'windows',
