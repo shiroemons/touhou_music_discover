@@ -19,6 +19,25 @@ module Admin
       ProgressDisplay.new(step:, count:, percent:)
     end
 
+    def bulk_duration(seconds)
+      return '—' unless seconds
+
+      hours, remainder = [seconds.to_i, 0].max.divmod(3600)
+      minutes, seconds = remainder.divmod(60)
+      [("#{hours}時間" if hours.positive?), ("#{minutes}分" if minutes.positive?), "#{seconds}秒"].compact.join
+    end
+
+    def bulk_estimate(report)
+      return '再試行を待っています' if report.waiting?
+      return '更新待ち' if report.quiet? || report.heartbeat_late?
+      return '記録なし' if report.legacy?
+
+      finish = report.estimate
+      return '計測中' unless finish
+
+      "あと約#{bulk_duration((finish - report.now).ceil)}（#{finish.strftime('%H:%M:%S')}頃）"
+    end
+
     private
 
     def admin_action_step(run)

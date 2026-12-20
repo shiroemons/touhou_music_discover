@@ -52,6 +52,7 @@ module SpotifyClient
         # 進捗の保存失敗を検索失敗と取り違えて、その年の残りを飛ばさない。
         raise e.cause
       rescue StandardError => e
+        Admin::BulkRetrievalTracker.current&.skipped_year(year)
         puts "Max retries reached for year:#{year}. Skipping... (#{e.class}: #{e.message})"
       end
     end

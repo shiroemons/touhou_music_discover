@@ -22,6 +22,7 @@ module SpotifyClient
         rescue *TIMEOUT_ERRORS => e
           puts "Timeout error during search at offset #{offset} for year:#{year}. Retrying after 10 seconds..."
           puts "Error: #{e.message}"
+          Admin::BulkRetrievalTracker.current&.retry_in(10, 'Spotify 検索のタイムアウト')
           sleep 10
           retry
         end

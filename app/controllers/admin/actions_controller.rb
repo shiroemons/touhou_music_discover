@@ -154,7 +154,12 @@ module Admin
     end
 
     def load_action_run
-      @action_run = Admin::ActionRunMonitor.new.refresh(Admin::ActionRun.find!(params[:run_id]))
+      monitor = Admin::ActionRunMonitor.new
+      @action_run = monitor.refresh(Admin::ActionRun.find!(params[:run_id]))
+      return unless @action_run['action_key'] == 'bulk_retrieval'
+
+      heartbeat = monitor.heartbeat_for(@action_run['job_id']) if @action_run['status'] == 'processing'
+      @bulk_report = BulkRetrievalReport.new(@action_run, heartbeat:)
     rescue Admin::ActionRun::NotFound
       raise ActiveRecord::RecordNotFound, "Unknown admin action run: #{params[:run_id]}"
     end

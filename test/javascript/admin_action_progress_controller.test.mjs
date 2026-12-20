@@ -51,3 +51,22 @@ test("retry resumes progress retrieval and hides the retry controls", () => {
   assert.equal(controller.retryTarget.hidden, true)
   assert.equal(fetchCalls, 1)
 })
+
+test("応答がないときは通信を打ち切り、進捗を再取得できる", async (t) => {
+  const controller = buildController()
+  let expire
+  t.mock.method(globalThis, "setTimeout", (callback) => { expire = callback })
+  t.mock.method(globalThis, "fetch", (_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason))
+  }))
+  t.mock.method(console, "error", () => {})
+
+  const pending = controller.fetchProgress()
+  expire()
+  await pending
+
+  assert.equal(controller.polling, false)
+  assert.equal(controller.fetching, false)
+  assert.equal(controller.errorTarget.hidden, false)
+  assert.equal(controller.retryTarget.hidden, false)
+})

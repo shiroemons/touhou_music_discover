@@ -36,6 +36,12 @@ module Admin
         SolidQueue::Process.where(kind: 'Worker').maximum(:last_heartbeat_at)
       end
 
+      def heartbeat_for(job_id)
+        jobs = SolidQueue::Job.where(active_job_id: job_id).select(:id)
+        workers = SolidQueue::ClaimedExecution.where(job_id: jobs).select(:process_id)
+        SolidQueue::Process.where(kind: 'Worker', id: workers).maximum(:last_heartbeat_at)
+      end
+
       private
 
       def state(finished_at, failed_id, claimed_id, blocked_id)
@@ -100,6 +106,12 @@ module Admin
     def worker_alive?
       heartbeat_at = with_job_source('ワーカーの稼働状況', &:last_worker_heartbeat_at)
       heartbeat_at.present? && heartbeat_at >= WORKER_ALIVE_THRESHOLD.ago
+    end
+
+    def heartbeat_for(job_id)
+      return if job_id.blank?
+
+      with_job_source('実行中のワーカー') { it.heartbeat_for(job_id) }
     end
 
     private

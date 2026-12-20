@@ -1,0 +1,33 @@
+<section class="adm-bulk-activity">
+  <div class="adm-bulk-times">
+    <% if report.waiting? %>
+      <strong class="adm-badge adm-badge--warn"><%= report.data['reason'] %> · あと<%= bulk_duration(report.retry_seconds) %>で再試行</strong>
+    <% elsif report.quiet? %>
+      <strong class="adm-badge adm-badge--warn">進捗の更新待ち</strong>
+    <% elsif report.updated_at %>
+      <strong class="adm-bulk-recent">進捗あり</strong>
+    <% end %>
+    <% if report.updated_at %>
+      <span>最終進捗 <b><%= bulk_duration(report.idle_seconds) %>前</b>（<%= report.updated_at.strftime('%H:%M:%S') %>）</span>
+    <% end %>
+    <% if report.heartbeat %>
+      <span class="<%= 'adm-badge adm-badge--warn' if report.heartbeat_late? %>">担当ワーカーの応答 <%= bulk_duration(report.now - report.heartbeat) %>前</span>
+    <% else %>
+      <span>担当ワーカーの応答は未確認</span>
+    <% end %>
+  </div>
+  <% if report.legacy? %>
+    <p class="adm-hint">記録開始前の実行です。工程内の進捗と残り時間は取得できません。</p>
+  <% elsif report.quiet? && !report.waiting? %>
+    <p class="adm-hint">1分以上、処理の報告がありません。ワーカーが応答していても、外部サービスの応答を待っている場合があります。</p>
+  <% end %>
+  <dl class="adm-bulk-metrics">
+    <div><dt>この工程の経過</dt><dd><%= bulk_duration(report.step_elapsed(report.done)) %></dd></div>
+    <div><dt>残りの対象</dt><dd><%= report.remaining.positive? ? "#{number_with_delimiter(report.remaining)}#{report.done.zero? ? '年分' : '件'}" : '—' %></dd></div>
+    <div><dt>次の工程</dt><dd><%= report.next_step || '取り込み完了' %></dd></div>
+    <div><dt><%= report.next_step ? '次の工程までの目安' : '完了までの目安' %></dt><dd><%= bulk_estimate(report) %></dd></div>
+  </dl>
+  <% if report.seconds_per_item %>
+    <p class="adm-hint">直近の平均 <%= number_with_precision(report.seconds_per_item, precision: 2) %>秒 / <%= report.done.zero? ? '年' : '件' %>。対象ごとの件数や追加の更新処理で前後します。</p>
+  <% end %>
+</section>

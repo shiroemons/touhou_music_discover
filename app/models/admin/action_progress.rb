@@ -38,6 +38,13 @@ module Admin
       @mutex = Mutex.new
     end
 
+    attr_reader :bulk
+
+    def start_bulk
+      @bulk = BulkRetrievalTracker.new { |data| ActionRun.update!(@run_id, bulk: data) }
+      start(total: BulkRetrievalTracker::STEPS.size, message: 'Spotify アルバムを取得しています')
+    end
+
     def start(total:, message: nil)
       @mutex.synchronize do
         @current = 0
@@ -56,14 +63,16 @@ module Admin
 
     def advance(message: nil, by: 1)
       @mutex.synchronize do
+        @bulk&.advance
         @current += by.to_i
         persist(message:)
       end
     end
 
     # 工程内で対象が切り替わると件数はリセットされる。完了した工程数とは別に記録する。
-    def update_step(current:, total:, message:, **)
+    def update_step(current:, total:, message:, reset: false)
       @mutex.synchronize do
+        @bulk&.update(current:, reset:)
         persist(message:, step_progress: { current:, total: })
       end
     end
@@ -90,6 +99,7 @@ module Admin
         message: message.presence,
         updated_at: Time.current.iso8601
       }
+      attrs[:bulk] = @bulk.snapshot if @bulk
       Admin::ActionRun.update!(@run_id, attrs)
     end
   end

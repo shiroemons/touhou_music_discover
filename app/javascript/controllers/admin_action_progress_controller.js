@@ -14,6 +14,9 @@ export default class extends Controller {
 
   disconnect() {
     this.stopPolling()
+    this.request?.abort()
+    this.request = null
+    this.fetching = false
   }
 
   retry() {
@@ -30,10 +33,14 @@ export default class extends Controller {
     }
 
     this.fetching = true
+    const request = new AbortController()
+    this.request = request
+    const timeout = setTimeout(() => request.abort(), 10000)
 
     try {
       const response = await fetch(this.urlValue, {
         cache: "no-store",
+        signal: request.signal,
         headers: {
           Accept: "text/vnd.turbo-stream.html"
         }
@@ -42,6 +49,7 @@ export default class extends Controller {
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       const html = await response.text()
+      if (this.request !== request) return
       this.hideFetchError()
       Turbo.renderStreamMessage(html)
 
@@ -49,12 +57,17 @@ export default class extends Controller {
         this.stopPolling()
       }
     } catch (error) {
+      if (this.request !== request) return
       console.error("Admin action progress fetch error:", error)
       this.stopPolling()
       this.showFetchError()
     } finally {
-      this.fetching = false
-      this.scheduleNext()
+      clearTimeout(timeout)
+      if (this.request === request) {
+        this.request = null
+        this.fetching = false
+        this.scheduleNext()
+      }
     }
   }
 

@@ -53,6 +53,55 @@
 .adm-progress-bar.is-indeterminate > i { inline-size: 30% !important; animation: adm-indeterminate 1.4s ease-in-out infinite; }
 @keyframes adm-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 .adm-progress-text { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--adm-ink-2); }
+.adm-progress:has(.adm-bulk) .adm-panel-head { flex-wrap: wrap; }
+.adm-progress:has(.adm-bulk) .adm-progress-text { overflow-wrap: anywhere; }
+.adm-bulk { display: grid; gap: 12px; font-size: 13px; }
+.adm-bulk-times { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--adm-ink-2); }
+.adm-bulk-times .adm-badge { white-space: normal; }
+.adm-bulk-times b, .adm-bulk-metrics dd { color: var(--adm-ink); }
+.adm-bulk-recent { color: var(--adm-ok); }
+.adm-bulk-activity { display: grid; gap: 8px; }
+.adm-progress:has([role="alert"]:not([hidden])) .adm-bulk-activity { display: none; }
+.adm-bulk-metrics { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1.6fr; gap: 10px; padding: 12px; border-radius: var(--adm-r-md); background: var(--adm-sunken); }
+.adm-bulk-metrics dt { color: var(--adm-ink-2); font-size: 12px; }
+.adm-bulk-metrics dd { margin-block-start: 2px; font-weight: 700; overflow-wrap: anywhere; }
+.adm-bulk-columns { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
+.adm-bulk h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-block-end: 8px; font-size: 14px; font-weight: 700; }
+.adm-bulk h3 span { font-size: 12px; font-weight: 500; color: var(--adm-ink-2); }
+.adm-bulk-overall { display: flex; gap: 4px; margin-block: 12px 8px; }
+.adm-bulk-overall i { flex: 1; block-size: 5px; background: var(--adm-sunken); border-radius: var(--adm-r-sm); }
+.adm-bulk-overall [data-state="done"] { background: var(--adm-ok); }
+.adm-bulk-overall [data-state="running"] { background: var(--adm-accent); }
+.adm-bulk-overall [data-state="failed"] { background: var(--adm-crit); }
+.adm-bulk-steps { display: grid; gap: 3px; }
+.adm-bulk-steps li { display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; gap: 8px; padding: 7px 6px; color: var(--adm-ink-2); }
+.adm-bulk-steps small, .adm-bulk-steps b { font-size: 12px; }
+.adm-bulk-index { display: grid; place-items: center; block-size: 22px; border-radius: 50%; font-size: 12px; background: var(--adm-sunken); }
+.adm-bulk-steps [data-state="done"] :is(b, .adm-bulk-index) { color: var(--adm-ok); }
+.adm-bulk-steps [data-state="done"] .adm-bulk-index { background: var(--adm-ok-soft); }
+.adm-bulk-steps [data-state="running"] { background: var(--adm-accent-soft); color: var(--adm-accent-text); border-radius: var(--adm-r-md); font-weight: 700; }
+.adm-bulk-steps [data-state="running"] .adm-bulk-index { background: var(--adm-accent); color: var(--adm-on-accent); }
+.adm-bulk-steps [data-state="failed"] { color: var(--adm-crit); background: var(--adm-crit-soft); }
+.adm-bulk-additions .adm-bulk-metrics { grid-template-columns: repeat(3, 1fr); }
+.adm-bulk-additions dd { font-size: 20px; }
+.adm-bulk-additions table { inline-size: 100%; margin-block: 8px; }
+.adm-bulk-additions :is(th, td) { padding-block: 5px; text-align: end; border-block-end: 1px solid var(--adm-line); }
+.adm-bulk-additions th { font-weight: 500; }
+.adm-bulk-additions thead { color: var(--adm-ink-2); font-size: 12px; }
+.adm-bulk-additions th:first-child { text-align: start; }
+.adm-bulk footer { border-block-start: 1px solid var(--adm-line); padding-block-start: 10px; }
+@media (max-width: 1040px) {
+  .adm-bulk-columns { grid-template-columns: 1fr; gap: 16px; }
+  .adm-bulk-metrics { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .adm-progress .adm-panel-head .adm-grow { order: 1; flex-basis: 100%; }
+  .adm-bulk-steps li { gap: 4px; padding-inline: 4px; }
+  .adm-bulk-steps small { grid-column: 2; grid-row: 2; }
+  .adm-bulk-steps small:empty { display: none; }
+  .adm-bulk-steps b { grid-column: 3 / 5; grid-row: 1; }
+  .adm-bulk-additions .adm-bulk-metrics { gap: 4px; padding: 8px; }
+}
 .admin-action-progress-result-content { display: grid; gap: 6px; }
 .admin-action-result-list, .admin-action-result-sublist { display: grid; gap: 4px; padding-inline-start: 18px; list-style: disc; }
 .admin-action-result-detail-table { margin-block: 4px; border-collapse: collapse; font: 12px var(--adm-mono); }

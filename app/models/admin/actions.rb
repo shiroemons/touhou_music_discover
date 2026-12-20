@@ -332,7 +332,7 @@ module Admin
 
       def handle(**_args)
         progress_callback = progress_recorder&.method(:update_step)
-        Admin::ActionProgress.start(total: 7, message: 'Spotify アルバムを取得しています')
+        progress_recorder&.start_bulk
 
         SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
@@ -355,7 +355,7 @@ module Admin
         CircleAssignmentService.new.assign_missing(progress_callback:)
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
-        succeed 'Done!'
+        succeed '一括取得が完了しました'
       end
     end
 

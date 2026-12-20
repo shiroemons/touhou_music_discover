@@ -469,6 +469,7 @@ class LineMusicAlbum < ApplicationRecord
     rescue Faraday::ConnectionFailed, Net::OpenTimeout => e
       if attempts < max_attempts
         Rails.logger.warn "接続エラーが発生しました。#{attempts}回目のリトライを実行します: #{e.message}"
+        Admin::BulkRetrievalTracker.current&.retry_in(retry_delay * attempts, 'LINE MUSIC の接続エラー')
         sleep retry_delay * attempts # 指数バックオフ
         retry
       else
