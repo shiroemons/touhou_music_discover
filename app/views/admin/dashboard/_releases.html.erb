@@ -1,0 +1,51 @@
+<% days = releases.recent_days %>
+<% dates = releases.release_dates.last(Admin::ReleaseForecast::INTERVALS + 1) %>
+<section class="adm-panel adm-releases adm-num" aria-labelledby="home-releases-heading">
+  <div>
+    <header class="adm-panel-head">
+      <h2 id="home-releases-heading"><%= t('admin.home.releases.heading') %></h2>
+      <% if days.any? %><small><%= t('admin.home.releases.description', count: days.size) %></small><% end %>
+      <small><%= t('admin.home.releases.pending', number: home_number(releases.unconfirmed_count)) %></small>
+    </header>
+    <% if days.empty? %>
+      <p class="adm-empty"><%= t('admin.home.releases.empty') %></p>
+    <% else %>
+      <% peak = days.map(&:last).max %>
+      <div class="adm-release-scroll">
+        <ol class="adm-release-bars">
+          <% days.each do |date, count| %>
+            <li data-release-date="<%= date %>" data-major="<%= dates.include?(date) %>">
+              <b><%= home_number(count) %></b>
+              <i aria-hidden="true" style="block-size: <%= (count * 80.0 / peak).round(1) %>px"></i>
+              <time datetime="<%= date %>"><%= home_date(date) %><small><%= date.year %></small></time>
+            </li>
+          <% end %>
+        </ol>
+      </div>
+      <p class="adm-legend">
+        <span><i class="adm-key adm-key--rem"></i><%= t('admin.home.releases.major') %></span>
+        <span><i class="adm-key adm-key--done"></i><%= t('admin.home.releases.other') %></span>
+      </p>
+    <% end %>
+  </div>
+  <div class="adm-release-outlook">
+    <h2><%= t('admin.home.forecast.heading') %></h2>
+    <% if forecast %>
+      <div data-forecast="<%= forecast.expected_on %>">
+        <div class="adm-hl">
+          <strong><%= t('admin.home.forecast.around', date: l(forecast.expected_on, format: '%Y/%-m/%-d')) %></strong>
+          <small><%= home_forecast_timing(forecast) %></small>
+        </div>
+        <p><%= t('admin.home.forecast.range', from: l(forecast.earliest_on, format: '%Y/%-m/%-d'), to: l(forecast.latest_on, format: '%Y/%-m/%-d')) %></p>
+        <p><%= t('admin.home.forecast.basis', date: l(dates.last, format: '%Y/%-m/%-d'), count: forecast.intervals_count, days: (forecast.expected_on - dates.last).to_i) %></p>
+      </div>
+    <% else %>
+      <p><%= t('admin.home.forecast.insufficient', count: releases.dates_needed) %></p>
+    <% end %>
+    <details>
+      <summary><%= t('admin.home.forecast.method') %></summary>
+      <p><%= t('admin.home.forecast.rule', minimum: Admin::ReleaseForecast::MIN_ALBUMS, days: Admin::ReleaseForecast::SAME_RELEASE_DAYS) %></p>
+      <% if dates.any? %><p><%= dates.join(' · ') %></p><% end %>
+    </details>
+  </div>
+</section>

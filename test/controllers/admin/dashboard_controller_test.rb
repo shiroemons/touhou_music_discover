@@ -23,6 +23,7 @@ module Admin
       assert_home_step 'take_in', 'now', 'まだ取り込みがありません', primary: '新譜を取り込む'
       assert_select '.adm-steps-primary a[href=?]', admin_resource_action_path('albums', 'bulk_retrieval')
       assert_select '.adm-wave .adm-empty'
+      assert_select '.adm-releases .adm-empty'
       assert_select '.adm-cov .adm-empty'
     end
 
@@ -195,7 +196,7 @@ module Admin
 
       travel_to(recorded_on + 1.day) { get admin_root_url }
 
-      assert_home_step 'take_in', 'now', /\A最後の新譜 /, primary: '新譜を取り込む'
+      assert_home_step 'take_in', 'now', /\A前回の取り込み /, primary: '新譜を取り込む'
       assert_select 'details[data-state=done]', count: 3
       assert_select 'details[data-step=publish] .adm-step-st', '出力済み（12/10 に記録）'
       assert_select '.adm-next', count: 0
@@ -208,19 +209,36 @@ module Admin
       release_dates.each_with_index { |date, index| register_release(date, "97990001#{index}") }
 
       {
-        10 => ['次の予測 3/27 ごろ', '予測 · あと80日'],
-        90 => %w[次の新譜はそろそろの時期 そろそろの時期],
-        91 => %w[次の新譜は予測より遅れています 予測より遅れ]
+        10 => ['追加配信の予測 3/27 ごろ', '予測 · あと80日'],
+        90 => %w[追加配信の予測時期です そろそろの時期],
+        91 => %w[追加配信の予測時期を過ぎました 予測より遅れ]
       }.each do |days, (status, timing)|
         travel_to(release_dates.last.in_time_zone('Asia/Tokyo') + days.days + 12.hours) { get admin_root_url }
 
         assert_select 'details[data-step=take_in] .adm-step-st span', text: status
-        assert_select '.adm-wave [data-forecast=?]', '2027-03-27' do
-          assert_select 'text', text: '3/27 ごろ'
-          assert_select 'text', text: timing
+        assert_select '.adm-wave [data-forecast]', count: 0
+        assert_select '.adm-releases [data-forecast=?]', '2027-03-27' do
+          assert_select 'strong', text: '2027/3/27 ごろ'
+          assert_select 'small', text: timing
+          assert_select 'p', /配信間隔の中央値 90日/
         end
+        assert_select '.adm-release-bars [data-major=true]', count: 5
         assert_select 'details[data-step=take_in] p', %r{早ければ 3/27、遅ければ 3/27}
       end
+    end
+
+    test '配信日別グラフでは登録日が違う作品も配信日でまとめ、未確定分を分ける' do
+      date = Date.new(2025, 1, 10)
+      register_album('9799000000010', registered_at: 5.days.ago).ytmusic_album.update!(distributed_on: date)
+      register_album('9799000000020', registered_at: 2.days.ago).ytmusic_album.update!(distributed_on: date)
+      register_album('9799000000030', dated: false)
+
+      get admin_root_url
+
+      assert_select '.adm-release-bars li', count: 1
+      assert_select '.adm-release-bars [data-release-date="2025-01-10"] b', '2'
+      assert_select '.adm-releases small', '配信日未確定 1枚'
+      assert_select '.adm-release-outlook p', /あと5回分/
     end
 
     test 'does not guess the next release from a few of them' do

@@ -4,12 +4,11 @@ module Admin
   # 取り込みの波の図の座標。
   # 回の間隔は1日から2か月以上まであり、時間の幅で並べると近い回が重なって押し間違えるため、等間隔に並べる。
   class WaveChart
-    WIDTH = 720
+    WIDTH = 612
     HEIGHT = 256
     LEFT = 36
     SLOT_WIDTH = 50
     IDLE_WIDTH = 72
-    FORECAST_WIDTH = 108
     BAR_WIDTH = 22
     TOP = 44
     BASELINE = 212
@@ -54,8 +53,6 @@ module Admin
     end
 
     def idle_x = LEFT + (@waves.size * SLOT_WIDTH)
-
-    def forecast_x = idle_x + (idle_days.positive? ? IDLE_WIDTH : 0)
 
     def idle_days
       @waves.empty? ? 0 : (@today - @waves.last.ends_at.in_time_zone.to_date).to_i
