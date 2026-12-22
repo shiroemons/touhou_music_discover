@@ -123,6 +123,91 @@ module SpotifyClient
       end
     end
 
+    test '詳細のクォータ超過で直ちに止まり、次回は未完了ページから再開して完走後に位置を消す' do
+      year = Time.zone.today.year
+      query = "#{Album::KEYWORD} year:#{year}"
+      searches = []
+      api = Class.new do
+        define_singleton_method(:search) do |keyword, offset:, limit:|
+          searches << [keyword, offset]
+          ids = if searches.one?
+                  Array.new(limit, &:to_s)
+                elsif keyword == query
+                  %w[affected last]
+                else
+                  []
+                end
+          SpotifyApi::Page.build('items' => ids.map { |id| { 'id' => id } })
+        end
+      end
+      attempts = []
+      processor = lambda do |album|
+        attempts << album.id
+        next unless album.id == 'affected' && attempts.count('affected') == 1
+
+        raise SpotifyApi::QuotaExceededError.new('Too many requests', status: 429, retry_after: 7200)
+      end
+      stub_const(Album::Checkpoint, :KEY, "test:#{SecureRandom.uuid}") do
+        stub_const(SpotifyApi, :Album, api) do
+          with_spotify_album_processor(processor) do
+            stopped = Album.fetch_touhou_albums
+
+            assert_predicate stopped, :interrupted?
+            assert_includes stopped.message, 'offset=10 ID=affected HTTP 429 クォータ超過（QUOTA_EXCEEDED） Retry-After 7200秒'
+            assert_equal [[query, 0], [query, 10]], searches
+            assert_equal 'affected', attempts.last
+            assert_equal [year, 10], Album::Checkpoint.new.position
+            assert_predicate Album.fetch_touhou_albums, :success?
+            assert_equal [query, 10], searches.third
+            assert_equal %w[affected affected last], attempts.last(3)
+            assert_nil Album::Checkpoint.new.position
+          end
+        end
+      ensure
+        RedisPool.get.del(Album::Checkpoint::KEY)
+      end
+    end
+
+    test '再開位置があっても明示的な再取得や年越し後は最新年を優先する' do
+      stub_const(Album::Checkpoint, :KEY, "test:#{SecureRandom.uuid}") do
+        checkpoint = Album::Checkpoint.new
+        checkpoint.with_lock { checkpoint.save(2016, 50) }
+
+        travel_to(Time.zone.local(Time.zone.today.year + 1, 1, 1)) do
+          assert_nil Album::Checkpoint.new.position
+        end
+        api, calls = fake_album_api(search_page: page_body([]))
+
+        stub_const(SpotifyApi, :Album, api) do
+          assert_predicate Album.fetch_touhou_albums(restart: true), :success?
+        end
+
+        assert_equal "#{Album::KEYWORD} year:#{Time.zone.today.year}", calls[:search].first[:query]
+        assert_equal 0, calls[:search].first[:options][:offset]
+      ensure
+        RedisPool.get.del(Album::Checkpoint::KEY)
+      end
+    end
+
+    test '別の取得が実行中なら停止し、新しい所有者の再開位置を古い処理が上書きできない' do
+      stub_const(Album::Checkpoint, :KEY, "test:#{SecureRandom.uuid}") do
+        first = Album::Checkpoint.new
+        second = Album::Checkpoint.new
+        first.with_lock do
+          assert_raises(Album::Checkpoint::Busy) { Album.fetch_touhou_albums }
+          RedisPool.get.del("#{Album::Checkpoint::KEY}:lock")
+          second.with_lock do
+            second.save(2020, 30)
+
+            assert_raises(Album::Checkpoint::Busy) { first.clear }
+            assert_equal [2020, 30], second.position
+          end
+        end
+      ensure
+        RedisPool.get.del(Album::Checkpoint::KEY)
+      end
+    end
+
     test 'ページの進捗通知が失敗した年を処理済みにしない' do
       callback = lambda do |message:, **|
         raise '進捗の保存に失敗' if message.include?('10件処理済み')
@@ -130,7 +215,7 @@ module SpotifyClient
       api, = fake_album_api(search_page: page_body(Array.new(10) { |i| simplified_album_body("id-#{i}") }))
       stub_const(SpotifyApi, :Album, api) do
         error = assert_raises(RuntimeError) do
-          with_spotify_album_processor(->(_album) {}) { Album.fetch_touhou_albums(progress_callback: callback) }
+          with_spotify_album_processor(->(_album) {}) { Album::Collection.new(progress_callback: callback).call }
         end
 
         assert_equal '進捗の保存に失敗', error.message
@@ -228,6 +313,31 @@ module SpotifyClient
       assert_empty album_calls[:find]
       assert_equal [spotify_album.spotify_id], called_ids(album_calls[:tracks])
       assert_equal ['ISRC0001'], spotify_album.spotify_tracks.reload.map(&:isrc)
+    end
+
+    test '楽曲の途中でクォータを使い切っても保存済みの曲は再取得しない' do
+      edition = create_spotify_album(total_tracks: 2)
+      album = SpotifyApi::Response.build(simplified_album_body(edition.spotify_id))
+      page = page_body([simplified_track_body(1), simplified_track_body(2)])
+      album_api, = fake_album_api(tracks_pages: [page, page])
+      tracks = { 'track-1' => full_track_body(1, edition.spotify_id), 'track-2' => full_track_body(2, edition.spotify_id) }
+      attempts = []
+      track_api = Class.new do
+        define_singleton_method(:find) do |id|
+          attempts << id
+          raise SpotifyApi::QuotaExceededError.new('Too many requests', status: 429) if attempts.size == 2
+
+          SpotifyApi::Response.build(tracks.fetch(id))
+        end
+      end
+      stub_const(SpotifyApi, :Album, album_api) do
+        stub_const(SpotifyApi, :Track, track_api) do
+          assert_raises(SpotifyApi::QuotaExceededError) { Album.process_album(album) }
+          assert_equal ['track-1'], edition.spotify_tracks.reload.map(&:spotify_id)
+          assert_equal :complete, Album.process_album(album)
+          assert_equal %w[track-1 track-2 track-2], attempts
+        end
+      end
     end
 
     # クォータ回帰テスト: 既に保存済みのトラックはフル取得し直さない。

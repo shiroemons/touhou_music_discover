@@ -18,13 +18,18 @@ module SpotifyClient
         def message
           status = interrupted? ? '中断' : '確認終了'
           lines = ["Spotify アルバム#{status}（確認済み#{processed_albums}件、失敗#{failures.size}件）"]
-          lines.concat(failures.first(10).map(&:description))
-          lines << "未完了の年: #{remaining_years.join('、')}" if interrupted?
+          # 部分失敗が多い場合でも、取得全体を止めた最後の原因を先に表示する。
+          lines.concat(failures.last(10).reverse.map(&:description))
+          if interrupted?
+            lines << "未完了の年: #{remaining_years.join('、')}"
+            lines << '再実行すると中断したページから再開します（保存期間7日、年が変わると最新年から取得）。'
+          end
           lines.join("\n")
         end
       end
 
-      def initialize(progress_callback: nil, sleeper: SpotifyRetry::DEFAULT_SLEEPER)
+      def initialize(progress_callback: nil, sleeper: SpotifyRetry::DEFAULT_SLEEPER, checkpoint: nil)
+        @checkpoint = checkpoint
         @progress = progress_callback
         @sleeper = sleeper
         @failures = []
@@ -32,22 +37,25 @@ module SpotifyClient
         @seen = Set.new
       end
 
-      def call
+      def call(restart: false)
         # 最新年を確認し終わるまで、過去年の検索にクォータを使わない。
-        years = Time.zone.today.year.downto(2000).to_a
+        position = @checkpoint&.position unless restart
+        start_year, start_offset = position || [Time.zone.today.year, 0]
+        years = start_year.downto(2000).to_a
         completed = []
         @progress&.call(current: 0, total: years.size, message: 'Spotify アルバムを取得しています', reset: true)
         years.each_with_index do |year, index|
-          progress(year, index, years.size)
+          offset = index.zero? ? start_offset : 0
+          progress(year, index, years.size, offset.nonzero?)
           before = @failures.size
-          search_year("#{KEYWORD} year:#{year}", year) { |offset| progress(year, index, years.size, offset) }
+          search_year("#{KEYWORD} year:#{year}", year, offset:) { |next_offset| progress(year, index, years.size, next_offset) }
           completed << year if @failures.size == before
           @progress&.call(current: index + 1, total: years.size, message: "Spotify アルバムの確認を終了しました（#{year}年）")
         rescue *SpotifyRetry::TRANSIENT_ERRORS, SpotifyApi::Error => e
-          record_failure(year, @offset, @album_id, e.class.name)
-          Admin::BulkRetrievalTracker.current&.skipped_year(year)
+          record_failure(year, @offset, @album_id, failure_reason(e))
           return Result.new(completed, @failures, years.drop(index), @processed)
         end
+        @checkpoint&.clear
         Result.new(completed, @failures, [], @processed)
       end
 
@@ -55,6 +63,8 @@ module SpotifyClient
         @offset = offset
         loop do
           @album_id = nil
+          # 詳細取得中の中断でも、未保存のアルバムを含むページをもう一度確認する。
+          @checkpoint&.save(year, @offset)
           page = request { SpotifyApi::Album.search(keyword, limit: SEARCH_LIMIT, offset: @offset) }
           page.items.each { |item| collect_album(item, year) }
           @offset += page.items.size
@@ -72,6 +82,19 @@ module SpotifyClient
       end
 
       private
+
+      def failure_reason(error)
+        case error
+        when Spotify::CatalogQuota::Blocked then error.message
+        when SpotifyApi::RateLimitError
+          reason = error.is_a?(SpotifyApi::QuotaExceededError) ? 'クォータ超過（QUOTA_EXCEEDED）' : 'リクエスト制限'
+          wait = SpotifyRateLimit.retry_after_seconds(error)
+          ['HTTP 429', reason, ("Retry-After #{wait}秒" if wait)].compact.join(' ')
+        when SpotifyApi::ApiError
+          [error.class.name, ("HTTP #{error.status}" if error.status)].compact.join(' ')
+        else error.class.name
+        end
+      end
 
       def collect_album(item, year)
         @album_id = item.id

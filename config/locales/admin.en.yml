@@ -774,6 +774,7 @@ en:
           queued: "Waiting to start"
           processing: "Running"
           completed: "Completed"
+          warning: "Completed with warnings"
           error: "Error"
       change_touhou_flag:
         name: "Update Touhou flags"

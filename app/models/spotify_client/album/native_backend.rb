@@ -100,7 +100,8 @@ module SpotifyClient
       def self.fetch_new_tracks(spotify_album, simplified_tracks)
         existing = spotify_album.spotify_tracks.includes(:track).index_by(&:spotify_id)
 
-        simplified_tracks.filter_map do |simplified_track|
+        # 後続の曲で制限に達しても、取得済みの曲は保存して次回の再取得を避ける。
+        simplified_tracks.lazy.filter_map do |simplified_track|
           next if simplified_track.id.blank? || simplified_track.linked_from.present?
 
           row = existing[simplified_track.id]

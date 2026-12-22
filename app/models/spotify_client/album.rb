@@ -9,8 +9,9 @@ module SpotifyClient
     DEFAULT_RATE_LIMIT_MAX_WAIT = 60
     KEYWORD = 'label:東方同人音楽流通'
 
-    def self.fetch_touhou_albums(progress_callback: nil)
-      Collection.new(progress_callback:).call
+    def self.fetch_touhou_albums(progress_callback: nil, restart: false)
+      checkpoint = Checkpoint.new
+      checkpoint.with_lock { Collection.new(progress_callback:, checkpoint:).call(restart:) }
     end
 
     def self.search_and_save_albums(keyword, year, &)

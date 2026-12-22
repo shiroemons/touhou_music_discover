@@ -248,10 +248,13 @@ namespace :spotify do
     reason = Spotify::CatalogQuota.new.blocked_message
     abort reason if reason
 
-    result = SpotifyClient::Album.fetch_touhou_albums
+    progress = ->(message:, **) { puts message }
+    result = SpotifyClient::Album.fetch_touhou_albums(progress_callback: progress, restart: ENV['RESTART'] == '1')
     abort result.message unless result.success?
 
     puts result.message
+  rescue SpotifyClient::Album::Checkpoint::Busy => e
+    abort e.message
   end
 
   desc 'Spotify Audio Featuresを取得'

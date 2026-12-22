@@ -800,6 +800,7 @@ ja:
           queued: "実行待ち"
           processing: "実行中"
           completed: "完了"
+          warning: "警告あり"
           error: "エラー"
       change_touhou_flag:
         name: "東方フラグを変更"

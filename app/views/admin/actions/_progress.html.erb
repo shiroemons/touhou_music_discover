@@ -5,8 +5,8 @@
 <% progress_not_started = status == 'error' && action_run['current'].to_i.zero? && action_run['total'].to_i.zero? %>
 <% indeterminate = status == 'processing' && progress.percent.nil? %>
 <% percent = progress.percent || 0 %>
-<% status_label = t("admin.actions.progress.statuses.#{status}", default: status.humanize) %>
-<% warning = @bulk_report && action_run['result_status'] == 'warning' %>
+<% warning = action_run['result_status'] == 'warning' %>
+<% status_label = t("admin.actions.progress.statuses.#{warning ? 'warning' : status}", default: status.humanize) %>
 
 <section
   id="admin-action-progress"
@@ -73,7 +73,6 @@
       <% result_style = warning ? 'adm-alert--warn' : (status == 'completed' ? 'adm-alert--ok is-success' : 'adm-alert--crit is-error') %>
       <div class="adm-alert <%= result_style %> admin-action-progress-result">
         <div class="admin-action-progress-result-content">
-          <% if warning %><strong>配信日を確定できなかったアルバムがあります。</strong><% end %>
           <%= admin_action_result_message(action_run['result_message'].presence || action_run['message']) %>
         </div>
       </div>

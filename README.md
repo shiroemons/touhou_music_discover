@@ -332,10 +332,14 @@ Spotifyはセキュリティ強化のため、HTTPのリダイレクトURIおよ
 
 **注意**: `localhost`ではなく`127.0.0.1`を使用してください。
 
-- Spotify label:東方同人音楽流通 のアルバムとトラックを年代ごとに取得
+- Spotify label:東方同人音楽流通 のアルバムとトラックを今年から2000年まで降順に取得
   ```shell
   devbox run -- bin/rails spotify:fetch_touhou_albums
   ```
+
+  管理画面の単独取得・一括取得とこのコマンドは、同じ Redis で同時実行を防ぎ、再開位置を7日間共有する。クォータ超過時は古い年に進まず、一括取得では後続サービスも実行しない。制限解除後にもう一度実行すると、中断した年のページの先頭から再開する。検索結果の順序は変わり得るため、最新年から見直す場合は `devbox run -- env RESTART=1 bin/rails spotify:fetch_touhou_albums` を使う。年が変わった場合と全期間を確認し終わった場合も次回は最新年から始まる。
+
+  管理画面に表示する本日の件数は、この環境で試みた検索・アルバム・トラック・Audio Features の GET の合計（再試行込み）。Spotify 側の残量は取得できない。`.env.development.local` の `SPOTIFY_CATALOG_DAILY_LIMIT` に正の整数を設定すると日本時間の午前0時までその回数で止める。未設定または0なら計測のみ。Spotify が返す HTTP 429 の待機期限はこの設定と別に共有する。
 
 - Spotify Audio Features情報を取得
   ```shell

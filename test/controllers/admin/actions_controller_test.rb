@@ -411,6 +411,18 @@ module Admin
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
     end
 
+    test 'Spotify単独取得の部分失敗を成功として表示しない' do
+      run_id = create_action_run(resource_key: 'spotify_albums', action_key: 'fetch_spotify_album')
+      Admin::ActionRun.start!(run_id)
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :warning, message: 'Spotify アルバム 失敗1件'))
+      get admin_resource_action_run_url('spotify_albums', 'fetch_spotify_album', run_id)
+
+      assert_response :success
+      assert_select '#admin-action-progress h2', /警告あり/
+      assert_select '.admin-action-progress-result.adm-alert--warn', /失敗1件/
+      assert_select '.admin-action-progress-result.is-success', count: 0
+    end
+
     test '一括取得の工程と工程内の進捗を表示し、次の工程に前の件数を残さない' do
       run_id = create_action_run(action_key: 'bulk_retrieval', action_label: '一括取得')
       Admin::ActionRun.start!(run_id)
