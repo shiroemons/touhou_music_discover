@@ -951,7 +951,7 @@ module Admin
               total: total_count,
               message: album_fetch_progress_message(progress_context)
             )
-          rescue *SpotifyRetry::RATE_LIMIT_ERRORS
+          rescue *SpotifyRetry::RATE_LIMIT_ERRORS, Spotify::CatalogQuota::Blocked
             raise
           rescue StandardError => e
             stats[:errors] += 1
@@ -1039,7 +1039,7 @@ module Admin
                 append_example(stats, :not_found_examples, spotify_track_display_name(spotify_track))
               end
             end
-          rescue *SpotifyRetry::RATE_LIMIT_ERRORS
+          rescue *SpotifyRetry::RATE_LIMIT_ERRORS, Spotify::CatalogQuota::Blocked
             raise
           rescue StandardError => e
             stats[:errors] += batch.size

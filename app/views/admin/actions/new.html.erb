@@ -47,6 +47,10 @@
       <% if @action.preview_partial.blank? %>
         <p class="admin-action-summary"><%= @action.description %></p>
       <% end %>
+      <% if @action.spotify_catalog? %>
+        <% quota = Spotify::CatalogQuota.new %>
+        <p class="adm-hint"><%= t('admin.spotify_rate_limit.catalog_usage', count: quota.used, limit: quota.limit.positive? ? quota.limit : t('admin.spotify_rate_limit.unlimited')) %></p>
+      <% end %>
 
       <% if @record.present? %>
         <p class="adm-action-target admin-action-target">

@@ -251,6 +251,8 @@ en:
       copy_success: "Copied"
       copy_failure: "Could not copy"
     spotify_rate_limit:
+      catalog_usage: "Spotify catalog requests today (JST) %{count} / App limit %{limit}"
+      unlimited: "Not set"
       kicker: "Spotify API 429"
       title: "Spotify API rate limited"
       remaining: "Remaining"

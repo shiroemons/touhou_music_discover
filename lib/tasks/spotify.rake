@@ -245,6 +245,9 @@ namespace :spotify do
 
   desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを新しい年順に取得'
   task fetch_touhou_albums: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     result = SpotifyClient::Album.fetch_touhou_albums
     abort result.message unless result.success?
 
@@ -253,6 +256,9 @@ namespace :spotify do
 
   desc 'Spotify Audio Featuresを取得'
   task fetch_audio_features: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyTrack.count
     print "\rSpotify 楽曲: #{count}/#{max_count} Progress: #{(count * 100.0 / max_count).round(1)}%"
@@ -271,6 +277,9 @@ namespace :spotify do
 
   desc 'Spotify SpotifyAlbumの情報を更新'
   task update_spotify_albums: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyAlbum.count
     SpotifyAlbum.eager_load(:album).find_in_batches(batch_size: 20) do |spotify_albums|
@@ -287,6 +296,9 @@ namespace :spotify do
 
   desc 'Spotify SpotifyTrackの情報を更新'
   task update_spotify_tracks: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyTrack.count
     SpotifyTrack.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 50) do |spotify_tracks|

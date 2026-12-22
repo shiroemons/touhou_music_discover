@@ -64,6 +64,8 @@ module SpotifyClient
           result[:retry_after] = retry_after
           logger.warn "Spotify API rate limited while searching JAN #{album.jan_code}. Retry-After: #{retry_after || 'unknown'} seconds"
           break
+        rescue Spotify::CatalogQuota::Blocked
+          raise
         rescue StandardError => e
           result[:errors] += 1
           logger.error "Spotify JAN search failed for JAN #{album.jan_code}: #{e.class}: #{e.message}"

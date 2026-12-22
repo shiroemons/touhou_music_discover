@@ -33,6 +33,11 @@ module Admin
       DetectLineMusicAlbumReplacement
     ].freeze
 
+    SPOTIFY_CATALOG_ACTIONS = %w[
+      BulkRetrieval FetchSpotifyAlbum FetchMissingSpotifyAlbumByAppleMusicJan FetchMissingSpotifyTracks
+      FetchSpotifyAudioFeatures FetchMissingSpotifyAudioFeatures UpdateSpotifyAlbum UpdateSpotifyTrack
+    ].freeze
+
     attr_accessor :resource, :action_class_name
 
     def key
@@ -100,7 +105,13 @@ module Admin
       action_class.preview_partial if action_class.respond_to?(:preview_partial)
     end
 
+    def spotify_catalog?
+      SPOTIFY_CATALOG_ACTIONS.include?(action_class_name)
+    end
+
     def runnable?(preview_data = nil)
+      return false if spotify_catalog? && Spotify::CatalogQuota.new.blocked_message
+
       return action_class.runnable?(preview_data) if action_class.respond_to?(:runnable?)
 
       true
@@ -130,6 +141,11 @@ module Admin
     end
 
     def not_runnable_message
+      if spotify_catalog?
+        reason = Spotify::CatalogQuota.new.blocked_message
+        return reason if reason
+      end
+
       I18n.t(
         "admin.actions.#{key}.no_targets",
         default: I18n.t(
@@ -140,6 +156,11 @@ module Admin
     end
 
     def run(fields: {}, record: nil, action_run_id: nil)
+      if spotify_catalog?
+        reason = Spotify::CatalogQuota.new.blocked_message
+        return Admin::ActionResult.new(status: :error, message: reason) if reason
+      end
+
       action = action_class.new
       attach_progress_recorder(action)
       payload = { fields: fields_for_action(fields, record), action_run_id: }

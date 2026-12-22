@@ -5,6 +5,26 @@ class SpotifyRateLimit
   CACHE_GRACE_PERIOD = 5.minutes
   DISPLAY_TIME_ZONE = 'Asia/Tokyo'
 
+  # 開発環境の Rails.cache はプロセスごとに異なる。管理画面、worker、CLI で
+  # 同じ停止期限を参照し、遅れて届いた短い制限で長い制限を解除しない。
+  class SharedStore
+    WRITE = <<~LUA
+      local old = redis.call('get', KEYS[1])
+      if old and cjson.decode(old).until_ms >= tonumber(ARGV[1]) then return 0 end
+      return redis.call('set', KEYS[1], ARGV[2], 'EX', ARGV[3])
+    LUA
+
+    def read(key)
+      json = RedisPool.get.get("#{Rails.env}:#{key}")
+      JSON.parse(json) if json
+    end
+
+    def write(key, payload, expires_in:)
+      deadline = (Time.iso8601(payload.fetch(:expires_at)).to_f * 1000).ceil
+      RedisPool.get.eval(WRITE, keys: ["#{Rails.env}:#{key}"], argv: [deadline, payload.merge(until_ms: deadline).to_json, expires_in.to_i])
+    end
+  end
+
   Status = Data.define(:retry_after, :observed_at, :expires_at, :source) do
     def remaining_seconds(now: Time.current)
       [(expires_at - now).ceil, 0].max
@@ -53,7 +73,7 @@ class SpotifyRateLimit
       return if status.blank?
       return status if status.remaining_seconds(now:).positive?
 
-      cache_store.delete(CACHE_KEY)
+      # 期限切れのキーは TTL に任せ、読み取り直後に別の worker が延長した制限を消さない。
       nil
     rescue StandardError => e
       Rails.logger.warn("Could not read Spotify rate limit status: #{e.class}: #{e.message}")
@@ -64,9 +84,11 @@ class SpotifyRateLimit
       from_api_error = api_error_retry_after(error)
       return from_api_error if from_api_error
 
-      retry_after = error.response&.headers&.dig(:retry_after)
-      retry_after ||= error.response&.headers&.dig('retry-after')
-      retry_after&.to_i
+      response = error.response
+      headers = response.respond_to?(:headers) ? response.headers : response&.[](:headers)
+      retry_after = headers&.dig(:retry_after) || headers&.dig('retry-after')
+      seconds = Integer(retry_after, exception: false)
+      seconds if seconds&.positive?
     end
 
     def format_duration(total_seconds)
@@ -96,14 +118,14 @@ class SpotifyRateLimit
     end
 
     def cache_store
-      @cache_store || Rails.cache
+      @cache_store || (Rails.env.test? ? Rails.cache : SharedStore.new)
     end
 
     def serialize(status)
       {
         retry_after: status.retry_after,
-        observed_at: status.observed_at.iso8601,
-        expires_at: status.expires_at.iso8601,
+        observed_at: status.observed_at.iso8601(6),
+        expires_at: status.expires_at.iso8601(6),
         source: status.source
       }
     end

@@ -50,6 +50,7 @@ module SpotifyApi
         # Proc を渡すとリクエストごとに評価されるため、トークンの期限切れ後も
         # 更新されたトークンが使われる（コネクション生成時の値に固定されない）。
         conn.request :authorization, 'Bearer', -> { config.access_token }
+        conn.use Spotify::CatalogQuota::Meter
       end
     end
 
@@ -108,7 +109,8 @@ module SpotifyApi
     end
 
     def retry_after(response)
-      response.headers['retry-after']&.to_i
+      headers = response.respond_to?(:headers) ? response.headers : response&.[](:headers)
+      Integer(headers&.[]('retry-after'), exception: false)
     end
   end
 end

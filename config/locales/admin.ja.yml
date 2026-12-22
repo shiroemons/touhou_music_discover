@@ -251,6 +251,8 @@ ja:
       copy_success: "コピーしました"
       copy_failure: "コピーできませんでした"
     spotify_rate_limit:
+      catalog_usage: "本日のSpotifyカタログへのリクエスト（日本時間） %{count}回 ／ アプリの上限 %{limit}"
+      unlimited: "未設定"
       kicker: "Spotify API 429"
       title: "Spotify APIのレート制限中"
       remaining: "残り"

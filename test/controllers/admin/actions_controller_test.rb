@@ -7,6 +7,31 @@ module Admin
     include ActiveJob::TestHelper
     include AdminActionRuns
 
+    test '制限中はSpotifyアルバムと一括取得を画面、直接送信、待機中のジョブで止める' do
+      SpotifyRateLimit.cache_store = ActiveSupport::Cache::MemoryStore.new
+      SpotifyRateLimit.record!(retry_after: 7200)
+      assert_no_enqueued_jobs do
+        [%w[spotify_albums fetch_spotify_album], %w[albums bulk_retrieval]].each do |resource, action|
+          path = admin_resource_action_url(resource, action)
+          get path
+
+          assert_response :success
+          assert_select 'button[disabled]'
+          assert_select '.adm-hint', text: /本日のSpotifyカタログ/
+          post path
+
+          assert_response :redirect
+          assert_match(/制限中/, flash[:alert])
+          result = Admin::Action.new(action_class_name: action.camelize).run
+
+          assert_equal :error, result.status
+          assert_match(/制限中/, result.message)
+        end
+      end
+    ensure
+      SpotifyRateLimit.cache_store = nil
+    end
+
     teardown do
       clear_enqueued_jobs
       clear_performed_jobs
