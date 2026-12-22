@@ -42,42 +42,96 @@ module SpotifyClient
       )
     end
 
-    test 'reports progress while fetching Touhou albums by year' do
+    test '今年から2000年まで新しい年順に検索し、処理した年数で進捗を知らせる' do
       updates = []
       searched_years = []
 
-      searcher = lambda do |_keyword, year, &page_processed|
-        searched_years << year
-        page_processed.call(10)
+      searcher = Class.new do
+        define_singleton_method(:search) do |query, offset:, limit:|
+          searched_years << query if offset.zero?
+          count = offset.zero? ? limit : 0
+          SpotifyApi::Page.build('items' => Array.new(count) { |i| { 'id' => "#{query}-#{i}" } })
+        end
       end
-      with_spotify_album_searcher(searcher) do
-        SpotifyClient::Album.fetch_touhou_albums(
-          progress_callback: ->(**attrs) { updates << attrs }
-        )
+      stub_const(SpotifyApi, :Album, searcher) do
+        with_spotify_album_processor(->(_album) {}) do
+          result = Album::Collection.new(progress_callback: ->(**attrs) { updates << attrs }, sleeper: ->(_) {}).call
+
+          assert_predicate result, :success?
+        end
       end
 
-      years = (2000..Time.zone.today.year).to_a
+      years = (2000..Time.zone.today.year).to_a.reverse
 
-      assert_equal years, searched_years
+      assert_equal(years.map { |year| "#{Album::KEYWORD} year:#{year}" }, searched_years)
       assert_equal(
         { current: 0, total: years.size, message: 'Spotify アルバムを取得しています', reset: true },
         updates.first
       )
       assert_equal years.size, updates.last.fetch(:current)
       assert_equal years.size, updates.last.fetch(:total)
-      assert_includes updates.last.fetch(:message), "#{Time.zone.today.year}年"
-      page = updates.find { it[:message].include?('2001年の検索結果を10件処理済み') }
+      assert_includes updates.last.fetch(:message), '2000年'
+      page = updates.find { it[:message].include?("#{years.second}年の検索結果を10件処理済み") }
 
       assert_equal 1, page.fetch(:current)
       assert_equal years.size, page.fetch(:total)
+    end
+
+    test '検索の429では該当ページだけを再試行し、重複するアルバムは一度だけ取得する' do
+      offsets = []
+      processed = []
+      api = Class.new do
+        define_singleton_method(:search) do |_, limit:, offset:|
+          offsets << offset
+          raise SpotifyApi::RateLimitError.new('制限', retry_after: 2) if offsets.size == 2
+
+          ids = offset.zero? ? Array.new(limit) { |i| "id-#{i}" } : %w[id-9 last]
+          SpotifyApi::Page.build('items' => ids.map { |id| { 'id' => id } })
+        end
+      end
+      waits = []
+      stub_const(SpotifyApi, :Album, api) do
+        with_spotify_album_processor(->(album) { processed << album.id }) do
+          Album::Collection.new(sleeper: ->(delay) { waits << delay }).search_year('label:test year:2026', 2026)
+        end
+      end
+
+      assert_equal [0, 10, 10], offsets
+      assert_equal [1, 2], waits
+      assert_equal 11, processed.size
+      assert_equal 'last', processed.last
+    end
+
+    test '連続タイムアウトは対象アルバムの3回で打ち切り、古い年へ進まない' do
+      api, calls = fake_album_api(search_page: page_body(%w[first slow last].map { simplified_album_body(it) }))
+      attempts = []
+      processor = lambda do |album|
+        attempts << album.id
+        raise Faraday::TimeoutError if album.id == 'slow'
+      end
+      stub_const(SpotifyApi, :Album, api) do
+        with_spotify_album_processor(processor) do
+          result = Album::Collection.new(sleeper: ->(_) {}).call
+
+          assert_predicate result, :failed?
+          assert_equal 1, result.processed_albums
+          assert_equal 'slow', result.failures.sole.album_id
+          assert_equal Time.zone.today.year, result.remaining_years.first
+          assert_equal 1, calls[:search].size
+          assert_equal %w[first slow slow slow], attempts
+        end
+      end
     end
 
     test 'ページの進捗通知が失敗した年を処理済みにしない' do
       callback = lambda do |message:, **|
         raise '進捗の保存に失敗' if message.include?('10件処理済み')
       end
-      with_spotify_album_searcher(->(_keyword, _year, &page_processed) { page_processed.call(10) }) do
-        error = assert_raises(RuntimeError) { SpotifyClient::Album.fetch_touhou_albums(progress_callback: callback) }
+      api, = fake_album_api(search_page: page_body(Array.new(10) { |i| simplified_album_body("id-#{i}") }))
+      stub_const(SpotifyApi, :Album, api) do
+        error = assert_raises(RuntimeError) do
+          with_spotify_album_processor(->(_album) {}) { Album.fetch_touhou_albums(progress_callback: callback) }
+        end
 
         assert_equal '進捗の保存に失敗', error.message
       end
@@ -628,8 +682,6 @@ module SpotifyClient
       singleton_class.send(:private, :missing_spotify_albums_with_apple_music)
     end
 
-    # search_and_save_albums はバックエンド内の process_album を呼ぶため、
-    # 差し替え対象もバックエンド側になる。
     def with_spotify_album_processor(processor)
       backend = SpotifyClient::Album::NativeBackend
       singleton_class = backend.singleton_class
@@ -639,16 +691,6 @@ module SpotifyClient
       yield
     ensure
       singleton_class.define_method(:process_album, original_method)
-    end
-
-    def with_spotify_album_searcher(searcher)
-      singleton_class = SpotifyClient::Album.singleton_class
-      original_method = SpotifyClient::Album.method(:search_and_save_albums)
-
-      singleton_class.define_method(:search_and_save_albums, searcher)
-      yield
-    ensure
-      singleton_class.define_method(:search_and_save_albums, original_method)
     end
   end
 end

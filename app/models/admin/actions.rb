@@ -334,7 +334,9 @@ module Admin
         progress_callback = progress_recorder&.method(:update_step)
         progress_recorder&.start_bulk
 
-        SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
+        spotify = SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
+        return error(spotify.message) if spotify.failed?
+
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
 
         AppleMusicTrack.fetch_tracks_and_albums(progress_callback:)
@@ -359,7 +361,8 @@ module Admin
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
         message = "一括取得が完了しました\nYouTube Music #{FetchYtmusicDistributionDates.summary(result)}"
-        finish_with_summary(message, errors: result[:target_count] - result[:updated])
+        message << "\n#{spotify.message}" unless spotify.success?
+        finish_with_summary(message, errors: result[:target_count] - result[:updated] + spotify.failures.size)
       end
     end
 
@@ -879,9 +882,10 @@ module Admin
       self.action_name = 'Spotify アルバムを取得'
 
       def handle(_args)
-        SpotifyClient::Album.fetch_touhou_albums(progress_callback: method(:record_progress))
+        result = SpotifyClient::Album.fetch_touhou_albums(progress_callback: method(:record_progress))
+        return error(result.message) if result.failed?
 
-        succeed 'Done!'
+        finish_with_summary(result.message, errors: result.failures.size)
       end
     end
 

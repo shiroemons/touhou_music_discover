@@ -243,10 +243,12 @@ namespace :spotify do
     puts(mode == 'same_jan' ? '同一JANの別版は確認のみです。' : 'dry-run only. Set APPLY=1 to delete duplicates.') unless apply
   end
 
-  desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを年代ごとに取得'
+  desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを新しい年順に取得'
   task fetch_touhou_albums: :environment do
-    SpotifyClient::Album.fetch_touhou_albums
-    puts "\n完了しました。"
+    result = SpotifyClient::Album.fetch_touhou_albums
+    abort result.message unless result.success?
+
+    puts result.message
   end
 
   desc 'Spotify Audio Featuresを取得'

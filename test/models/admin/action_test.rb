@@ -345,10 +345,37 @@ module Admin
       assert_includes result.message, '4582736139200: YouTube Music API request failed (HTTP 403)'
     end
 
+    test 'Spotifyの中断時には一括取得も単独取得も成功扱いにせず再開位置を示す' do
+      failure = SpotifyClient::Album::Collection::Failure.new(2025, 30, 'broken', 'Timeout')
+      stopped = SpotifyClient::Album::Collection::Result.new([2026], [failure], [2025], 5)
+      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { stopped }) do
+        [%w[albums bulk_retrieval], %w[spotify_albums fetch_spotify_album]].each do |resource, action|
+          result = Admin::Resource.find!(resource).action_for!(action).run
+
+          assert_equal :error, result.status
+          assert_includes result.message, '2025年 offset=30 ID=broken'
+        end
+      end
+    end
+
+    test 'Spotifyの部分失敗を警告し、全件失敗をエラーにする' do
+      failure = SpotifyClient::Album::Collection::Failure.new(2026, 0, 'missing', 'NotFound')
+      { 1 => :warning, 0 => :error }.each do |count, status|
+        summary = SpotifyClient::Album::Collection::Result.new([], [failure], [], count)
+        with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { summary }) do
+          result = Admin::Resource.find!('spotify_albums').action_for!('fetch_spotify_album').run
+
+          assert_equal status, result.status
+          assert_includes result.message, 'ID=missing'
+        end
+      end
+    end
+
     test '一括取得では年ごとの進捗と完了した工程数を別々に記録する' do
       updates = []
       fetch = lambda do |progress_callback:|
         progress_callback.call(current: 17, total: 27, message: '2017年の検索結果を10件処理済み')
+        SpotifyClient::Album::Collection::Result.new([2017], [], [], 10)
       end
 
       with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, fetch) do
@@ -379,7 +406,7 @@ module Admin
         ThreadedProgressCollector.new(progress_callback)
       end
 
-      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) {}) do
+      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { SpotifyClient::Album::Collection::Result.new([], [], [], 0) }) do
         with_singleton_method(DistributionDate::YtmusicCollector, :new, factory) do
           with_action_run_method(:update!, ->(_run_id, attrs) { updates << attrs }) do
             Admin::ActionProgress.with(Admin::ActionProgress.new('run-id')) do

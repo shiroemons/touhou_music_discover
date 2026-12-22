@@ -4,39 +4,14 @@ module SpotifyClient
   class Album
     # SpotifyApi (lib/spotify_api) 経由でアルバムを取得する新経路。
     class NativeBackend
-      TIMEOUT_ERRORS = [Faraday::TimeoutError, Faraday::ConnectionFailed, Net::OpenTimeout].freeze
-
-      def self.search_and_save_albums(keyword, year)
-        offset = 0
-        loop do
-          page = SpotifyApi::Album.search(keyword, limit: SEARCH_LIMIT, offset:)
-          page.items.each { |s_album| process_album(s_album) }
-          offset += page.items.size
-          # 検索は100件境界で next が nil でも、次の offset に結果が存在する。
-          break if page.items.size < SEARCH_LIMIT
-
-          yield offset if block_given?
-          puts "year:#{year}\toffset: #{offset}"
-          # リクエスト間に短いディレイを追加
-          sleep 1
-        rescue *TIMEOUT_ERRORS => e
-          puts "Timeout error during search at offset #{offset} for year:#{year}. Retrying after 10 seconds..."
-          puts "Error: #{e.message}"
-          Admin::BulkRetrievalTracker.current&.retry_in(10, 'Spotify 検索のタイムアウト')
-          sleep 10
-          retry
-        end
-      end
-
       def self.process_album(s_album)
         spotify_album = resolve_spotify_album(s_album)
-        return if spotify_album.nil? || spotify_album.edition_complete?
+        return :unmatched if spotify_album.nil?
+        return :complete if spotify_album.edition_complete?
 
         simplified_tracks = fetch_all_tracks(spotify_album.spotify_id)
         Album.save_tracks(spotify_album, fetch_new_tracks(spotify_album, simplified_tracks))
-      rescue *TIMEOUT_ERRORS => e
-        puts "Timeout error processing album #{s_album.id}. Skipping..."
-        puts "Error: #{e.message}"
+        spotify_album.reload.edition_complete? ? :complete : :incomplete
       end
 
       def self.update_albums(spotify_albums)

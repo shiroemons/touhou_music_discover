@@ -784,7 +784,7 @@ en:
       fetch_spotify_album:
         name: "Search for new albums"
         hint: "Searches Touhou albums and adds missing albums and tracks"
-        description: "Searches every Touhou album on Spotify since 2000 and adds albums and tracks that are missing."
+        description: "Searches Spotify for Touhou albums from the current year back to 2000 and adds missing albums and tracks."
       fetch_missing_spotify_album_by_apple_music_jan:
         name: "Search missing albums by JAN"
         hint: "Only albums on Apple Music but not on Spotify"
