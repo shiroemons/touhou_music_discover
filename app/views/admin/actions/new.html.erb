@@ -50,6 +50,9 @@
       <% if @action.spotify_catalog? %>
         <% quota = Spotify::CatalogQuota.new %>
         <p class="adm-hint"><%= t('admin.spotify_rate_limit.catalog_usage', count: quota.used, limit: quota.limit.positive? ? quota.limit : t('admin.spotify_rate_limit.unlimited')) %></p>
+        <% if @action.bulk_retrieval? && quota.blocked_message %>
+          <p class="adm-alert adm-alert--warn"><%= t('admin.spotify_rate_limit.bulk_skip') %></p>
+        <% end %>
       <% end %>
 
       <% if @record.present? %>

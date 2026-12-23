@@ -334,8 +334,15 @@ module Admin
         progress_callback = progress_recorder&.method(:update_step)
         progress_recorder&.start_bulk
 
-        spotify = SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
-        return error(spotify.message) if spotify.failed?
+        # Spotify の待機期限は他サービスに影響しない。一括取得では短い429でも待たない。
+        skip_reason = Spotify::CatalogQuota.new.blocked_message
+        unless skip_reason
+          spotify = SpotifyClient::Album.fetch_touhou_albums(progress_callback:, max_retry_after: 0)
+          return error(spotify.message) if spotify.failed? && !spotify.limited?
+
+          skip_reason = spotify.message if spotify.limited?
+        end
+        progress_recorder&.bulk&.skip_spotify(skip_reason) if skip_reason
 
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
 
@@ -361,6 +368,8 @@ module Admin
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
         message = "一括取得が完了しました\nYouTube Music #{FetchYtmusicDistributionDates.summary(result)}"
+        return warn("#{message}\nSpotify の取得をスキップしました。\n#{skip_reason}") if skip_reason
+
         message << "\n#{spotify.message}" unless spotify.success?
         finish_with_summary(message, errors: result[:target_count] - result[:updated] + spotify.failures.size)
       end

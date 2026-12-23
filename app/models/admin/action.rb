@@ -109,8 +109,12 @@ module Admin
       SPOTIFY_CATALOG_ACTIONS.include?(action_class_name)
     end
 
+    def bulk_retrieval?
+      action_class_name == 'BulkRetrieval'
+    end
+
     def runnable?(preview_data = nil)
-      return false if spotify_catalog? && Spotify::CatalogQuota.new.blocked_message
+      return false if spotify_block_reason
 
       return action_class.runnable?(preview_data) if action_class.respond_to?(:runnable?)
 
@@ -141,10 +145,8 @@ module Admin
     end
 
     def not_runnable_message
-      if spotify_catalog?
-        reason = Spotify::CatalogQuota.new.blocked_message
-        return reason if reason
-      end
+      reason = spotify_block_reason
+      return reason if reason
 
       I18n.t(
         "admin.actions.#{key}.no_targets",
@@ -156,10 +158,8 @@ module Admin
     end
 
     def run(fields: {}, record: nil, action_run_id: nil)
-      if spotify_catalog?
-        reason = Spotify::CatalogQuota.new.blocked_message
-        return Admin::ActionResult.new(status: :error, message: reason) if reason
-      end
+      reason = spotify_block_reason
+      return Admin::ActionResult.new(status: :error, message: reason) if reason
 
       action = action_class.new
       attach_progress_recorder(action)
@@ -183,6 +183,10 @@ module Admin
     end
 
     private
+
+    def spotify_block_reason
+      Spotify::CatalogQuota.new.blocked_message if spotify_catalog? && !bulk_retrieval?
+    end
 
     def default_label
       return action_class.action_name if action_class.respond_to?(:action_name) && action_class.action_name.present?

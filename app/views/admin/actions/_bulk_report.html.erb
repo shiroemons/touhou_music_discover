@@ -6,7 +6,7 @@
 
   <div class="adm-bulk-columns">
     <section>
-      <h3>全体の進捗 <span><%= report.done %> / <%= steps.size %> 工程完了</span></h3>
+      <h3>全体の進捗 <span><%= report.done %> / <%= steps.size %> <%= report.state(0) == :skipped ? '工程終了（1件スキップ）' : '工程完了' %></span></h3>
       <div class="adm-bulk-overall" aria-hidden="true">
         <% steps.each_index do |index| %>
           <i data-state="<%= report.state(index) %>"></i>
@@ -20,7 +20,7 @@
             <span class="adm-bulk-index"><%= state == :done ? '✓' : index + 1 %></span>
             <span><%= name %></span>
             <small><%= bulk_duration(duration) if duration %></small>
-            <b><%= { done: '完了', running: '実行中', failed: '失敗', pending: report.ended_at ? '未実行' : '待機中' }.fetch(state) %></b>
+            <b><%= { done: '完了', skipped: 'スキップ', running: '実行中', failed: '失敗', pending: report.ended_at ? '未実行' : '待機中' }.fetch(state) %></b>
           </li>
         <% end %>
       </ol>
@@ -47,7 +47,9 @@
   <% if (youtube = report.data['youtube']) %>
     <p class="adm-hint">YouTube Music アルバム候補　取得 <%= youtube['acquired_albums'] %>件 · 未検出 <%= youtube['not_found_albums'] %>件 · エラー <%= youtube['errors'] %>件</p>
   <% end %>
-  <% if report.data['skipped_years'].present? %>
+  <% if report.data['spotify_skip_reason'].present? && (report.running? || report.done < steps.size) %>
+    <p class="adm-alert adm-alert--warn">Spotify の取得をスキップしました。<%= report.data['spotify_skip_reason'] %></p>
+  <% elsif report.data['skipped_years'].present? %>
     <p class="adm-alert adm-alert--warn">Spotify で取得をスキップした年　<%= report.data['skipped_years'].join('、') %></p>
   <% end %>
 </div>

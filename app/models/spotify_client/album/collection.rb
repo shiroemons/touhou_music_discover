@@ -10,9 +10,10 @@ module SpotifyClient
         end
       end
 
-      Result = Data.define(:completed_years, :failures, :remaining_years, :processed_albums) do
+      Result = Data.define(:completed_years, :failures, :remaining_years, :processed_albums, :stop_reason) do
         def success? = failures.empty? && remaining_years.empty?
         def interrupted? = remaining_years.any?
+        def limited? = stop_reason == :limit
         def failed? = interrupted? || (!success? && processed_albums.zero?)
 
         def message
@@ -28,7 +29,8 @@ module SpotifyClient
         end
       end
 
-      def initialize(progress_callback: nil, sleeper: SpotifyRetry::DEFAULT_SLEEPER, checkpoint: nil)
+      def initialize(progress_callback: nil, sleeper: SpotifyRetry::DEFAULT_SLEEPER, checkpoint: nil, max_retry_after: DEFAULT_RATE_LIMIT_MAX_WAIT)
+        @max_retry_after = max_retry_after
         @checkpoint = checkpoint
         @progress = progress_callback
         @sleeper = sleeper
@@ -53,10 +55,11 @@ module SpotifyClient
           @progress&.call(current: index + 1, total: years.size, message: "Spotify アルバムの確認を終了しました（#{year}年）")
         rescue *SpotifyRetry::TRANSIENT_ERRORS, SpotifyApi::Error => e
           record_failure(year, @offset, @album_id, failure_reason(e))
-          return Result.new(completed, @failures, years.drop(index), @processed)
+          reason = e.is_a?(SpotifyApi::RateLimitError) || e.is_a?(Spotify::CatalogQuota::Blocked) ? :limit : :error
+          return Result.new(completed, @failures, years.drop(index), @processed, reason)
         end
         @checkpoint&.clear
-        Result.new(completed, @failures, [], @processed)
+        Result.new(completed, @failures, [], @processed, nil)
       end
 
       def search_year(keyword, year, offset: 0)
@@ -112,7 +115,7 @@ module SpotifyClient
 
       def request(&)
         SpotifyRetry.with_retry(source: 'SpotifyClient::Album.fetch_touhou_albums', tries: 3,
-                                max_retry_after: DEFAULT_RATE_LIMIT_MAX_WAIT, sleeper: @sleeper, &)
+                                max_retry_after: @max_retry_after, sleeper: @sleeper, &)
       end
 
       def record_failure(year, offset, album_id, reason)

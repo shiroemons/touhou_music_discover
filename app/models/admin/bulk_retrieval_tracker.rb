@@ -20,7 +20,6 @@ module Admin
       @samples = [[0, @boundaries.first]]
       @additions = Hash.new(0)
       @retries = 0
-      @skipped_years = []
       @last_published_at = 0
     end
 
@@ -61,8 +60,8 @@ module Admin
       publish
     end
 
-    def skipped_year(year)
-      @skipped_years << year
+    def skip_spotify(reason)
+      @spotify_skip_reason = reason
     end
 
     def youtube_results(stats)
@@ -74,7 +73,7 @@ module Admin
         boundaries: @boundaries.dup, samples: @samples.dup,
         additions: @additions.dup, added_at: @added_at,
         retries: @retries, retry_at: @retry_at, reason: @reason,
-        skipped_years: @skipped_years.dup, youtube: @youtube
+        spotify_skip_reason: @spotify_skip_reason, youtube: @youtube
       }
     end
 
