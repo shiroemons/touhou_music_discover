@@ -345,10 +345,74 @@ module Admin
       assert_includes result.message, '4582736139200: YouTube Music API request failed (HTTP 403)'
     end
 
+    test '一括取得中の短い429とクォータ超過は待機せず、再開位置を残して後続工程を完了する' do
+      [SpotifyApi::RateLimitError, SpotifyApi::QuotaExceededError].each do |error_class|
+        updates = []
+        searches = []
+        search = lambda do |query, **|
+          searches << query
+          raise error_class.new('Too many requests', status: 429, retry_after: 1)
+        end
+        stub_const(SpotifyClient::Album::Checkpoint, :KEY, "test:#{SecureRandom.uuid}") do
+          with_spotify_rate_limit_cache(ActiveSupport::Cache::MemoryStore.new) do
+            with_singleton_method(SpotifyApi::Album, :search, search) do
+              with_action_run_method(:update!, ->(_run_id, attrs) { updates << attrs }) do
+                Admin::ActionProgress.with(Admin::ActionProgress.new('run-id')) do
+                  result = Admin::Resource.find!('albums').action_for!('bulk_retrieval').run
+
+                  assert_equal :warning, result.status, result.message
+                  assert_includes result.message, 'Spotify の取得をスキップ'
+                  assert_includes result.message, 'HTTP 429'
+                  assert_includes result.message, '配信日取得完了'
+                end
+              end
+            end
+          end
+
+          assert_equal 1, searches.size
+          assert_equal [Time.zone.today.year, 0], SpotifyClient::Album::Checkpoint.new.position
+          assert_equal 0, updates.last.dig(:bulk, :retries)
+          assert_equal (0..8).to_a, updates.pluck(:current).uniq
+          apple = updates.find { it[:message].include?('Apple Music') }
+
+          assert_includes apple.dig(:bulk, :spotify_skip_reason), 'HTTP 429'
+        ensure
+          RedisPool.get.del(SpotifyClient::Album::Checkpoint::KEY)
+        end
+      end
+    end
+
+    test 'Spotifyのタイムアウト時には一括取得も単独取得も成功扱いにせず再開位置を示す' do
+      failure = SpotifyClient::Album::Collection::Failure.new(2025, 30, 'broken', 'Timeout')
+      stopped = SpotifyClient::Album::Collection::Result.new([2026], [failure], [2025], 5, :error)
+      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { stopped }) do
+        [%w[albums bulk_retrieval], %w[spotify_albums fetch_spotify_album]].each do |resource, action|
+          result = Admin::Resource.find!(resource).action_for!(action).run
+
+          assert_equal :error, result.status
+          assert_includes result.message, '2025年 offset=30 ID=broken'
+        end
+      end
+    end
+
+    test 'Spotifyの部分失敗を警告し、全件失敗をエラーにする' do
+      failure = SpotifyClient::Album::Collection::Failure.new(2026, 0, 'missing', 'NotFound')
+      { 1 => :warning, 0 => :error }.each do |count, status|
+        summary = SpotifyClient::Album::Collection::Result.new([], [failure], [], count, nil)
+        with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { summary }) do
+          result = Admin::Resource.find!('spotify_albums').action_for!('fetch_spotify_album').run
+
+          assert_equal status, result.status
+          assert_includes result.message, 'ID=missing'
+        end
+      end
+    end
+
     test '一括取得では年ごとの進捗と完了した工程数を別々に記録する' do
       updates = []
-      fetch = lambda do |progress_callback:|
+      fetch = lambda do |progress_callback:, **|
         progress_callback.call(current: 17, total: 27, message: '2017年の検索結果を10件処理済み')
+        SpotifyClient::Album::Collection::Result.new([2017], [], [], 10, nil)
       end
 
       with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, fetch) do
@@ -379,7 +443,7 @@ module Admin
         ThreadedProgressCollector.new(progress_callback)
       end
 
-      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) {}) do
+      with_singleton_method(SpotifyClient::Album, :fetch_touhou_albums, ->(**) { SpotifyClient::Album::Collection::Result.new([], [], [], 0, nil) }) do
         with_singleton_method(DistributionDate::YtmusicCollector, :new, factory) do
           with_action_run_method(:update!, ->(_run_id, attrs) { updates << attrs }) do
             Admin::ActionProgress.with(Admin::ActionProgress.new('run-id')) do

@@ -26,6 +26,7 @@ module Admin
     def next_step = steps[done + 1]
 
     def state(index)
+      return :skipped if index.zero? && data['spotify_skip_reason'].present?
       return :done if index < done
       return :failed if index == done && @run['status'] == 'error' && started_at
       return :running if index == done && running?

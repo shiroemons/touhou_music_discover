@@ -251,6 +251,9 @@ ja:
       copy_success: "コピーしました"
       copy_failure: "コピーできませんでした"
     spotify_rate_limit:
+      bulk_skip: "現在は取得制限中のため、Spotify をスキップして Apple Music から開始します。"
+      catalog_usage: "本日のSpotifyカタログへのリクエスト（日本時間） %{count}回 ／ アプリの上限 %{limit}"
+      unlimited: "未設定"
       kicker: "Spotify API 429"
       title: "Spotify APIのレート制限中"
       remaining: "残り"
@@ -798,6 +801,7 @@ ja:
           queued: "実行待ち"
           processing: "実行中"
           completed: "完了"
+          warning: "警告あり"
           error: "エラー"
       change_touhou_flag:
         name: "東方フラグを変更"
@@ -810,7 +814,7 @@ ja:
       fetch_spotify_album:
         name: "新しいアルバムを探す"
         hint: "東方アルバムを検索し、まだないアルバムと曲を足します"
-        description: "Spotifyの2000年以降の東方アルバムをすべて検索し、足りないアルバムと楽曲を追加します。"
+        description: "Spotifyの東方アルバムを今年から2000年まで新しい年順に検索し、足りないアルバムと楽曲を追加します。"
       fetch_missing_spotify_album_by_apple_music_jan:
         name: "足りないアルバムをJANで探す"
         hint: "Apple Music にあって Spotify にない分だけ探します"

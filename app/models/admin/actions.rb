@@ -334,7 +334,16 @@ module Admin
         progress_callback = progress_recorder&.method(:update_step)
         progress_recorder&.start_bulk
 
-        SpotifyClient::Album.fetch_touhou_albums(progress_callback:)
+        # Spotify の待機期限は他サービスに影響しない。一括取得では短い429でも待たない。
+        skip_reason = Spotify::CatalogQuota.new.blocked_message
+        unless skip_reason
+          spotify = SpotifyClient::Album.fetch_touhou_albums(progress_callback:, max_retry_after: 0)
+          return error(spotify.message) if spotify.failed? && !spotify.limited?
+
+          skip_reason = spotify.message if spotify.limited?
+        end
+        progress_recorder&.bulk&.skip_spotify(skip_reason) if skip_reason
+
         Admin::ActionProgress.advance(message: 'Apple Music アルバムとトラックを取得しています')
 
         AppleMusicTrack.fetch_tracks_and_albums(progress_callback:)
@@ -359,7 +368,10 @@ module Admin
         Admin::ActionProgress.advance(message: '一括取得が完了しました')
 
         message = "一括取得が完了しました\nYouTube Music #{FetchYtmusicDistributionDates.summary(result)}"
-        finish_with_summary(message, errors: result[:target_count] - result[:updated])
+        return warn("#{message}\nSpotify の取得をスキップしました。\n#{skip_reason}") if skip_reason
+
+        message << "\n#{spotify.message}" unless spotify.success?
+        finish_with_summary(message, errors: result[:target_count] - result[:updated] + spotify.failures.size)
       end
     end
 
@@ -879,9 +891,10 @@ module Admin
       self.action_name = 'Spotify アルバムを取得'
 
       def handle(_args)
-        SpotifyClient::Album.fetch_touhou_albums(progress_callback: method(:record_progress))
+        result = SpotifyClient::Album.fetch_touhou_albums(progress_callback: method(:record_progress))
+        return error(result.message) if result.failed?
 
-        succeed 'Done!'
+        finish_with_summary(result.message, errors: result.failures.size)
       end
     end
 
@@ -947,7 +960,7 @@ module Admin
               total: total_count,
               message: album_fetch_progress_message(progress_context)
             )
-          rescue *SpotifyRetry::RATE_LIMIT_ERRORS
+          rescue *SpotifyRetry::RATE_LIMIT_ERRORS, Spotify::CatalogQuota::Blocked
             raise
           rescue StandardError => e
             stats[:errors] += 1
@@ -1035,7 +1048,7 @@ module Admin
                 append_example(stats, :not_found_examples, spotify_track_display_name(spotify_track))
               end
             end
-          rescue *SpotifyRetry::RATE_LIMIT_ERRORS
+          rescue *SpotifyRetry::RATE_LIMIT_ERRORS, Spotify::CatalogQuota::Blocked
             raise
           rescue StandardError => e
             stats[:errors] += batch.size

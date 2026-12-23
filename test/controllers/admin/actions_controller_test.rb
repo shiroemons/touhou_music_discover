@@ -7,6 +7,59 @@ module Admin
     include ActiveJob::TestHelper
     include AdminActionRuns
 
+    test '制限中はSpotifyアルバムの単独取得を画面、直接送信、待機中のジョブで止める' do
+      SpotifyRateLimit.cache_store = ActiveSupport::Cache::MemoryStore.new
+      SpotifyRateLimit.record!(retry_after: 7200)
+      assert_no_enqueued_jobs do
+        path = admin_resource_action_url('spotify_albums', 'fetch_spotify_album')
+        get path
+
+        assert_response :success
+        assert_select 'button[disabled]'
+        assert_select '.adm-hint', text: /本日のSpotifyカタログ/
+        post path
+
+        assert_response :redirect
+        assert_match(/制限中/, flash[:alert])
+        result = Admin::Action.new(action_class_name: 'FetchSpotifyAlbum').run
+
+        assert_equal :error, result.status
+        assert_match(/制限中/, result.message)
+      end
+    ensure
+      SpotifyRateLimit.cache_store = nil
+    end
+
+    test '制限中も一括取得を受け付け、Spotifyの再開位置を変えず他の7工程を完了する' do
+      SpotifyRateLimit.cache_store = ActiveSupport::Cache::MemoryStore.new
+      SpotifyRateLimit.record!(retry_after: 7200)
+      path = admin_resource_action_url('albums', 'bulk_retrieval')
+      get path
+
+      assert_response :success
+      assert_select 'button[type=submit]:not([disabled])'
+      assert_select '.adm-alert--warn', /Spotify をスキップして Apple Music/
+      stub_const(SpotifyClient::Album::Checkpoint, :KEY, "test:#{SecureRandom.uuid}") do
+        checkpoint = SpotifyClient::Album::Checkpoint.new
+        checkpoint.with_lock { checkpoint.save(2025, 10) }
+        perform_enqueued_jobs { post path }
+
+        assert_response :redirect
+        assert_equal [2025, 10], checkpoint.position
+        follow_redirect!
+
+        assert_response :success
+        assert_select '#admin-action-progress h2', /警告あり/
+        assert_select '.adm-bulk-steps [data-state=skipped]', /Spotify.*スキップ/m
+        assert_select '.adm-bulk-steps [data-state=done]', count: 7
+        assert_select '.admin-action-progress-result.adm-alert--warn', /Spotify API の制限中/
+      ensure
+        RedisPool.get.del(SpotifyClient::Album::Checkpoint::KEY)
+      end
+    ensure
+      SpotifyRateLimit.cache_store = nil
+    end
+
     teardown do
       clear_enqueued_jobs
       clear_performed_jobs
@@ -384,6 +437,18 @@ module Admin
       assert_select '.admin-action-progress-result', count: 0
     ensure
       RedisPool.get.del("admin:action_runs:#{run_id}") if run_id
+    end
+
+    test 'Spotify単独取得の部分失敗を成功として表示しない' do
+      run_id = create_action_run(resource_key: 'spotify_albums', action_key: 'fetch_spotify_album')
+      Admin::ActionRun.start!(run_id)
+      Admin::ActionRun.complete!(run_id, Admin::ActionResult.new(status: :warning, message: 'Spotify アルバム 失敗1件'))
+      get admin_resource_action_run_url('spotify_albums', 'fetch_spotify_album', run_id)
+
+      assert_response :success
+      assert_select '#admin-action-progress h2', /警告あり/
+      assert_select '.admin-action-progress-result.adm-alert--warn', /失敗1件/
+      assert_select '.admin-action-progress-result.is-success', count: 0
     end
 
     test '一括取得の工程と工程内の進捗を表示し、次の工程に前の件数を残さない' do

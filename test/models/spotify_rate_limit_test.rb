@@ -3,6 +3,27 @@
 require 'test_helper'
 
 class SpotifyRateLimitTest < ActiveSupport::TestCase
+  test '別のプロセスが短い制限を記録しても共有中の長い制限を維持する' do
+    key = "rate_limit:#{SecureRandom.uuid}"
+    stub_const(SpotifyRateLimit, :CACHE_KEY, key) do
+      with_spotify_rate_limit_cache(SpotifyRateLimit::SharedStore.new) do
+        SpotifyRateLimit.record!(retry_after: 7200, source: 'jobs')
+        SpotifyRateLimit.record!(retry_after: 5, source: 'cli')
+
+        assert_equal 'jobs', SpotifyRateLimit.current.source
+        assert_operator RedisPool.get.ttl("#{Rails.env}:#{key}"), :>=, 7200
+      end
+    end
+  ensure
+    RedisPool.get.del("#{Rails.env}:#{key}")
+  end
+
+  test '不正な待機秒数は採用しない' do
+    %w[0 -1 30x].each do |value|
+      assert_nil SpotifyRateLimit.retry_after_seconds(api_error_with_headers(retry_after: nil, header_retry_after: value))
+    end
+  end
+
   test 'records and returns current Spotify retry after status' do
     cache = ActiveSupport::Cache::MemoryStore.new
     observed_at = Time.zone.parse('2026-05-06 12:00:00')

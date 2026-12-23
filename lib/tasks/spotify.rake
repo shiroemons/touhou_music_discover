@@ -243,14 +243,25 @@ namespace :spotify do
     puts(mode == 'same_jan' ? '同一JANの別版は確認のみです。' : 'dry-run only. Set APPLY=1 to delete duplicates.') unless apply
   end
 
-  desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを年代ごとに取得'
+  desc 'Spotify label:東方同人音楽流通 のアルバムとトラックを新しい年順に取得'
   task fetch_touhou_albums: :environment do
-    SpotifyClient::Album.fetch_touhou_albums
-    puts "\n完了しました。"
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
+    progress = ->(message:, **) { puts message }
+    result = SpotifyClient::Album.fetch_touhou_albums(progress_callback: progress, restart: ENV['RESTART'] == '1')
+    abort result.message unless result.success?
+
+    puts result.message
+  rescue SpotifyClient::Album::Checkpoint::Busy => e
+    abort e.message
   end
 
   desc 'Spotify Audio Featuresを取得'
   task fetch_audio_features: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyTrack.count
     print "\rSpotify 楽曲: #{count}/#{max_count} Progress: #{(count * 100.0 / max_count).round(1)}%"
@@ -269,6 +280,9 @@ namespace :spotify do
 
   desc 'Spotify SpotifyAlbumの情報を更新'
   task update_spotify_albums: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyAlbum.count
     SpotifyAlbum.eager_load(:album).find_in_batches(batch_size: 20) do |spotify_albums|
@@ -285,6 +299,9 @@ namespace :spotify do
 
   desc 'Spotify SpotifyTrackの情報を更新'
   task update_spotify_tracks: :environment do
+    reason = Spotify::CatalogQuota.new.blocked_message
+    abort reason if reason
+
     count = 0
     max_count = SpotifyTrack.count
     SpotifyTrack.eager_load(:album, :spotify_album, :track).find_in_batches(batch_size: 50) do |spotify_tracks|

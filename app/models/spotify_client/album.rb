@@ -2,8 +2,6 @@
 
 module SpotifyClient
   class Album
-    class ProgressError < StandardError; end
-
     LIMIT = 50
     SEARCH_LIMIT = 10
     JAN_SEARCH_LIMIT = 10
@@ -11,64 +9,13 @@ module SpotifyClient
     DEFAULT_RATE_LIMIT_MAX_WAIT = 60
     KEYWORD = 'label:東方同人音楽流通'
 
-    def self.fetch_touhou_albums(progress_callback: nil)
-      years = (2000..Time.zone.today.year).to_a
-      processed_count = 0
-      progress_callback&.call(
-        current: processed_count,
-        total: years.size,
-        message: 'Spotify アルバムを取得しています',
-        reset: true
-      )
-
-      finish_callback = lambda do |year, _index, _result|
-        processed_count += 1
-        progress_callback&.call(
-          current: processed_count,
-          total: years.size,
-          message: "Spotify アルバムの確認を終了しました（#{year}年）"
-        )
-      end
-
-      # NOTE: このブロックは ParallelRunner (Parallel) の子プロセス内で実行される。そのため
-      # SpotifyRetry.with_retry 内の SpotifyRateLimit.record! は子プロセスの Rails.cache に書き込まれる。
-      # 本番環境 (Redis) では親プロセスと共有されるが、開発環境 (memory_store) では共有されない。
-      # これは元々の挙動と同じであり、今回の変更によるリグレッションではない。
-      ParallelRunner.each(years, workers: :spotify, finish: finish_callback) do |year|
-        keyword = "#{KEYWORD} year:#{year}"
-        report_search_progress(progress_callback, year, processed_count, years.size)
-        # 全カタログ取得の処理であり、年単位でスキップするとアルバムが欠落してしまうため、
-        # デフォルト(tries: 5)より大きいリトライ回数を明示的に指定する。
-        # ただし旧実装(429を無限リトライしていた)と異なり上限は設けてあり、
-        # 1回あたりの待機時間も SpotifyRetry の max_retry_after (900秒) で頭打ちになる。
-        SpotifyRetry.with_retry(source: 'SpotifyClient::Album.fetch_touhou_albums', tries: 10) do |attempt, exception|
-          puts "Retrying year:#{year} (attempt #{attempt}) after #{exception.class}: #{exception.message}" if attempt.positive?
-
-          search_and_save_albums(keyword, year) do |offset|
-            report_search_progress(progress_callback, year, processed_count, years.size, offset)
-          end
-        end
-      rescue ProgressError => e
-        # 進捗の保存失敗を検索失敗と取り違えて、その年の残りを飛ばさない。
-        raise e.cause
-      rescue StandardError => e
-        Admin::BulkRetrievalTracker.current&.skipped_year(year)
-        puts "Max retries reached for year:#{year}. Skipping... (#{e.class}: #{e.message})"
-      end
+    def self.fetch_touhou_albums(progress_callback: nil, restart: false, max_retry_after: DEFAULT_RATE_LIMIT_MAX_WAIT)
+      checkpoint = Checkpoint.new
+      checkpoint.with_lock { Collection.new(progress_callback:, checkpoint:, max_retry_after:).call(restart:) }
     end
-
-    def self.report_search_progress(callback, year, current, total, offset = nil)
-      return unless callback
-
-      detail = offset ? "#{year}年の検索結果を#{offset}件処理済み" : "#{year}年"
-      callback.call(current:, total:, message: "Spotify アルバムを確認中（#{detail}）")
-    rescue StandardError => e
-      raise ProgressError, e.message
-    end
-    private_class_method :report_search_progress
 
     def self.search_and_save_albums(keyword, year, &)
-      backend.search_and_save_albums(keyword, year, &)
+      Collection.new.search_year(keyword, year, &)
     end
 
     def self.process_album(s_album)
@@ -118,6 +65,8 @@ module SpotifyClient
           result[:retry_after] = retry_after
           logger.warn "Spotify API rate limited while searching JAN #{album.jan_code}. Retry-After: #{retry_after || 'unknown'} seconds"
           break
+        rescue Spotify::CatalogQuota::Blocked
+          raise
         rescue StandardError => e
           result[:errors] += 1
           logger.error "Spotify JAN search failed for JAN #{album.jan_code}: #{e.class}: #{e.message}"
